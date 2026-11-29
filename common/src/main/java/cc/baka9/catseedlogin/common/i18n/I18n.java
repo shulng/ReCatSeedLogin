@@ -9,12 +9,15 @@ import java.text.MessageFormat;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class I18n {
 
   private static volatile I18n instance;
   private static final String LANGUAGES_FOLDER = "languages";
+  private static final Pattern NAMED_PLACEHOLDER = Pattern.compile("\\{([a-zA-Z][a-zA-Z0-9_.-]*)\\}");
 
   private final File dataFolder;
   private final ResourceProvider resourceProvider;
@@ -192,7 +195,7 @@ public class I18n {
     if (key == null) return null;
     try {
       String message = lookup(key);
-      return message != null ? message : key;
+      return message != null ? resolvePlaceholders(message) : key;
     } catch (Exception e) {
       return key;
     }
@@ -203,7 +206,7 @@ public class I18n {
     try {
       String message = get(key);
       if (args != null && args.length > 0) {
-        return new MessageFormat(message, currentLocale).format(args);
+        return new MessageFormat(message, effectiveFormatLocale()).format(args);
       }
       return message;
     } catch (Exception e) {
@@ -213,7 +216,29 @@ public class I18n {
 
   public String getOrDefault(String key, String defaultValue) {
     String message = lookup(key);
-    return message != null ? message : defaultValue;
+    return message != null ? resolvePlaceholders(message) : defaultValue;
+  }
+
+  private Locale effectiveFormatLocale() {
+    return currentLocale == null || currentLocale == Locale.ROOT
+        ? Locale.getDefault()
+        : currentLocale;
+  }
+
+  private String resolvePlaceholders(String message) {
+    if (message == null || placeholders.isEmpty()) return message;
+    Matcher matcher = NAMED_PLACEHOLDER.matcher(message);
+    StringBuffer result = new StringBuffer();
+    while (matcher.find()) {
+      Object value = placeholders.get(matcher.group(1));
+      if (value == null) {
+        matcher.appendReplacement(result, Matcher.quoteReplacement(matcher.group(0)));
+      } else {
+        matcher.appendReplacement(result, Matcher.quoteReplacement(String.valueOf(value)));
+      }
+    }
+    matcher.appendTail(result);
+    return result.toString();
   }
 
   public void setPlaceholder(String key, Object value) {
