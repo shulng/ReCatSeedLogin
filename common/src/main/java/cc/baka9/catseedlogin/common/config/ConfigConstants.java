@@ -7,7 +7,7 @@ import java.util.regex.PatternSyntaxException;
 
 public class ConfigConstants {
 
-  public static final String DEFAULT_LANGUAGE = "zh_CN";
+  public static final String DEFAULT_LANGUAGE = "zh-CN";
   public static final String DEFAULT_PROXY_HOST = "127.0.0.1";
   public static final int DEFAULT_PROXY_PORT = 2333;
   public static final int DEFAULT_MYSQL_PORT = 3306;

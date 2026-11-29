@@ -259,8 +259,8 @@ ReCatSeedLogin/
 
 ### config.yml（所有平台共享）
 ```yaml
-# 语言设置 (zh_CN, en_US)
-language: "zh_CN"
+# 语言设置（直接对应 languages/<language>.yml 文件名）
+language: "zh-CN"
 
 # 核心设置
 settings:

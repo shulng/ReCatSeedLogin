@@ -30,7 +30,7 @@ public abstract class BaseConfigManager
     i18n = new I18n(dataFolder, this::getResource);
     String language =
         getMainConfig().getString(ConfigConstants.Path.LANGUAGE, ConfigConstants.DEFAULT_LANGUAGE);
-    i18n.setLocale(language.replace("_", "-"));
+    i18n.setLocale(language);
   }
 
   public abstract InputStream getResource(String name);
@@ -131,7 +131,7 @@ public abstract class BaseConfigManager
     mainConfig = getConfig("config.yml");
     String language =
         mainConfig.getString(ConfigConstants.Path.LANGUAGE, ConfigConstants.DEFAULT_LANGUAGE);
-    i18n.setLocale(language.replace("_", "-"));
+    i18n.setLocale(language);
     i18n.reload();
   }
 
