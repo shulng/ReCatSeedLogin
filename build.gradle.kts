@@ -4,8 +4,12 @@ plugins {
 }
 
 group = "cc.baka9"
-version = providers.gradleProperty("releaseVersion").getOrElse("2.1.1")
+version = providers.gradleProperty("releaseVersion").get()
 description = "A comprehensive login plugin for Minecraft servers supporting Bukkit, BungeeCord, and Velocity"
+
+val javaToolchainVersion = providers.gradleProperty("javaToolchainVersion").get().toInt()
+val targetJavaVersion = providers.gradleProperty("targetJavaVersion").get().toInt()
+val projectEncoding = providers.gradleProperty("projectEncoding").get()
 
 subprojects {
     apply(plugin = "java-library")
@@ -13,14 +17,14 @@ subprojects {
     version = rootProject.version
 
     extensions.configure<JavaPluginExtension> {
-        toolchain.languageVersion = JavaLanguageVersion.of(25)
+        toolchain.languageVersion = JavaLanguageVersion.of(javaToolchainVersion)
     }
     configurations.named("compileClasspath") {
-        attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+        attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, javaToolchainVersion)
     }
     tasks.withType<JavaCompile>().configureEach {
-        options.encoding = "UTF-8"
-        options.release.set(8)
+        options.encoding = projectEncoding
+        options.release.set(targetJavaVersion)
         options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
     }
     tasks.named<ProcessResources>("processResources") {
@@ -39,7 +43,7 @@ dependencies {
     implementation(project(":velocity"))
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(javaToolchainVersion)
 
 tasks.jar {
     enabled = false

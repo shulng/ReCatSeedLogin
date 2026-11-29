@@ -100,6 +100,9 @@ ReCatSeedLogin/
 在 Windows 上运行 `.\gradlew.bat build`，在 Linux 或 macOS 上运行 `./gradlew build`。
 产物为 `build/libs/CatSeedLogin-<版本>.jar`。
 
+构建参数集中在根目录 `gradle.properties`。可通过 `-PreleaseVersion=2.2.0` 覆盖发布版本，
+通过 `-PjavaToolchainVersion=25` 和 `-PtargetJavaVersion=8` 调整编译工具链与字节码目标，避免修改多个模块脚本。
+
 可用 `./gradlew :common:compileJava` 单独编译共享模块，或用 `./gradlew :bukkit:compileJava`、`./gradlew :bungee:compileJava`、`./gradlew :velocity:compileJava` 单独编译对应平台及其共享依赖。Windows 使用 `gradlew.bat` 执行相同任务。
 
 项目使用 JDK 25 编译，并输出 Java 8 字节码。Paper 和 Velocity API 需要较新的 JDK，因此编译类路径按 JDK 25 解析；实际运行环境仍需满足所使用服务端 API 的 Java 要求。
