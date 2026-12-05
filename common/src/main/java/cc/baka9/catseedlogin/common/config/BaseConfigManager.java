@@ -1,0 +1,373 @@
+package cc.baka9.catseedlogin.common.config;
+
+import cc.baka9.catseedlogin.common.i18n.I18n;
+import java.io.File;
+import java.io.InputStream;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
+
+public abstract class BaseConfigManager {
+
+  private static final Logger LOGGER = Logger.getLogger(BaseConfigManager.class.getName());
+  protected File dataFolder;
+  protected I18n i18n;
+  protected YamlConfiguration mainConfig;
+
+  protected void initConfig(File dataFolder, String configFileName) {
+    this.dataFolder = dataFolder;
+    if (!dataFolder.exists()) {
+      dataFolder.mkdirs();
+    }
+    createDefaultConfig(configFileName);
+    mainConfig = getConfig(configFileName);
+    i18n = new I18n(dataFolder, this::getResource);
+    String language =
+        getMainConfig().getString(ConfigConstants.Path.LANGUAGE, ConfigConstants.DEFAULT_LANGUAGE);
+    i18n.setLocale(language);
+  }
+
+  public abstract InputStream getResource(String name);
+
+  public YamlConfiguration getConfig(String name) {
+    String fileName = name.endsWith(".yml") ? name : name + ".yml";
+    File file = new File(dataFolder, fileName);
+    YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+
+    try (InputStream defaultStream = getResource(fileName)) {
+      if (defaultStream != null) {
+        YamlConfiguration defaultConfig = new YamlConfiguration(null);
+        defaultConfig.loadFromResource(defaultStream);
+        boolean changed = mergeDefaults(config, defaultConfig);
+        if ("config.yml".equals(fileName) && ConfigMigration.migrate(config)) {
+          changed = true;
+        }
+        if (changed) {
+          try {
+            config.save();
+          } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Failed to save merged config: " + name, e);
+          }
+        }
+      }
+    } catch (Exception e) {
+      LOGGER.log(Level.WARNING, "Failed to load default config: " + name, e);
+    }
+
+    return config;
+  }
+
+  public void createDefaultConfig(String name) {
+    String fileName = name.endsWith(".yml") ? name : name + ".yml";
+    File file = new File(dataFolder, fileName);
+    if (!file.exists()) {
+      try (InputStream in = getResource(fileName)) {
+        if (in != null) {
+          java.nio.file.Files.copy(in, file.toPath());
+        }
+      } catch (Exception e) {
+        LOGGER.log(Level.WARNING, "Failed to create default config: " + name, e);
+      }
+    }
+  }
+
+  public void saveConfig(String name) {
+    String fileName = name.endsWith(".yml") ? name : name + ".yml";
+    if (mainConfig != null
+        && mainConfig.getFile() != null
+        && mainConfig.getFile().getName().equals(fileName)) {
+      try {
+        mainConfig.save();
+      } catch (Exception e) {
+        LOGGER.log(Level.WARNING, "Failed to save config: " + name, e);
+      }
+    } else {
+      YamlConfiguration config = getConfig(name);
+      if (config != null) {
+        try {
+          config.save();
+        } catch (Exception e) {
+          LOGGER.log(Level.WARNING, "Failed to save config: " + name, e);
+        }
+      }
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private boolean mergeDefaults(YamlConfiguration config, YamlConfiguration defaults) {
+    return mergeMap(config.getDataMap(), defaults.getDataMap());
+  }
+
+  @SuppressWarnings("unchecked")
+  private boolean mergeMap(
+      java.util.Map<String, Object> configMap, java.util.Map<String, Object> defaultMap) {
+    boolean changed = false;
+    for (java.util.Map.Entry<String, Object> entry : defaultMap.entrySet()) {
+      String key = entry.getKey();
+      Object defaultVal = entry.getValue();
+      Object configVal = configMap.get(key);
+      if (configVal == null) {
+        configMap.put(key, defaultVal);
+        changed = true;
+      } else if (defaultVal instanceof java.util.Map && configVal instanceof java.util.Map) {
+        if (mergeMap(
+            (java.util.Map<String, Object>) configVal,
+            (java.util.Map<String, Object>) defaultVal)) {
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  public void reload() {
+    createDefaultConfig("config.yml");
+    mainConfig = getConfig("config.yml");
+    String language =
+        mainConfig.getString(ConfigConstants.Path.LANGUAGE, ConfigConstants.DEFAULT_LANGUAGE);
+    i18n.setLocale(language);
+    i18n.reload();
+  }
+
+  public File getDataFolder() {
+    return dataFolder;
+  }
+
+  public I18n getI18n() {
+    return i18n;
+  }
+
+  public YamlConfiguration getMainConfig() {
+    return mainConfig;
+  }
+
+  public int getIpRegisterCountLimit() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.SETTINGS_LOGIN_IP_REGISTER_LIMIT,
+        ConfigConstants.DEFAULT_IP_REGISTER_LIMIT);
+  }
+
+  public int getIpCountLimit() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.SETTINGS_LOGIN_IP_COUNT_LIMIT, ConfigConstants.DEFAULT_IP_LOGIN_LIMIT);
+  }
+
+  public boolean isLimitChineseID() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_ACCOUNT_LIMIT_CHINESE_ID, true);
+  }
+
+  public boolean isBedrockLoginBypass() {
+    return mainConfig.getBoolean(ConfigConstants.Path.BEDROCK_LOGIN_BYPASS, true);
+  }
+
+  public boolean isLoginWithSameIP() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_ENABLED, false);
+  }
+
+  public boolean isEmptyBackpack() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_EMPTY_BACKPACK, true);
+  }
+
+  public int getIPTimeout() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_TIMEOUT,
+        ConfigConstants.DEFAULT_IP_TIMEOUT_MINUTES);
+  }
+
+  public int getMaxLengthID() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.SETTINGS_ACCOUNT_MAX_LENGTH_ID,
+        ConfigConstants.DEFAULT_MAX_NAME_LENGTH);
+  }
+
+  public int getMinLengthID() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.SETTINGS_ACCOUNT_MIN_LENGTH_ID,
+        ConfigConstants.DEFAULT_MIN_NAME_LENGTH);
+  }
+
+  public boolean isBeforeLoginNoDamage() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_NO_DAMAGE, true);
+  }
+
+  public long getReenterInterval() {
+    return mainConfig.getLong(
+        ConfigConstants.Path.SETTINGS_LOGIN_REENTER_INTERVAL,
+        ConfigConstants.DEFAULT_REENTER_INTERVAL_TICKS);
+  }
+
+  public boolean isAfterLoginBack() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_AFTER_LOGIN_BACK, true);
+  }
+
+  public boolean isCanTpSpawnLocation() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_CAN_TP_SPAWN, true);
+  }
+
+  public int getAutoKick() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_AUTO_KICK,
+        ConfigConstants.DEFAULT_AUTO_KICK_SECONDS);
+  }
+
+  public String getNamePattern() {
+    return mainConfig.getString(
+        ConfigConstants.Path.SETTINGS_ACCOUNT_NAME_PATTERN, ConfigConstants.DEFAULT_NAME_PATTERN);
+  }
+
+  public boolean isDeathStateQuitRecordLocation() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_DEATH_STATE_QUIT_RECORD, true);
+  }
+
+  public boolean isFloodgatePrefixProtect() {
+    return mainConfig.getBoolean(ConfigConstants.Path.BEDROCK_FLOODGATE_PREFIX, true);
+  }
+
+  public boolean isLoopbackLoginBypass() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_LOOPBACK_BYPASS, false);
+  }
+
+  public boolean isBeforeLoginAllowChat() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_ALLOW_CHAT, false);
+  }
+
+  public boolean isBlindingBeforeLogin() {
+    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_BLINDING, false);
+  }
+
+  public boolean isTwoFactorEnabled() {
+    return mainConfig.getBoolean(
+        ConfigConstants.Path.TWO_FACTOR_ENABLED, ConfigConstants.DEFAULT_TWO_FACTOR_ENABLED);
+  }
+
+  public String getTwoFactorIssuer() {
+    return mainConfig.getString(
+        ConfigConstants.Path.TWO_FACTOR_ISSUER, ConfigConstants.DEFAULT_TWO_FACTOR_ISSUER);
+  }
+
+  public int getTwoFactorDigits() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.TWO_FACTOR_DIGITS, ConfigConstants.DEFAULT_TWO_FACTOR_DIGITS);
+  }
+
+  public int getTwoFactorPeriod() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.TWO_FACTOR_PERIOD, ConfigConstants.DEFAULT_TWO_FACTOR_PERIOD);
+  }
+
+  public int getTwoFactorRecoveryCodeCount() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.TWO_FACTOR_RECOVERY_CODE_COUNT,
+        ConfigConstants.DEFAULT_TWO_FACTOR_RECOVERY_CODE_COUNT);
+  }
+
+  public int getTwoFactorMaxAttempts() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.TWO_FACTOR_MAX_ATTEMPTS,
+        ConfigConstants.DEFAULT_TWO_FACTOR_MAX_ATTEMPTS);
+  }
+
+  public int getTwoFactorAttemptWindow() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.TWO_FACTOR_ATTEMPT_WINDOW,
+        ConfigConstants.DEFAULT_TWO_FACTOR_ATTEMPT_WINDOW);
+  }
+
+  public int getTwoFactorPendingTimeout() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.TWO_FACTOR_PENDING_TIMEOUT,
+        ConfigConstants.DEFAULT_TWO_FACTOR_PENDING_TIMEOUT);
+  }
+
+  public List<Pattern> getCommandWhiteList() {
+    List<String> patterns =
+        mainConfig.getStringList(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_COMMAND_WHITELIST);
+    return ConfigConstants.compilePatterns(patterns);
+  }
+
+  public boolean isMySQL() {
+    return mainConfig.getBoolean(ConfigConstants.Path.DATABASE_MYSQL, false);
+  }
+
+  public String getDatabaseHost() {
+    return mainConfig.getString(
+        ConfigConstants.Path.DATABASE_HOST, ConfigConstants.DEFAULT_MYSQL_HOST);
+  }
+
+  public int getDatabasePort() {
+    return mainConfig.getInt(
+        ConfigConstants.Path.DATABASE_PORT, ConfigConstants.DEFAULT_MYSQL_PORT);
+  }
+
+  public String getDatabaseName() {
+    return mainConfig.getString(
+        ConfigConstants.Path.DATABASE_NAME, ConfigConstants.DEFAULT_DATABASE_NAME);
+  }
+
+  public String getDatabaseUser() {
+    return mainConfig.getString(ConfigConstants.Path.DATABASE_USER, "root");
+  }
+
+  public String getDatabasePassword() {
+    return mainConfig.getString(ConfigConstants.Path.DATABASE_PASSWORD, "password");
+  }
+
+  public boolean isEnable() {
+    return mainConfig.getBoolean(ConfigConstants.Path.PROXY_ENABLED, false);
+  }
+
+  public String getProxyHost() {
+    return mainConfig.getString(
+        ConfigConstants.Path.PROXY_HOST, ConfigConstants.DEFAULT_PROXY_HOST);
+  }
+
+  public int getProxyPort() {
+    return mainConfig.getInt(ConfigConstants.Path.PROXY_PORT, ConfigConstants.DEFAULT_PROXY_PORT);
+  }
+
+  public String getAuthKey() {
+    return mainConfig.getString(ConfigConstants.Path.PROXY_AUTH_KEY, "");
+  }
+
+  public String getLoginServerName() {
+    return mainConfig.getString(ConfigConstants.Path.PROXY_LOGIN_SERVER_NAME, "lobby");
+  }
+
+  public boolean isEmailEnable() {
+    return mainConfig.getBoolean(ConfigConstants.Path.EMAIL_ENABLED, false);
+  }
+
+  public String getEmailAccount() {
+    return mainConfig.getString(ConfigConstants.Path.EMAIL_ACCOUNT, "");
+  }
+
+  public String getEmailPassword() {
+    return mainConfig.getString(ConfigConstants.Path.EMAIL_PASSWORD, "");
+  }
+
+  public String getEmailSmtpHost() {
+    return mainConfig.getString(
+        ConfigConstants.Path.EMAIL_SMTP_HOST, ConfigConstants.DEFAULT_SMTP_HOST);
+  }
+
+  public String getEmailSmtpPort() {
+    return mainConfig.getString(
+        ConfigConstants.Path.EMAIL_SMTP_PORT, ConfigConstants.DEFAULT_SMTP_PORT);
+  }
+
+  public boolean isSSLAuthVerify() {
+    return mainConfig.getBoolean(ConfigConstants.Path.EMAIL_SSL_AUTH, true);
+  }
+
+  public String getFromPersonal() {
+    return mainConfig.getString(
+        ConfigConstants.Path.EMAIL_FROM_NAME, ConfigConstants.DEFAULT_FROM_NAME);
+  }
+
+  public void set(String path, Object value) {
+    mainConfig.set(path, value);
+    saveConfig("config.yml");
+  }
+
+}
