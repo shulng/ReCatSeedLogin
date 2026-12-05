@@ -1,7 +1,6 @@
 package cc.baka9.catseedlogin.bukkit;
 
 import cc.baka9.catseedlogin.bukkit.config.BukkitConfigManager;
-import cc.baka9.catseedlogin.bukkit.config.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.database.SQL;
 import cc.baka9.catseedlogin.bukkit.module.BukkitModuleManager;
 import cc.baka9.catseedlogin.bukkit.module.CommandModule;
@@ -23,7 +22,6 @@ public class CatSeedLogin extends JavaPlugin {
   public static volatile MorePaperLib morePaperLib;
 
   private BukkitConfigManager configManager;
-  private BukkitPlatformAdapter platformAdapter;
   private BukkitModuleManager moduleManager;
 
   @Override
@@ -33,7 +31,6 @@ public class CatSeedLogin extends JavaPlugin {
     CatScheduler.init(morePaperLib);
 
     configManager = new BukkitConfigManager(this);
-    platformAdapter = new BukkitPlatformAdapter(this, configManager.getI18n());
 
     try {
       configManager.reload();
@@ -75,10 +72,6 @@ public class CatSeedLogin extends JavaPlugin {
 
   public BukkitConfigManager getConfigManager() {
     return configManager;
-  }
-
-  public BukkitPlatformAdapter getPlatformAdapter() {
-    return platformAdapter;
   }
 
   public I18n getI18n() {

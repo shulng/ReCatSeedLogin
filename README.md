@@ -84,7 +84,8 @@
 ReCatSeedLogin/
 ├── build.gradle.kts      → 公共编译设置与单 JAR 打包
 ├── settings.gradle.kts   → 子项目和仓库配置
-├── common/              → 平台接口、配置、国际化、通信和加密工具
+├── docs/                → 模块开发文档
+├── common/              → 配置加载、国际化、通信和加密工具
 │   └── src/main/resources/   → config.yml、languages/
 ├── bukkit/              → 服务端认证、数据库、事件和生命周期模块
 │   └── src/main/resources/   → plugin.yml
@@ -112,7 +113,7 @@ ReCatSeedLogin/
 - **Bukkit端** - 服务端插件，实现注册/登录/管理等核心功能，同时运行Socket服务器供代理端查询登录状态
 - **BungeeCord端** - 代理端插件，通过TCP Socket与Bukkit端通信，实现跨服登录状态同步
 - **Velocity端** - 代理端插件，通过TCP Socket与Bukkit端通信，实现跨服登录状态同步
-- **common 模块** - 跨平台共享代码，提供 `PlatformAdapter`、`CoreConfig` 等平台无关接口
+- **common 模块** - 跨平台共享代码，提供配置管理、国际化、通信协议与加密工具
 
 ## 📥 下载安装
 

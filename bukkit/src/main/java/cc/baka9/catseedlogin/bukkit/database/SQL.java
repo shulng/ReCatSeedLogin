@@ -382,16 +382,6 @@ public abstract class SQL {
     }
   }
 
-  /** 作废玩家的全部恢复码（关闭两步验证或重新绑定时使用）。 */
-  public synchronized void deleteRecoveryCodes(String name) {
-    try {
-      flush(new BufferStatement("DELETE FROM totp_recovery_codes WHERE name = ?", name));
-    } catch (SQLException e) {
-      logger.severe("Failed to delete recovery codes for player: " + name + " - " + e.getMessage());
-      throw new RuntimeException(e);
-    }
-  }
-
   /**
    * 获取数据库连接。
    *

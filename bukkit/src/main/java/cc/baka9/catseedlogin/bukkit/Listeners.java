@@ -251,7 +251,7 @@ public class Listeners implements Listener {
       player.sendMessage(MessageKey.TWO_FACTOR_REBIND_REQUIRED.get());
     }
     if (Config.Settings.BedrockLoginBypass && LoginPlayerHelper.isFloodgatePlayer(player)) {
-      player.sendMessage(Config.Language.BEDROCK_LOGIN_BYPASS);
+      player.sendMessage(MessageKey.BEDROCK_LOGIN_BYPASS.get());
       return;
     }
     if (Config.Settings.LoopbackLoginBypass && LoginPlayerHelper.isLoopbackPlayer(player)) {
@@ -259,7 +259,7 @@ public class Listeners implements Listener {
       if (lp != null) {
         LoginPlayerHelper.add(lp);
       }
-      player.sendMessage(Config.Language.LOOPBACK_LOGIN_BYPASS);
+      player.sendMessage(MessageKey.LOOPBACK_LOGIN_BYPASS.get());
       teleportToLastLocation(player);
       return;
     }
@@ -268,7 +268,7 @@ public class Listeners implements Listener {
       if (lp != null) {
         LoginPlayerHelper.add(lp);
       }
-      player.sendMessage(Config.Language.LOGIN_WITH_THE_SAME_IP);
+      player.sendMessage(MessageKey.LOGIN_WITH_THE_SAME_IP.get());
       teleportToLastLocation(player);
       return;
     }

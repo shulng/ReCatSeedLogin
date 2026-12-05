@@ -5,6 +5,7 @@ import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.Config;
 import cc.baka9.catseedlogin.bukkit.PluginContext;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
+import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolLibrary;
@@ -138,7 +139,7 @@ public class LoginPlayerHelper {
     CatSeedPlayerLoginEvent loginEvent =
         new CatSeedPlayerLoginEvent(player, lp.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS);
     Bukkit.getServer().getPluginManager().callEvent(loginEvent);
-    player.sendMessage(Config.Language.LOGIN_SUCCESS);
+    player.sendMessage(MessageKey.LOGIN_SUCCESS.get());
     CatScheduler.updateInventory(player);
     recordCurrentIP(player, lp);
     if (Config.Settings.AfterLoginBack && Config.Settings.CanTpSpawnLocation) {

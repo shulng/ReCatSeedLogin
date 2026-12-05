@@ -1,23 +1,19 @@
 package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
-import cc.baka9.catseedlogin.bungee.config.BungeePlatformAdapter;
-import cc.baka9.catseedlogin.common.config.PluginContext;
 import cc.baka9.catseedlogin.common.i18n.I18n;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.api.scheduler.ScheduledTask;
 
-public class PluginMain extends Plugin implements PluginContext {
+public class PluginMain extends Plugin {
   public static PluginMain instance;
   private BungeeConfigManager configManager;
-  private BungeePlatformAdapter platformAdapter;
   private BungeeCommunication communication;
 
   @Override
   public void onEnable() {
     instance = this;
     configManager = new BungeeConfigManager(this);
-    platformAdapter = new BungeePlatformAdapter(this, configManager.getI18n());
     communication = new BungeeCommunication(configManager, getLogger());
     configManager.reload();
     getProxy()
@@ -36,10 +32,6 @@ public class PluginMain extends Plugin implements PluginContext {
 
   public BungeeConfigManager getConfigManager() {
     return configManager;
-  }
-
-  public BungeePlatformAdapter getPlatformAdapter() {
-    return platformAdapter;
   }
 
   public I18n getI18n() {

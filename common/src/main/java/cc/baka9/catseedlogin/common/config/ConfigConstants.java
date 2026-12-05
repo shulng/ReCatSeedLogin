@@ -10,9 +10,9 @@ public class ConfigConstants {
   public static final String DEFAULT_LANGUAGE = "zh-CN";
   public static final String DEFAULT_PROXY_HOST = "127.0.0.1";
   public static final int DEFAULT_PROXY_PORT = 2333;
+  public static final String DEFAULT_MYSQL_HOST = "127.0.0.1";
   public static final int DEFAULT_MYSQL_PORT = 3306;
   public static final String DEFAULT_DATABASE_NAME = "catseedlogin";
-  public static final String DEFAULT_SPAWN_LOCATION = "";
   public static final String DEFAULT_NAME_PATTERN = "^\\w+$";
   public static final int DEFAULT_IP_REGISTER_LIMIT = 2;
   public static final int DEFAULT_IP_LOGIN_LIMIT = 2;
@@ -33,26 +33,6 @@ public class ConfigConstants {
   public static final String DEFAULT_SMTP_HOST = "smtp.example.com";
   public static final String DEFAULT_SMTP_PORT = "465";
   public static final String DEFAULT_FROM_NAME = "Server";
-
-  public static final List<String> DEFAULT_COMMAND_WHITELIST = new ArrayList<>();
-
-  static {
-    DEFAULT_COMMAND_WHITELIST.add("/(?i)l(ogin)?(\\z| .*)");
-    DEFAULT_COMMAND_WHITELIST.add("/(?i)reg(ister)?(\\z| .*)");
-    DEFAULT_COMMAND_WHITELIST.add("/(?i)resetpassword?(\\z| .*)");
-    DEFAULT_COMMAND_WHITELIST.add("/(?i)repw?(\\z| .*)");
-  }
-
-  public static Pattern compilePatternOrDefault(String pattern, String defaultPattern) {
-    if (pattern == null || pattern.isEmpty()) {
-      return Pattern.compile(defaultPattern);
-    }
-    try {
-      return Pattern.compile(pattern);
-    } catch (PatternSyntaxException e) {
-      return Pattern.compile(defaultPattern);
-    }
-  }
 
   public static List<Pattern> compilePatterns(List<String> patterns) {
     List<Pattern> result = new ArrayList<>();
@@ -142,18 +122,5 @@ public class ConfigConstants {
     public static final String PROXY_LOGIN_SERVER_NAME = "proxy.login-server-name";
 
     public static final String LANGUAGE = "language";
-  }
-
-  public static class Comment {
-    public static final String DATABASE_HOST = "数据库主机地址 (MySQL服务器IP)";
-    public static final String DATABASE_PORT = "数据库端口 (MySQL默认3306)";
-    public static final String DATABASE_NAME = "数据库名称";
-    public static final String DATABASE_USER = "数据库用户名";
-    public static final String DATABASE_PASSWORD = "数据库密码";
-
-    public static final String PROXY_HOST = "代理服务器通信地址 (Bukkit用于监听BungeeCord/Velocity连接)";
-    public static final String PROXY_PORT = "代理服务器通信端口 (Bukkit监听端口)";
-    public static final String PROXY_AUTH_KEY = "代理通信认证密钥 (确保Bukkit与代理通信安全)";
-    public static final String PROXY_LOGIN_SERVER_NAME = "登录服服务器名称 (在代理端配置的服务器名)";
   }
 }
