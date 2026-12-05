@@ -8,8 +8,8 @@ import cc.baka9.catseedlogin.bukkit.object.EmailCode;
 import cc.baka9.catseedlogin.bukkit.object.LoginPlayer;
 import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
 import cc.baka9.catseedlogin.bukkit.util.EmailSender;
-import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
+import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.util.Optional;
 import org.bukkit.Bukkit;
@@ -62,8 +62,9 @@ public class CommandResetPassword implements CommandExecutor {
       Optional<EmailCode> optional = EmailCode.getByName(name, EmailCode.Type.ResetPassword);
       if (optional.isPresent()) {
         sender.sendMessage(
-            MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE.get().replace(
-                "{email}", optional.get().getEmail()));
+            MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE
+                .get()
+                .replace("{email}", optional.get().getEmail()));
         return true;
       }
     } catch (Exception e) {

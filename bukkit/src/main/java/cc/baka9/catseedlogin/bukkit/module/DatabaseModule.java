@@ -2,10 +2,10 @@ package cc.baka9.catseedlogin.bukkit.module;
 
 import cc.baka9.catseedlogin.bukkit.Cache;
 import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
-import cc.baka9.catseedlogin.bukkit.database.MySQL;
-import cc.baka9.catseedlogin.bukkit.database.SQLite;
-import cc.baka9.catseedlogin.bukkit.database.SQL;
 import cc.baka9.catseedlogin.bukkit.PluginContext;
+import cc.baka9.catseedlogin.bukkit.database.MySQL;
+import cc.baka9.catseedlogin.bukkit.database.SQL;
+import cc.baka9.catseedlogin.bukkit.database.SQLite;
 
 /** Owns database startup, cache hydration, and connection shutdown. */
 public final class DatabaseModule implements BukkitModule {

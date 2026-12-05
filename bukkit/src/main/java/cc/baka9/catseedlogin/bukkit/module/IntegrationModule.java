@@ -21,7 +21,9 @@ public final class IntegrationModule implements BukkitModule {
 
     if (plugin.getServer().getPluginManager().getPlugin(LEGACY_BLINDING_PLUGIN) != null) {
       plugin.getLogger().warning("检测到 " + LEGACY_BLINDING_PLUGIN + " 插件，与内置的登录前失明功能冲突！");
-      plugin.getLogger().warning("请删除 " + LEGACY_BLINDING_PLUGIN + " 插件，改用 settings.before-login.blinding 控制该功能");
+      plugin
+          .getLogger()
+          .warning("请删除 " + LEGACY_BLINDING_PLUGIN + " 插件，改用 settings.before-login.blinding 控制该功能");
     }
 
     if (!plugin.getConfigManager().isEmptyBackpack()) return;

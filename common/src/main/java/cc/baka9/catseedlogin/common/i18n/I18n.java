@@ -43,15 +43,16 @@ public class I18n {
   }
 
   public synchronized void setLocale(Locale value) {
-    Locale selected = value == null || value.getLanguage().isEmpty()
-        ? Locale.forLanguageTag(ConfigConstants.DEFAULT_LANGUAGE)
-        : Locale.forLanguageTag(value.toLanguageTag());
+    Locale selected =
+        value == null || value.getLanguage().isEmpty()
+            ? Locale.forLanguageTag(ConfigConstants.DEFAULT_LANGUAGE)
+            : Locale.forLanguageTag(value.toLanguageTag());
     setLocale(selected.toLanguageTag());
   }
 
   public synchronized void setLocale(String value) {
-    language = value == null || value.trim().isEmpty() ? ConfigConstants.DEFAULT_LANGUAGE
-        : value.trim();
+    language =
+        value == null || value.trim().isEmpty() ? ConfigConstants.DEFAULT_LANGUAGE : value.trim();
     locale = Locale.ROOT;
     messages = load(language);
   }
@@ -61,16 +62,14 @@ public class I18n {
   }
 
   public String get(String key) {
-    if (key == null)
-      return null;
+    if (key == null) return null;
     String value = messages.get(key);
     return value == null ? key : translateColors(resolve(value));
   }
 
   public String get(String key, Object... args) {
     String value = get(key);
-    if (value == null || args == null || args.length == 0)
-      return value;
+    if (value == null || args == null || args.length == 0) return value;
     try {
       Locale formatLocale = locale == Locale.ROOT ? Locale.getDefault() : locale;
       return new MessageFormat(value, formatLocale).format(args);
@@ -85,13 +84,11 @@ public class I18n {
   }
 
   public void setPlaceholder(String key, Object value) {
-    if (key != null && value != null)
-      placeholders.put(key, value);
+    if (key != null && value != null) placeholders.put(key, value);
   }
 
   public void removePlaceholder(String key) {
-    if (key != null)
-      placeholders.remove(key);
+    if (key != null) placeholders.remove(key);
   }
 
   public void clearPlaceholders() {
@@ -134,22 +131,20 @@ public class I18n {
   }
 
   private void loadResource(String name, Map<String, String> target) {
-    if (name == null || name.isEmpty())
-      return;
-    try (InputStream stream = resourceProvider.getResource(LANGUAGES_FOLDER + "/" + name + ".yml")) {
-      if (stream != null)
-        loadYaml(new InputStreamReader(stream, StandardCharsets.UTF_8), target);
+    if (name == null || name.isEmpty()) return;
+    try (InputStream stream =
+        resourceProvider.getResource(LANGUAGES_FOLDER + "/" + name + ".yml")) {
+      if (stream != null) loadYaml(new InputStreamReader(stream, StandardCharsets.UTF_8), target);
     } catch (Exception ignored) {
     }
   }
 
   private void loadFile(String name, Map<String, String> target) {
-    if (name == null || name.isEmpty())
-      return;
+    if (name == null || name.isEmpty()) return;
     File file = new File(new File(dataFolder, LANGUAGES_FOLDER), name + ".yml");
-    if (!file.isFile())
-      return;
-    try (Reader reader = new InputStreamReader(new java.io.FileInputStream(file), StandardCharsets.UTF_8)) {
+    if (!file.isFile()) return;
+    try (Reader reader =
+        new InputStreamReader(new java.io.FileInputStream(file), StandardCharsets.UTF_8)) {
       loadYaml(reader, target);
     } catch (Exception ignored) {
     }
@@ -158,8 +153,7 @@ public class I18n {
   @SuppressWarnings("unchecked")
   private void loadYaml(Reader reader, Map<String, String> target) {
     Object root = new Yaml().load(reader);
-    if (root instanceof Map)
-      flatten(target, "", (Map<String, Object>) root);
+    if (root instanceof Map) flatten(target, "", (Map<String, Object>) root);
   }
 
   @SuppressWarnings("unchecked")
@@ -179,8 +173,10 @@ public class I18n {
     StringBuffer result = new StringBuffer();
     while (matcher.find()) {
       Object replacement = placeholders.get(matcher.group(1));
-      matcher.appendReplacement(result, Matcher.quoteReplacement(
-          replacement == null ? matcher.group(0) : String.valueOf(replacement)));
+      matcher.appendReplacement(
+          result,
+          Matcher.quoteReplacement(
+              replacement == null ? matcher.group(0) : String.valueOf(replacement)));
     }
     matcher.appendTail(result);
     return result.toString();

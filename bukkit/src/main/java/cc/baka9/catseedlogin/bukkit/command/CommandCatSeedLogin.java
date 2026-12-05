@@ -100,12 +100,11 @@ public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
     Bukkit.getOnlinePlayers().forEach(p -> names.add(p.getName()));
     if (Cache.isLoaded) {
       Cache.getAllLoginPlayer()
-          .forEach(
-              lp -> {
-                if (lp != null && lp.getName() != null) {
-                  names.add(lp.getName());
-                }
-              });
+          .forEach(lp -> {
+            if (lp != null && lp.getName() != null) {
+              names.add(lp.getName());
+            }
+          });
     }
     return new ArrayList<>(names);
   }

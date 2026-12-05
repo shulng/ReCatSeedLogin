@@ -9,8 +9,8 @@ import cc.baka9.catseedlogin.bukkit.module.IntegrationModule;
 import cc.baka9.catseedlogin.bukkit.module.ListenerModule;
 import cc.baka9.catseedlogin.bukkit.module.RuntimeModule;
 import cc.baka9.catseedlogin.common.i18n.I18n;
-import org.bukkit.Bukkit;
 import java.util.logging.Level;
+import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import space.arim.morepaperlib.MorePaperLib;
 

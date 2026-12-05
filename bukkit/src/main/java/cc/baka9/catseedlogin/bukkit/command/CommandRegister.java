@@ -7,8 +7,8 @@ import cc.baka9.catseedlogin.bukkit.PluginContext;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.object.LoginPlayer;
 import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
-import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
+import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.util.List;
 import org.bukkit.Bukkit;
@@ -80,7 +80,8 @@ public class CommandRegister implements CommandExecutor {
 
     if (!isLoopback && loginPlayersByIp.size() >= Config.Settings.IpRegisterCountLimit) {
       player.sendMessage(
-          MessageKey.REGISTER_MORE.get()
+          MessageKey.REGISTER_MORE
+              .get()
               .replace("{count}", String.valueOf(loginPlayersByIp.size()))
               .replace(
                   "{accounts}",

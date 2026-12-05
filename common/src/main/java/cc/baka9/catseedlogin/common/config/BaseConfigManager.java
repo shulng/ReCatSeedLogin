@@ -369,5 +369,4 @@ public abstract class BaseConfigManager {
     mainConfig.set(path, value);
     saveConfig("config.yml");
   }
-
 }
