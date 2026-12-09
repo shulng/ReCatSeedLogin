@@ -2,7 +2,7 @@ plugins { `java-library` }
 
 dependencies {
     implementation(project(":common"))
-    compileOnly("io.papermc.paper:paper-api:26.3.build.259-stable")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
     compileOnly("net.dmulloy2:ProtocolLib:5.4.0")
     compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
     compileOnly("org.projectlombok:lombok:1.18.48")
