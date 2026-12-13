@@ -467,7 +467,7 @@ Long lastLogin = CatSeedLoginAPI.getLastLoginTime(playerName);
 ## 💬 社区支持
 
 ### 🏘️ 交流群组
-[![QQ交流群](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-839815243-blue?style=flat-square&logo=tencent-qq)](http://shang.qq.com/wpa/qunwpa?idkey=91199801a9406f659c7add6fb87b03ca071b199b36687c62a3ac51bec2f258a3)
+[![QQ交流群](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-839815243-blue?style=flat-square&logo=tencent-qq)](https://qm.qq.com/q/ArUSzBLHQ4)
 
 ### 📊 项目统计
 - ⭐ **给项目点星**：[GitHub仓库](https://github.com/shulng/ReCatSeedLogin)
