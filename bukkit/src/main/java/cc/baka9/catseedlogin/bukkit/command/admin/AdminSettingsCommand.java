@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
-import cc.baka9.catseedlogin.bukkit.Config;
+import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -9,6 +9,9 @@ import org.bukkit.entity.Player;
 
 /** 配置项管理子命令：布尔开关、数字限制与登录出生点。 */
 public final class AdminSettingsCommand implements AdminSubCommand {
+  private final Settings settings;
+
+  public AdminSettingsCommand(Settings settings) { this.settings = settings; }
 
   @Override
   public boolean execute(CommandSender sender, String[] args) {
@@ -31,124 +34,73 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   }
 
   private boolean deathStateQuitRecordLocation(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "deathStateQuitRecordLocation",
-        new BoolSetting(
-            () -> Config.Settings.DeathStateQuitRecordLocation,
-            v -> Config.Settings.DeathStateQuitRecordLocation = v,
-            "死亡状态退出游戏记录退出位置"));
+    return toggle(sender, args, "deathStateQuitRecordLocation",
+        new BoolSetting(settings::isDeathStateQuitRecordLocation,
+            settings::setDeathStateQuitRecordLocation, "死亡状态退出游戏记录退出位置"));
   }
 
   private boolean canTpSpawnLocation(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "canTpSpawnLocation",
-        new BoolSetting(
-            () -> Config.Settings.CanTpSpawnLocation,
-            v -> Config.Settings.CanTpSpawnLocation = v,
-            "登录之前强制在登陆地点"));
+    return toggle(sender, args, "canTpSpawnLocation",
+        new BoolSetting(settings::isCanTpSpawnLocation,
+            settings::setCanTpSpawnLocation, "登录之前强制在登陆地点"));
   }
 
   private boolean afterLoginBack(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "afterLoginBack",
-        new BoolSetting(
-            () -> Config.Settings.AfterLoginBack,
-            v -> Config.Settings.AfterLoginBack = v,
-            "登陆之后返回下线地点"));
+    return toggle(sender, args, "afterLoginBack",
+        new BoolSetting(settings::isAfterLoginBack,
+            settings::setAfterLoginBack, "登陆之后返回下线地点"));
   }
 
   private boolean beforeLoginNoDamage(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "beforeLoginNoDamage",
-        new BoolSetting(
-            () -> Config.Settings.BeforeLoginNoDamage,
-            v -> Config.Settings.BeforeLoginNoDamage = v,
-            "登陆之前不受到伤害"));
+    return toggle(sender, args, "beforeLoginNoDamage",
+        new BoolSetting(settings::isBeforeLoginNoDamage,
+            settings::setBeforeLoginNoDamage, "登陆之前不受到伤害"));
   }
 
   private boolean limitChineseID(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "limitChineseID",
-        new BoolSetting(
-            () -> Config.Settings.LimitChineseID,
-            v -> Config.Settings.LimitChineseID = v,
-            "限制中文游戏名"));
+    return toggle(sender, args, "limitChineseID",
+        new BoolSetting(settings::isLimitChineseId,
+            settings::setLimitChineseId, "限制中文游戏名"));
   }
 
   private boolean bedrockLoginBypass(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "bedrockLoginBypass",
-        new BoolSetting(
-            () -> Config.Settings.BedrockLoginBypass,
-            v -> Config.Settings.BedrockLoginBypass = v,
-            "基岩版玩家登录跳过"));
+    return toggle(sender, args, "bedrockLoginBypass",
+        new BoolSetting(settings::isBedrockLoginBypass,
+            settings::setBedrockLoginBypass, "基岩版玩家登录跳过"));
   }
 
   private boolean loginWithTheSameIp(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "LoginwiththesameIP",
-        new BoolSetting(
-            () -> Config.Settings.LoginwiththesameIP,
-            v -> Config.Settings.LoginwiththesameIP = v,
-            "同IP玩家登录跳过"));
+    return toggle(sender, args, "LoginwiththesameIP",
+        new BoolSetting(settings::isLoginWithSameIp,
+            settings::setLoginWithSameIp, "同IP玩家登录跳过"));
   }
 
   private boolean loopbackLoginBypass(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "loopbackLoginBypass",
-        new BoolSetting(
-            () -> Config.Settings.LoopbackLoginBypass,
-            v -> Config.Settings.LoopbackLoginBypass = v,
-            "本地回环地址登录跳过"));
+    return toggle(sender, args, "loopbackLoginBypass",
+        new BoolSetting(settings::isLoopbackLoginBypass,
+            settings::setLoopbackLoginBypass, "本地回环地址登录跳过"));
   }
 
   private boolean beforeLoginAllowChat(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "beforeLoginAllowChat",
-        new BoolSetting(
-            () -> Config.Settings.BeforeLoginAllowChat,
-            v -> Config.Settings.BeforeLoginAllowChat = v,
-            "登陆之前允许发消息"));
+    return toggle(sender, args, "beforeLoginAllowChat",
+        new BoolSetting(settings::isBeforeLoginAllowChat,
+            settings::setBeforeLoginAllowChat, "登陆之前允许发消息"));
   }
 
   private boolean blindingBeforeLogin(CommandSender sender, String[] args) {
-    return toggle(
-        sender,
-        args,
-        "blindingBeforeLogin",
-        new BoolSetting(
-            () -> Config.Settings.BlindingBeforeLogin,
-            v -> Config.Settings.BlindingBeforeLogin = v,
-            "登陆之前失明效果"));
+    return toggle(sender, args, "blindingBeforeLogin",
+        new BoolSetting(settings::isBlindingBeforeLogin,
+            settings::setBlindingBeforeLogin, "登陆之前失明效果"));
   }
 
   private boolean autoKick(CommandSender sender, String[] args) {
     if (args.length < 2 || !args[0].equalsIgnoreCase("setAutoKick")) return false;
     try {
-      Config.Settings.AutoKick = Integer.parseInt(args[1]);
-      Config.Settings.save();
-      sender.sendMessage(
-          Config.Settings.AutoKick > 0
-              ? MessageKey.ADMIN_AUTO_KICK_SET.get(Config.Settings.AutoKick)
-              : MessageKey.ADMIN_AUTO_KICK_DISABLED.get());
+      settings.setAutoKick(Integer.parseInt(args[1]));
+      settings.save();
+      sender.sendMessage(settings.getAutoKick() > 0
+          ? MessageKey.ADMIN_AUTO_KICK_SET.get(settings.getAutoKick())
+          : MessageKey.ADMIN_AUTO_KICK_DISABLED.get());
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
     }
@@ -158,10 +110,9 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   private boolean setReenterInterval(CommandSender sender, String[] args) {
     if (args.length < 2 || !args[0].equalsIgnoreCase("setReenterInterval")) return false;
     try {
-      Config.Settings.ReenterInterval = Long.parseLong(args[1]);
-      Config.Settings.save();
-      sender.sendMessage(
-          MessageKey.ADMIN_REENTER_INTERVAL_SET.get(Config.Settings.ReenterInterval));
+      settings.setReenterInterval(Long.parseLong(args[1]));
+      settings.save();
+      sender.sendMessage(MessageKey.ADMIN_REENTER_INTERVAL_SET.get(settings.getReenterInterval()));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
     }
@@ -171,12 +122,11 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   private boolean setIdLength(CommandSender sender, String[] args) {
     if (args.length < 3 || !args[0].equalsIgnoreCase("setIdLength")) return false;
     try {
-      Config.Settings.MinLengthID = Integer.parseInt(args[1]);
-      Config.Settings.MaxLengthID = Integer.parseInt(args[2]);
-      Config.Settings.save();
-      sender.sendMessage(
-          MessageKey.ADMIN_ID_LENGTH_SET.get(
-              Config.Settings.MinLengthID, Config.Settings.MaxLengthID));
+      settings.setMinLengthId(Integer.parseInt(args[1]));
+      settings.setMaxLengthId(Integer.parseInt(args[2]));
+      settings.save();
+      sender.sendMessage(MessageKey.ADMIN_ID_LENGTH_SET.get(
+          settings.getMinLengthId(), settings.getMaxLengthId()));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
     }
@@ -186,9 +136,9 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   private boolean setIpCountLimit(CommandSender sender, String[] args) {
     if (args.length < 2 || !args[0].equalsIgnoreCase("setIpCountLimit")) return false;
     try {
-      Config.Settings.IpCountLimit = Integer.parseInt(args[1]);
-      Config.Settings.save();
-      sender.sendMessage(MessageKey.ADMIN_IP_LOGIN_LIMIT_SET.get(Config.Settings.IpCountLimit));
+      settings.setIpCountLimit(Integer.parseInt(args[1]));
+      settings.save();
+      sender.sendMessage(MessageKey.ADMIN_IP_LOGIN_LIMIT_SET.get(settings.getIpCountLimit()));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
     }
@@ -198,10 +148,9 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   private boolean setIpRegCountLimit(CommandSender sender, String[] args) {
     if (args.length < 2 || !args[0].equalsIgnoreCase("setIpRegCountLimit")) return false;
     try {
-      Config.Settings.IpRegisterCountLimit = Integer.parseInt(args[1]);
-      Config.Settings.save();
-      sender.sendMessage(
-          MessageKey.ADMIN_IP_REG_LIMIT_SET.get(Config.Settings.IpRegisterCountLimit));
+      settings.setIpRegisterCountLimit(Integer.parseInt(args[1]));
+      settings.save();
+      sender.sendMessage(MessageKey.ADMIN_IP_REG_LIMIT_SET.get(settings.getIpRegisterCountLimit()));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
     }
@@ -214,8 +163,8 @@ public final class AdminSettingsCommand implements AdminSubCommand {
       sender.sendMessage(MessageKey.CANNOT_USE_FROM_CONSOLE.get());
       return true;
     }
-    Config.Settings.SpawnLocation = ((Player) sender).getLocation();
-    Config.Settings.save();
+    settings.setSpawnLocation(((Player) sender).getLocation());
+    settings.save();
     sender.sendMessage(MessageKey.SPAWN_LOCATION_SET_MSG.get());
     return true;
   }
@@ -224,11 +173,10 @@ public final class AdminSettingsCommand implements AdminSubCommand {
     if (args.length == 0 || !args[0].equalsIgnoreCase(key)) return false;
     try {
       setting.setter.accept(!setting.getter.getAsBoolean());
-      Config.Settings.save();
-      sender.sendMessage(
-          setting.getter.getAsBoolean()
-              ? MessageKey.ADMIN_TOGGLE_ON.get(setting.label)
-              : MessageKey.ADMIN_TOGGLE_OFF.get(setting.label));
+      settings.save();
+      sender.sendMessage(setting.getter.getAsBoolean()
+          ? MessageKey.ADMIN_TOGGLE_ON.get(setting.label)
+          : MessageKey.ADMIN_TOGGLE_OFF.get(setting.label));
     } catch (Exception e) {
       sender.sendMessage(MessageKey.ADMIN_SET_FAILED.get(e.getMessage()));
     }

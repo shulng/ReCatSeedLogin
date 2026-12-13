@@ -1,28 +1,25 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
-import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-/** Coordinates independent Bukkit modules and guarantees reverse-order shutdown. */
+/** 按注册顺序启动、逆序关闭模块。 */
 public final class BukkitModuleManager {
   private final List<BukkitModule> modules = new ArrayList<>();
-  private final List<BukkitModule> startedModules = new ArrayList<>();
-  private final CatSeedLogin plugin;
+  private final List<BukkitModule> started = new ArrayList<>();
+  private final Logger logger;
 
-  public BukkitModuleManager(CatSeedLogin plugin) {
-    this.plugin = plugin;
-  }
+  public BukkitModuleManager(Logger logger) { this.logger = logger; }
 
-  public void register(BukkitModule module) {
-    modules.add(module);
-  }
+  public void register(BukkitModule module) { modules.add(module); }
 
   public void enableAll() throws Exception {
     try {
       for (BukkitModule module : modules) {
-        startedModules.add(module);
-        module.enable(plugin);
+        started.add(module);
+        module.enable();
       }
     } catch (Exception | LinkageError error) {
       disableAll();
@@ -31,12 +28,12 @@ public final class BukkitModuleManager {
   }
 
   public void disableAll() {
-    while (!startedModules.isEmpty()) {
-      BukkitModule module = startedModules.remove(startedModules.size() - 1);
+    while (!started.isEmpty()) {
+      BukkitModule module = started.remove(started.size() - 1);
       try {
-        module.disable(plugin);
+        module.disable();
       } catch (Exception | LinkageError error) {
-        plugin.getLogger().log(java.util.logging.Level.WARNING, "关闭模块时出错", error);
+        logger.log(Level.WARNING, "关闭模块时出错", error);
       }
     }
   }

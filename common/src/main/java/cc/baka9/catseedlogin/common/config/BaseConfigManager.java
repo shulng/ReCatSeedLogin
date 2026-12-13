@@ -369,4 +369,9 @@ public abstract class BaseConfigManager {
     mainConfig.set(path, value);
     saveConfig("config.yml");
   }
+
+  /** 只写入内存中的配置树，由调用方在批量修改完成后统一保存。 */
+  public void setRaw(String path, Object value) {
+    mainConfig.set(path, value);
+  }
 }

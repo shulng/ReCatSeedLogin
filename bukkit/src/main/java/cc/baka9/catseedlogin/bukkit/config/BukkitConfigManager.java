@@ -25,6 +25,12 @@ public class BukkitConfigManager extends BaseConfigManager {
   }
 
   public void setSpawnLocation(Location location) {
+    setSpawnLocationRaw(location);
+    saveConfig("config.yml");
+  }
+
+  /** 只更新内存中的出生点，供批量保存时最后统一落盘。 */
+  public void setSpawnLocationRaw(Location location) {
     if (location.getWorld() == null) return;
     String locStr =
         location.getWorld().getName()
@@ -39,7 +45,6 @@ public class BukkitConfigManager extends BaseConfigManager {
             + ":"
             + location.getPitch();
     mainConfig.set(ConfigConstants.Path.SPAWN_LOCATION, locStr);
-    saveConfig("config.yml");
   }
 
   public Location getBukkitSpawnLocation() {

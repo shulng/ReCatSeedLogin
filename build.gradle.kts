@@ -1,6 +1,6 @@
 plugins {
     java
-    id("com.gradleup.shadow") version "9.6.1"
+    alias(libs.plugins.shadow)
 }
 
 group = "cc.baka9"

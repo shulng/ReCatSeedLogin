@@ -1,45 +1,58 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
-import cc.baka9.catseedlogin.bukkit.BlindingListeners;
-import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
-import cc.baka9.catseedlogin.bukkit.Config;
-import cc.baka9.catseedlogin.bukkit.Listeners;
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
-import cc.baka9.catseedlogin.bukkit.object.TwoFactorState;
+import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
+import cc.baka9.catseedlogin.bukkit.location.LocationService;
+import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
+import java.util.List;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.plugin.PluginManager;
+import org.bukkit.plugin.java.JavaPlugin;
 
-public final class ListenerModule implements BukkitModule, Listener {
-  private final Listener playerListeners = new Listeners();
-  private final Listener blindingListeners = new BlindingListeners();
+/** 注册拆分后的监听器，并在关闭时保存在线玩家位置、清理内存状态。 */
+public final class ListenerModule implements BukkitModule {
+  private final JavaPlugin plugin;
+  private final List<Listener> listeners;
+  private final Settings settings;
+  private final LoginSessions sessions;
+  private final LocationService locations;
+  private final TwoFactorState twoFactorState;
+  private final EmailCodeStore emailCodes;
 
-  @Override
-  public void enable(CatSeedLogin plugin) {
-    PluginManager pluginManager = plugin.getServer().getPluginManager();
-    pluginManager.registerEvents(this, plugin);
-    pluginManager.registerEvents(playerListeners, plugin);
-    pluginManager.registerEvents(blindingListeners, plugin);
+  public ListenerModule(JavaPlugin plugin, List<Listener> listeners, Settings settings,
+      LoginSessions sessions, LocationService locations, TwoFactorState twoFactorState,
+      EmailCodeStore emailCodes) {
+    this.plugin = plugin;
+    this.listeners = listeners;
+    this.settings = settings;
+    this.sessions = sessions;
+    this.locations = locations;
+    this.twoFactorState = twoFactorState;
+    this.emailCodes = emailCodes;
   }
 
-  @EventHandler
-  public void onPlayerQuit(PlayerQuitEvent event) {
-    LoginPlayerHelper.onPlayerQuit(event.getPlayer().getName());
+  @Override
+  public void enable() {
+    for (Listener listener : listeners) {
+      plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+    }
   }
 
   @Override
-  public void disable(CatSeedLogin plugin) {
-    HandlerList.unregisterAll(this);
-    HandlerList.unregisterAll(playerListeners);
-    HandlerList.unregisterAll(blindingListeners);
-    TwoFactorState.clear();
+  public void disable() {
+    for (Listener listener : listeners) HandlerList.unregisterAll(listener);
+    twoFactorState.clear();
+    emailCodes.clear();
     for (Player player : plugin.getServer().getOnlinePlayers()) {
-      if (LoginPlayerHelper.isLogin(player.getName())
-          && (!player.isDead() || plugin.getConfigManager().isDeathStateQuitRecordLocation())) {
-        Config.setOfflineLocationSync(player);
+      if (sessions.isLogin(player.getName())
+          && (!player.isDead() || settings.isDeathStateQuitRecordLocation())) {
+        try {
+          locations.saveSync(player);
+        } catch (Exception e) {
+          plugin.getLogger().warning("保存玩家离线位置失败: " + player.getName());
+        }
       }
     }
   }

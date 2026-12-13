@@ -1,10 +1,8 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
-import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
-
-/** A lifecycle unit of the Bukkit plugin. */
+/** 一个可独立启停的功能模块。 */
 public interface BukkitModule {
-  void enable(CatSeedLogin plugin) throws Exception;
+  void enable() throws Exception;
 
-  default void disable(CatSeedLogin plugin) throws Exception {}
+  default void disable() throws Exception {}
 }

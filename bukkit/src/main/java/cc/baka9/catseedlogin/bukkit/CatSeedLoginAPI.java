@@ -1,42 +1,36 @@
 package cc.baka9.catseedlogin.bukkit;
 
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
+import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import org.bukkit.Bukkit;
 
-/**
- * API
- *
- * @author handy
- */
-public class CatSeedLoginAPI {
+/** 对外 API。实例通过 Bukkit ServicesManager 注册，静态方法仅为旧调用方保留。 */
+public final class CatSeedLoginAPI {
+  private final LoginSessions sessions;
 
-  /**
-   * 是否登陆
-   *
-   * @param name 玩家名
-   * @return true 是
-   */
+  public CatSeedLoginAPI(LoginSessions sessions) { this.sessions = sessions; }
+
+  public boolean isLoggedIn(String name) { return sessions.isLogin(name); }
+
+  public boolean isRegistered(String name) { return sessions.isRegister(name); }
+
+  public Long getLastLogin(String name) { return sessions.getLastLoginTime(name); }
+
+  private static CatSeedLoginAPI api() {
+    return Bukkit.getServicesManager().load(CatSeedLoginAPI.class);
+  }
+
   public static boolean isLogin(String name) {
-    return LoginPlayerHelper.isLogin(name);
+    CatSeedLoginAPI api = api();
+    return api != null && api.isLoggedIn(name);
   }
 
-  /**
-   * 是否注册
-   *
-   * @param name 玩家名
-   * @return true 注册
-   */
   public static boolean isRegister(String name) {
-    return LoginPlayerHelper.isRegister(name);
+    CatSeedLoginAPI api = api();
+    return api != null && api.isRegistered(name);
   }
 
-  /**
-   * 获取最后登陆时间戳
-   *
-   * @param name 玩家名
-   * @return 时间戳- 未注册为null
-   * @since 1.4.2
-   */
   public static Long getLastLoginTime(String name) {
-    return LoginPlayerHelper.getLastLoginTime(name);
+    CatSeedLoginAPI api = api();
+    return api == null ? null : api.getLastLogin(name);
   }
 }

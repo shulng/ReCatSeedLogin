@@ -1,14 +1,15 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.Cache;
 import cc.baka9.catseedlogin.bukkit.CatScheduler;
-import cc.baka9.catseedlogin.bukkit.Config;
-import cc.baka9.catseedlogin.bukkit.PluginContext;
-import cc.baka9.catseedlogin.bukkit.object.EmailCode;
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayer;
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
-import cc.baka9.catseedlogin.bukkit.util.EmailSender;
+import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.email.EmailCode;
+import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
+import cc.baka9.catseedlogin.bukkit.email.EmailService;
+import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.model.LoginPlayer;
+import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.util.Optional;
 import org.bukkit.Bukkit;
@@ -17,42 +18,58 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-public class CommandBindEmail implements CommandExecutor {
+/** 绑定邮箱指令。验证码存储与 SMTP 发送都是注入的服务。 */
+public final class CommandBindEmail implements CommandExecutor {
+  private final Settings settings;
+  private final PlayerCache cache;
+  private final LoginSessions sessions;
+  private final EmailCodeStore emailCodes;
+  private final EmailService emailService;
+  private final AccountRepository accounts;
+
+  public CommandBindEmail(Settings settings, PlayerCache cache, LoginSessions sessions,
+      EmailCodeStore emailCodes, EmailService emailService, AccountRepository accounts) {
+    this.settings = settings;
+    this.cache = cache;
+    this.sessions = sessions;
+    this.emailCodes = emailCodes;
+    this.emailService = emailService;
+    this.accounts = accounts;
+  }
 
   @Override
-  public boolean onCommand(CommandSender sender, Command command, String s, String[] args) {
-    if (args.length == 0 || !(sender instanceof Player)) return false;
-
+  public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+    if (args.length == 0 || !(sender instanceof Player)) {
+      return false;
+    }
     String name = sender.getName();
-
-    if (!canBindEmail(sender, name)) return true;
-
-    String subCommand = args[0].toLowerCase();
+    if (!canBindEmail(sender, name)) {
+      return true;
+    }
+    String subCommand = args[0].toLowerCase(java.util.Locale.ROOT);
     if ("set".equals(subCommand)) {
       handleSet(sender, name, args);
     } else if ("verify".equals(subCommand)) {
       handleVerify(sender, name, args);
     }
-
     return true;
   }
 
   private boolean canBindEmail(CommandSender sender, String name) {
     Player player = (Player) sender;
-
-    if (Config.Settings.BedrockLoginBypass && LoginPlayerHelper.isFloodgatePlayer(player))
+    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
       return false;
-
-    LoginPlayer lp = Cache.getIgnoreCase(name);
-    if (lp == null) {
+    }
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer == null) {
       sender.sendMessage(MessageKey.NOT_REGISTERED.get());
       return false;
     }
-    if (!LoginPlayerHelper.isLogin(name)) {
+    if (!sessions.isLogin(name)) {
       sender.sendMessage(MessageKey.NOT_LOGGED_IN.get());
       return false;
     }
-    if (!Config.EmailVerify.Enable) {
+    if (!settings.isEmailEnabled()) {
       sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_DISABLE.get());
       return false;
     }
@@ -60,118 +77,89 @@ public class CommandBindEmail implements CommandExecutor {
   }
 
   private void handleSet(CommandSender sender, String name, String[] args) {
-    if (args.length <= 1) return;
-
-    LoginPlayer lp = Cache.getIgnoreCase(name);
-    if (lp == null) return;
-    if (lp.getEmail() != null && ValidationUtil.isValidEmail(lp.getEmail())) {
+    if (args.length <= 1) {
+      return;
+    }
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer == null) {
+      return;
+    }
+    if (loginPlayer.getEmail() != null && ValidationUtil.isValidEmail(loginPlayer.getEmail())) {
       sender.sendMessage(MessageKey.EMAIL_ALREADY_BOUND.get());
       return;
     }
-
     String mail = args[1];
     if (!ValidationUtil.isValidEmail(mail)) {
       sender.sendMessage(MessageKey.EMAIL_FORMAT_INVALID.get());
       return;
     }
-
-    try {
-      Optional<EmailCode> existingCode = EmailCode.getByName(name, EmailCode.Type.Bind);
-      if (existingCode.isPresent() && existingCode.get().getEmail().equals(mail)) {
-        sender.sendMessage(MessageKey.EMAIL_CODE_ALREADY_SENT.get(mail));
-        return;
-      }
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-
-    EmailCode bindEmail;
-    try {
-      bindEmail = EmailCode.create(name, mail, 1000 * 60 * 5, EmailCode.Type.Bind);
-    } catch (Exception e) {
-      sender.sendMessage(MessageKey.INTERNAL_ERROR.get());
-      e.printStackTrace();
+    Optional<EmailCode> existing = emailCodes.get(name, EmailCode.Type.Bind);
+    if (existing.isPresent() && existing.get().getEmail().equals(mail)) {
+      sender.sendMessage(MessageKey.EMAIL_CODE_ALREADY_SENT.get(mail));
       return;
     }
+    EmailCode bindEmail = emailCodes.create(name, mail, 1000 * 60 * 5, EmailCode.Type.Bind);
     sender.sendMessage(MessageKey.SENDING_EMAIL_CODE.get());
     sendEmailCode(sender, name, mail, bindEmail);
   }
 
   private void handleVerify(CommandSender sender, String name, String[] args) {
-    if (args.length <= 1) return;
-
-    LoginPlayer lp = Cache.getIgnoreCase(name);
-    if (lp.getEmail() != null && ValidationUtil.isValidEmail(lp.getEmail())) {
+    if (args.length <= 1) {
+      return;
+    }
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer != null && loginPlayer.getEmail() != null
+        && ValidationUtil.isValidEmail(loginPlayer.getEmail())) {
       sender.sendMessage(MessageKey.EMAIL_ALREADY_BOUND.get());
       return;
     }
-
-    Optional<EmailCode> emailOptional = EmailCode.getByName(name, EmailCode.Type.Bind);
-    if (!emailOptional.isPresent()) {
+    Optional<EmailCode> pending = emailCodes.get(name, EmailCode.Type.Bind);
+    if (!pending.isPresent()) {
       sender.sendMessage(MessageKey.NO_PENDING_EMAIL_CODE.get());
       return;
     }
-
-    EmailCode bindEmail = emailOptional.get();
+    EmailCode bindEmail = pending.get();
     if (!bindEmail.getCode().equals(args[1])) {
       sender.sendMessage(MessageKey.VERIFICATION_CODE_INCORRECT.get());
       return;
     }
-
     sender.sendMessage(MessageKey.BINDING_EMAIL.get());
-    bindEmail(sender, lp, bindEmail);
+    CatScheduler.runTaskAsync(() -> bindEmail(sender, loginPlayer, bindEmail));
   }
 
   private void sendEmailCode(CommandSender sender, String name, String mail, EmailCode bindEmail) {
     CatScheduler.runTaskAsync(() -> {
       try {
-        String content = buildBindEmailContent(name, bindEmail);
-        EmailSender.sendEmail(mail, MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get(), content);
-        notifyBindEmailSent(sender, mail);
+        String content = MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
+            bindEmail.getCode(), name, bindEmail.getDurability() / (1000 * 60));
+        emailService.send(mail, MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get(), content);
+        CatScheduler.runTask(() -> {
+          sender.sendMessage(MessageKey.EMAIL_SENT_CHECK_INBOX.get(mail));
+          sender.sendMessage(MessageKey.CHECK_SPAM_FOLDER.get());
+        });
       } catch (Exception e) {
-        notifyBindEmailFailed(sender);
+        CatScheduler.runTask(() -> sender.sendMessage(MessageKey.EMAIL_SEND_FAILED.get()));
         e.printStackTrace();
       }
     });
   }
 
-  private String buildBindEmailContent(String name, EmailCode bindEmail) {
-    long minutes = bindEmail.getDurability() / (1000 * 60);
-    return MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(bindEmail.getCode(), name, minutes);
-  }
-
-  private void notifyBindEmailSent(CommandSender sender, String mail) {
-    CatScheduler.runTask(() -> {
-      sender.sendMessage(MessageKey.EMAIL_SENT_CHECK_INBOX.get(mail));
-      sender.sendMessage(MessageKey.CHECK_SPAM_FOLDER.get());
-    });
-  }
-
-  private void notifyBindEmailFailed(CommandSender sender) {
-    CatScheduler.runTask(() -> sender.sendMessage(MessageKey.EMAIL_SEND_FAILED.get()));
-  }
-
-  private void bindEmail(CommandSender sender, LoginPlayer lp, EmailCode bindEmail) {
-    CatScheduler.runTaskAsync(() -> executeBindEmail(sender, lp, bindEmail));
-  }
-
-  private void executeBindEmail(CommandSender sender, LoginPlayer lp, EmailCode bindEmail) {
+  private void bindEmail(CommandSender sender, LoginPlayer loginPlayer, EmailCode bindEmail) {
     try {
-      lp.setEmail(bindEmail.getEmail());
-      PluginContext.getSql().edit(lp);
-      Cache.refresh(lp.getName());
-      notifyBindSuccess(sender, bindEmail);
+      loginPlayer.setEmail(bindEmail.getEmail());
+      accounts.update(loginPlayer);
+      cache.refresh(loginPlayer.getName());
+      CatScheduler.runTask(() -> {
+        Player online = Bukkit.getPlayer(((Player) sender).getUniqueId());
+        if (online == null || !online.isOnline()) {
+          return;
+        }
+        online.sendMessage(MessageKey.EMAIL_BOUND_SUCCESS.get(bindEmail.getEmail()));
+        emailCodes.remove(online.getName(), EmailCode.Type.Bind);
+      });
     } catch (Exception e) {
       e.printStackTrace();
       sender.sendMessage(MessageKey.INTERNAL_ERROR.get());
     }
-  }
-
-  private void notifyBindSuccess(CommandSender sender, EmailCode bindEmail) {
-    Player syncPlayer = Bukkit.getPlayer(((Player) sender).getUniqueId());
-    if (syncPlayer == null || !syncPlayer.isOnline()) return;
-
-    syncPlayer.sendMessage(MessageKey.EMAIL_BOUND_SUCCESS.get(bindEmail.getEmail()));
-    EmailCode.removeByName(syncPlayer.getName(), EmailCode.Type.Bind);
   }
 }

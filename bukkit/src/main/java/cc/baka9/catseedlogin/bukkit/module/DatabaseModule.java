@@ -1,32 +1,21 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
-import cc.baka9.catseedlogin.bukkit.Cache;
-import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
-import cc.baka9.catseedlogin.bukkit.PluginContext;
-import cc.baka9.catseedlogin.bukkit.database.MySQL;
-import cc.baka9.catseedlogin.bukkit.database.SQL;
-import cc.baka9.catseedlogin.bukkit.database.SQLite;
+import cc.baka9.catseedlogin.bukkit.database.DatabaseManager;
+import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 
-/** Owns database startup, cache hydration, and connection shutdown. */
+/** 数据库连接与账号缓存的生命周期。 */
 public final class DatabaseModule implements BukkitModule {
-  @Override
-  public void enable(CatSeedLogin plugin) throws Exception {
-    CatSeedLogin.sql = plugin.getConfigManager().isMySQL() ? new MySQL(plugin) : new SQLite(plugin);
-    CatSeedLogin.sql.init();
-    Cache.refreshAll();
-    PluginContext.init(plugin, CatSeedLogin.sql, CatSeedLogin.loadProtocolLib);
+  private final DatabaseManager database;
+  private final PlayerCache cache;
+
+  public DatabaseModule(DatabaseManager database, PlayerCache cache) {
+    this.database = database;
+    this.cache = cache;
   }
 
   @Override
-  public void disable(CatSeedLogin plugin) {
-    SQL sql = CatSeedLogin.sql;
-    if (sql == null) return;
-    try {
-      sql.closeConnection();
-    } catch (Exception error) {
-      plugin.getLogger().warning("关闭数据库连接时出错: " + error.getMessage());
-    } finally {
-      CatSeedLogin.sql = null;
-    }
-  }
+  public void enable() { cache.reloadSync(); }
+
+  @Override
+  public void disable() { database.close(); }
 }

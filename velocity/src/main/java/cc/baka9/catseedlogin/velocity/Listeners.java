@@ -1,6 +1,8 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
 import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
@@ -10,29 +12,32 @@ import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
 
 public class Listeners {
 
-  private final List<String> loggedInPlayerList = new CopyOnWriteArrayList<>();
   private final VelocityConfigManager configManager;
   private final VelocityCommunication communication;
   private final ProxyServer proxyServer;
   private final Logger logger;
+  private final LoginSessionRegistry sessions;
+  private final ProxyTaskScheduler scheduler;
 
   public Listeners(
       VelocityConfigManager configManager,
       VelocityCommunication communication,
       ProxyServer proxyServer,
-      Logger logger) {
+      Logger logger,
+      LoginSessionRegistry sessions,
+      ProxyTaskScheduler scheduler) {
     this.configManager = configManager;
     this.communication = communication;
     this.proxyServer = proxyServer;
     this.logger = logger;
+    this.sessions = sessions;
+    this.scheduler = scheduler;
   }
 
   @Subscribe
@@ -79,7 +84,7 @@ public class Listeners {
     String playerName = player.getUsername();
     String loginServerName = configManager.getLoginServerName();
 
-    if (loggedInPlayerList.contains(playerName)) return;
+    if (sessions.contains(playerName)) return;
 
     String targetName = target.getServerInfo().getName();
     if (targetName.equals(loginServerName)) {
@@ -94,7 +99,7 @@ public class Listeners {
       Player player, String playerName, String loginServerName, ServerPreConnectEvent event) {
     try {
       if (communication.sendConnectRequest(playerName) == 1) {
-        loggedInPlayerList.add(playerName);
+        sessions.add(playerName);
       } else {
         redirectToLoginServer(loginServerName, event);
       }
@@ -116,8 +121,8 @@ public class Listeners {
     String serverName = event.getServer().getServerInfo().getName();
     String loginServerName = configManager.getLoginServerName();
 
-    if (serverName.equals(loginServerName) && loggedInPlayerList.contains(player.getUsername())) {
-      PluginMain.runAsyncDelayed(
+    if (serverName.equals(loginServerName) && sessions.contains(player.getUsername())) {
+      scheduler.runDelayed(
           () -> {
             communication.sendKeepLoggedInRequest(player.getUsername());
           },
@@ -131,7 +136,7 @@ public class Listeners {
     Player player = event.getPlayer();
     if (player != null) {
       try {
-        loggedInPlayerList.remove(player.getUsername());
+        sessions.remove(player.getUsername());
       } catch (Exception e) {
         logger.warn("Failed to remove player from logged-in list: " + player.getUsername());
       }
@@ -143,7 +148,7 @@ public class Listeners {
     String playerName = event.getUsername();
 
     try {
-      if (loggedInPlayerList.contains(playerName)
+      if (sessions.contains(playerName)
           && (communication.sendConnectRequest(playerName) == 1)) {
         event.setResult(
             PreLoginEvent.PreLoginComponentResult.denied(
@@ -157,19 +162,19 @@ public class Listeners {
   }
 
   private boolean isNotLoggedIn(Player player) {
-    return !loggedInPlayerList.contains(player.getUsername());
+    return !sessions.contains(player.getUsername());
   }
 
   private void handleLogin(Player player, String message) {
     String playerName = player.getUsername();
-    PluginMain.runAsync(() -> handleLoginAsync(player, playerName, message));
+    scheduler.runAsync(() -> handleLoginAsync(player, playerName, message));
   }
 
   private void handleLoginAsync(Player player, String playerName, String message) {
     try {
       if (communication.sendConnectRequest(playerName) != 1) return;
 
-      loggedInPlayerList.add(playerName);
+      sessions.add(playerName);
       executeQueuedCommand(player, message);
     } catch (Exception e) {
       logger.error("Error handling login for player: " + playerName, e);
@@ -181,7 +186,4 @@ public class Listeners {
     proxyServer.getCommandManager().executeAsync(player, message.substring(1));
   }
 
-  public List<String> getLoggedInPlayers() {
-    return loggedInPlayerList;
-  }
 }
