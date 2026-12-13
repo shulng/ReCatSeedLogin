@@ -471,7 +471,7 @@ Long lastLogin = CatSeedLoginAPI.getLastLoginTime(playerName);
 
 ### 📊 项目统计
 - ⭐ **给项目点星**：[GitHub仓库](https://github.com/shulng/ReCatSeedLogin)
-- 🐛 **提交Issue**：[问题反馈](https://github.com/shulng/ReCatSeedLogin/issues)
+- 🐛 **提交Issue**：[问题反馈](https://github.com/shulng/ReCatSeedLogin/issues/new/choose)（请使用对应模板，并先阅读 [Issue 规范](docs/issue-guidelines.md)）
 - 📖 **贡献代码**：[Pull Request](https://github.com/shulng/ReCatSeedLogin/pulls)
 
 ---

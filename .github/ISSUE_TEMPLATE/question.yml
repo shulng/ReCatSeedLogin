@@ -1,0 +1,73 @@
+name: 使用问题
+description: 咨询安装、配置或使用中遇到的问题
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先查阅 README、docs 目录和现有 Issue。若问题仍未解决，请尽量完整地填写下面的信息。
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已阅读 README 和相关文档
+          required: true
+        - label: 我已搜索现有 Issue，确认没有相同问题
+          required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 问题描述
+      description: 请清晰、简洁地描述你的问题。
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已尝试的方法
+      description: 你做过哪些排查或尝试？结果如何？
+    validations:
+      required: false
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      placeholder: 例如：1.4.6-SNAPSHOT
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 服务端平台
+      options:
+        - Paper
+        - Purpur
+        - Spigot
+        - Folia
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与报错
+      description: 如有报错，请粘贴完整日志。
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 截图、配置片段或其他有助于回答问题的信息。
+    validations:
+      required: false

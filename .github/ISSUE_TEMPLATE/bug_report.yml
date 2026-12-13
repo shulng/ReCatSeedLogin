@@ -1,0 +1,121 @@
+name: Bug 报告
+description: 提交一个可复现的缺陷或报错
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你花时间反馈问题。提交前请先搜索现有 Issue，并确认使用的是最新版本。
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已搜索现有 Issue，确认没有重复报告
+          required: true
+        - label: 我已阅读 README 和文档，并尝试使用最新版本
+          required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 问题描述
+      description: 请清晰、简洁地描述你遇到的问题。
+      placeholder: 例如：玩家死亡后点击标题屏幕重新进入服务器，无法完成登录。
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请提供可以稳定复现问题的步骤。
+      placeholder: |
+        1. 执行 /...
+        2. 玩家...
+        3. 看到...
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+      description: 你期望发生什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 实际发生了什么？如有报错请一并说明。
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      description: 可以在插件文件名的版本号或启动日志中找到。
+      placeholder: 例如：1.4.6-SNAPSHOT
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 服务端平台
+      options:
+        - Paper
+        - Purpur
+        - Spigot
+        - Folia
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: server-version
+    attributes:
+      label: 服务端版本
+      placeholder: 例如：Paper 1.21.8
+    validations:
+      required: true
+
+  - type: input
+    id: java-version
+    attributes:
+      label: Java 版本
+      placeholder: 例如：Java 21
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与报错
+      description: 请粘贴完整堆栈或相关控制台日志，不要只截取一行。
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: config
+    attributes:
+      label: 相关配置
+      description: 请粘贴与问题相关的配置片段，注意隐去数据库密码等敏感信息。
+      render: yaml
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 截图、视频、复现环境或其他有助于定位问题的信息。
+    validations:
+      required: false
