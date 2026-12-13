@@ -27,15 +27,18 @@ public final class PreLoginListener implements Listener {
   public void onNameValidation(AsyncPlayerPreLoginEvent event) {
     String name = event.getName();
     if (settings.isLimitChineseId() && !name.matches(settings.getNamePattern())) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.INVALID_NAME_PATTERN.get());
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.INVALID_NAME_PATTERN.get());
       return;
     }
     if (checkFloodgatePrefixProtect(event, name)) return;
     if (name.length() < settings.getMinLengthId()) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
           MessageKey.NAME_TOO_SHORT.get(settings.getMinLengthId()));
     } else if (name.length() > settings.getMaxLengthId()) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
           MessageKey.NAME_TOO_LONG.get(settings.getMaxLengthId()));
     }
   }
@@ -43,31 +46,37 @@ public final class PreLoginListener implements Listener {
   @EventHandler
   public void onAccountCheck(AsyncPlayerPreLoginEvent event) {
     if (!cache.isLoaded()) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.CACHE_NOT_INITIALIZED.get());
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.CACHE_NOT_INITIALIZED.get());
       return;
     }
     String name = event.getName();
     LoginPlayer loginPlayer = cache.getIgnoreCase(name);
     if (loginPlayer == null) return;
     if (!loginPlayer.getName().equals(name)) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
           MessageKey.NAME_CASE_MISMATCH.get(loginPlayer.getName()));
       return;
     }
     if (sessions.isLogin(name)) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
           MessageKey.PLAYER_ALREADY_ONLINE_ONLINE.get(loginPlayer.getName()));
       return;
     }
     String hostAddress = event.getAddress().getHostAddress();
-    long count = Bukkit.getOnlinePlayers().stream().filter(player -> {
-      try {
-        return player.getAddress() != null
-            && player.getAddress().getAddress().getHostAddress().equals(hostAddress);
-      } catch (Exception e) {
-        return false;
-      }
-    }).count();
+    long count =
+        Bukkit.getOnlinePlayers().stream()
+            .filter(player -> {
+              try {
+                return player.getAddress() != null
+                    && player.getAddress().getAddress().getHostAddress().equals(hostAddress);
+              } catch (Exception e) {
+                return false;
+              }
+            })
+            .count();
     if (!event.getAddress().isLoopbackAddress() && count >= settings.getIpCountLimit()) {
       event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.TOO_MANY_SAME_IP.get());
     }
@@ -82,7 +91,8 @@ public final class PreLoginListener implements Listener {
       String prefix = FloodgateApi.getInstance().getPlayerPrefix();
       if (name.toLowerCase().startsWith(prefix.toLowerCase())
           && !FloodgateApi.getInstance().isFloodgatePlayer(event.getUniqueId())) {
-        event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+        event.disallow(
+            AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
             MessageKey.ILLEGAL_BEDROCK_NAME.get(prefix));
         return true;
       }

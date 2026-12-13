@@ -24,8 +24,13 @@ public final class SessionListener implements Listener {
   private final TwoFactorState twoFactorState;
   private final AutoKickTask autoKickTask;
 
-  public SessionListener(Settings settings, PlayerCache cache, LoginSessions sessions,
-      LocationService locations, TwoFactorState twoFactorState, AutoKickTask autoKickTask) {
+  public SessionListener(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      LocationService locations,
+      TwoFactorState twoFactorState,
+      AutoKickTask autoKickTask) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;

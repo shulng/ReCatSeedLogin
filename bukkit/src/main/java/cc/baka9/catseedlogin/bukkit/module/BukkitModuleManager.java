@@ -11,9 +11,13 @@ public final class BukkitModuleManager {
   private final List<BukkitModule> started = new ArrayList<>();
   private final Logger logger;
 
-  public BukkitModuleManager(Logger logger) { this.logger = logger; }
+  public BukkitModuleManager(Logger logger) {
+    this.logger = logger;
+  }
 
-  public void register(BukkitModule module) { modules.add(module); }
+  public void register(BukkitModule module) {
+    modules.add(module);
+  }
 
   public void enableAll() throws Exception {
     try {

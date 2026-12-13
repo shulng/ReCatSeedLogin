@@ -14,8 +14,12 @@ public final class DatabaseModule implements BukkitModule {
   }
 
   @Override
-  public void enable() { cache.reloadSync(); }
+  public void enable() {
+    cache.reloadSync();
+  }
 
   @Override
-  public void disable() { database.close(); }
+  public void disable() {
+    database.close();
+  }
 }

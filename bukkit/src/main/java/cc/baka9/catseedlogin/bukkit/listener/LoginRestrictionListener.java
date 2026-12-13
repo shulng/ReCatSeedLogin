@@ -34,7 +34,9 @@ public final class LoginRestrictionListener implements Listener {
   }
 
   private boolean isNotMinecraftPlayer(Player player) {
-    return !player.getClass().getName()
+    return !player
+        .getClass()
+        .getName()
         .matches("org\\.bukkit\\.craftbukkit.*?\\.entity\\.CraftPlayer");
   }
 
@@ -55,8 +57,10 @@ public final class LoginRestrictionListener implements Listener {
   }
 
   private boolean isTwoFactorCommand(String input) {
-    return input.equals("/2fa") || input.startsWith("/2fa ")
-        || input.equals("/twofa") || input.startsWith("/twofa ");
+    return input.equals("/2fa")
+        || input.startsWith("/2fa ")
+        || input.equals("/twofa")
+        || input.startsWith("/twofa ");
   }
 
   @EventHandler
@@ -101,7 +105,8 @@ public final class LoginRestrictionListener implements Listener {
   public void onTeleport(PlayerTeleportEvent event) {
     Player player = event.getPlayer();
     if (!shouldRestrict(player) || event.getTo() == null) return;
-    if (settings.isCanTpSpawnLocation() && event.getTo().equals(settings.getSpawnLocation())) return;
+    if (settings.isCanTpSpawnLocation() && event.getTo().equals(settings.getSpawnLocation()))
+      return;
     event.setCancelled(true);
   }
 
@@ -131,13 +136,17 @@ public final class LoginRestrictionListener implements Listener {
       event.setCancelled(true);
       return;
     }
-    if (from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ()
+    if (from.getBlockX() == to.getBlockX()
+        && from.getBlockZ() == to.getBlockZ()
         && from.getY() - to.getY() >= 0.0D) {
       return;
     }
     if (settings.isCanTpSpawnLocation()) {
-      CatScheduler.teleport(player,
-          settings.getSpawnLocation() == null ? player.getWorld().getSpawnLocation() : settings.getSpawnLocation());
+      CatScheduler.teleport(
+          player,
+          settings.getSpawnLocation() == null
+              ? player.getWorld().getSpawnLocation()
+              : settings.getSpawnLocation());
     } else {
       event.setCancelled(true);
     }

@@ -34,9 +34,15 @@ public final class CommandResetPassword implements CommandExecutor {
   private final LocationService locations;
   private final ProtocolBridge protocol;
 
-  public CommandResetPassword(Settings settings, PlayerCache cache, LoginSessions sessions,
-      EmailCodeStore emailCodes, EmailService emailService, AccountRepository accounts,
-      LocationService locations, ProtocolBridge protocol) {
+  public CommandResetPassword(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      EmailCodeStore emailCodes,
+      EmailService emailService,
+      AccountRepository accounts,
+      LocationService locations,
+      ProtocolBridge protocol) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -82,22 +88,31 @@ public final class CommandResetPassword implements CommandExecutor {
     }
     Optional<EmailCode> existing = emailCodes.get(name, EmailCode.Type.ResetPassword);
     if (existing.isPresent()) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE.get()
-          .replace("{email}", existing.get().getEmail()));
+      sender.sendMessage(
+          MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE
+              .get()
+              .replace("{email}", existing.get().getEmail()));
       return true;
     }
-    EmailCode emailCode = emailCodes.create(
-        name, loginPlayer.getEmail(), EMAIL_CODE_DURATION, EmailCode.Type.ResetPassword);
-    sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE.get()
-        .replace("{email}", loginPlayer.getEmail()));
+    EmailCode emailCode =
+        emailCodes.create(
+            name, loginPlayer.getEmail(), EMAIL_CODE_DURATION, EmailCode.Type.ResetPassword);
+    sender.sendMessage(
+        MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE
+            .get()
+            .replace("{email}", loginPlayer.getEmail()));
     CatScheduler.runTaskAsync(() -> {
       try {
-        String content = MessageKey.EMAIL_RESET_PASSWORD_CONTENT.get(
-            emailCode.getCode(), name, emailCode.getDurability() / (1000 * 60));
-        emailService.send(emailCode.getEmail(), MessageKey.EMAIL_SUBJECT_RESET_PASSWORD.get(), content);
-        CatScheduler.runTask(() -> sender.sendMessage(
-            MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE.get()
-                .replace("{email}", emailCode.getEmail())));
+        String content =
+            MessageKey.EMAIL_RESET_PASSWORD_CONTENT.get(
+                emailCode.getCode(), name, emailCode.getDurability() / (1000 * 60));
+        emailService.send(
+            emailCode.getEmail(), MessageKey.EMAIL_SUBJECT_RESET_PASSWORD.get(), content);
+        CatScheduler.runTask(() ->
+            sender.sendMessage(
+                MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE
+                    .get()
+                    .replace("{email}", emailCode.getEmail())));
       } catch (Exception e) {
         CatScheduler.runTask(() -> sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
         e.printStackTrace();
@@ -106,13 +121,15 @@ public final class CommandResetPassword implements CommandExecutor {
     return true;
   }
 
-  private boolean handleReset(Player player, LoginPlayer loginPlayer, String code, String password) {
+  private boolean handleReset(
+      Player player, LoginPlayer loginPlayer, String code, String password) {
     CommandSender sender = player;
     if (loginPlayer.getEmail() == null) {
       sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_NO_SET.get());
       return true;
     }
-    Optional<EmailCode> pending = emailCodes.get(loginPlayer.getName(), EmailCode.Type.ResetPassword);
+    Optional<EmailCode> pending =
+        emailCodes.get(loginPlayer.getName(), EmailCode.Type.ResetPassword);
     if (!pending.isPresent()) {
       sender.sendMessage(MessageKey.RESETPASSWORD_FAIL.get());
       return true;
@@ -131,8 +148,8 @@ public final class CommandResetPassword implements CommandExecutor {
     return true;
   }
 
-  private void executePasswordReset(String name, LoginPlayer loginPlayer, String password,
-      CommandSender sender) {
+  private void executePasswordReset(
+      String name, LoginPlayer loginPlayer, String password, CommandSender sender) {
     try {
       LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, password);
       accounts.update(copy);

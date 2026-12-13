@@ -29,11 +29,14 @@ public final class IntegrationModule implements BukkitModule {
     }
     if (plugin.getServer().getPluginManager().getPlugin(LEGACY_BLINDING_PLUGIN) != null) {
       logger.warning("检测到 " + LEGACY_BLINDING_PLUGIN + " 插件，与内置的登录前失明功能冲突！");
-      logger.warning("请删除 " + LEGACY_BLINDING_PLUGIN + " 插件，改用 settings.before-login.blinding 控制该功能");
+      logger.warning(
+          "请删除 " + LEGACY_BLINDING_PLUGIN + " 插件，改用 settings.before-login.blinding 控制该功能");
     }
     protocol.initialize();
   }
 
   @Override
-  public void disable() { protocol.disable(); }
+  public void disable() {
+    protocol.disable();
+  }
 }

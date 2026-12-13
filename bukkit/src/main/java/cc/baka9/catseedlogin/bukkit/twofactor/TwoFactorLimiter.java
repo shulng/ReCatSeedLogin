@@ -34,16 +34,20 @@ public final class TwoFactorLimiter {
   public int getFailedCount(UUID uuid) {
     Attempt attempt = attempts.get(uuid);
     if (attempt == null) return 0;
-    synchronized (attempt) { return attempt.failedCount; }
+    synchronized (attempt) {
+      return attempt.failedCount;
+    }
   }
 
   public void sweep(long windowMillis) {
     long now = System.currentTimeMillis();
-    attempts.entrySet().removeIf(entry -> {
-      Attempt attempt = entry.getValue();
-      synchronized (attempt) {
-        return attempt.lastAttempt > 0 && now - attempt.lastAttempt > windowMillis;
-      }
-    });
+    attempts
+        .entrySet()
+        .removeIf(entry -> {
+          Attempt attempt = entry.getValue();
+          synchronized (attempt) {
+            return attempt.lastAttempt > 0 && now - attempt.lastAttempt > windowMillis;
+          }
+        });
   }
 }

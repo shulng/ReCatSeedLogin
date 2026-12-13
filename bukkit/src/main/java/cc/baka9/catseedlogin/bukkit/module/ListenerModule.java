@@ -21,8 +21,13 @@ public final class ListenerModule implements BukkitModule {
   private final TwoFactorState twoFactorState;
   private final EmailCodeStore emailCodes;
 
-  public ListenerModule(JavaPlugin plugin, List<Listener> listeners, Settings settings,
-      LoginSessions sessions, LocationService locations, TwoFactorState twoFactorState,
+  public ListenerModule(
+      JavaPlugin plugin,
+      List<Listener> listeners,
+      Settings settings,
+      LoginSessions sessions,
+      LocationService locations,
+      TwoFactorState twoFactorState,
       EmailCodeStore emailCodes) {
     this.plugin = plugin;
     this.listeners = listeners;

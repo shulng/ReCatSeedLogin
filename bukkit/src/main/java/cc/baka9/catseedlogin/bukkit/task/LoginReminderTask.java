@@ -17,8 +17,12 @@ public final class LoginReminderTask implements Runnable {
   private final TwoFactorState twoFactorState;
   private final TwoFactorLimiter limiter;
 
-  public LoginReminderTask(Settings settings, PlayerCache cache, LoginSessions sessions,
-      TwoFactorState twoFactorState, TwoFactorLimiter limiter) {
+  public LoginReminderTask(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      TwoFactorState twoFactorState,
+      TwoFactorLimiter limiter) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;

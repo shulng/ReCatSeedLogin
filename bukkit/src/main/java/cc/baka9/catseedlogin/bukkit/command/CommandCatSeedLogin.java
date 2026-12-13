@@ -22,13 +22,32 @@ import org.bukkit.command.TabCompleter;
 public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
   public static final String PERMISSION = "catseedlogin.command.catseedlogin";
 
-  public static final List<String> SUB_COMMANDS = Collections.unmodifiableList(Arrays.asList(
-      "reload", "setPwd", "delPlayer", "setIpCountLimit", "setIpRegCountLimit",
-      "setIdLength", "setReenterInterval", "setAutoKick", "setSpawnLocation",
-      "limitChineseID", "bedrockLoginBypass", "LoginwiththesameIP", "beforeLoginNoDamage",
-      "afterLoginBack", "canTpSpawnLocation", "deathStateQuitRecordLocation",
-      "commandWhiteListInfo", "commandWhiteListAdd", "commandWhiteListDel",
-      "loopbackLoginBypass", "beforeLoginAllowChat", "blindingBeforeLogin", "2faDisable"));
+  public static final List<String> SUB_COMMANDS =
+      Collections.unmodifiableList(
+          Arrays.asList(
+              "reload",
+              "setPwd",
+              "delPlayer",
+              "setIpCountLimit",
+              "setIpRegCountLimit",
+              "setIdLength",
+              "setReenterInterval",
+              "setAutoKick",
+              "setSpawnLocation",
+              "limitChineseID",
+              "bedrockLoginBypass",
+              "LoginwiththesameIP",
+              "beforeLoginNoDamage",
+              "afterLoginBack",
+              "canTpSpawnLocation",
+              "deathStateQuitRecordLocation",
+              "commandWhiteListInfo",
+              "commandWhiteListAdd",
+              "commandWhiteListDel",
+              "loopbackLoginBypass",
+              "beforeLoginAllowChat",
+              "blindingBeforeLogin",
+              "2faDisable"));
 
   private final List<AdminSubCommand> handlers;
   private final Settings settings;
@@ -51,8 +70,8 @@ public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
   }
 
   @Override
-  public List<String> onTabComplete(CommandSender sender, Command command, String alias,
-      String[] args) {
+  public List<String> onTabComplete(
+      CommandSender sender, Command command, String alias, String[] args) {
     if (!sender.hasPermission(PERMISSION)) {
       return Collections.emptyList();
     }
@@ -75,11 +94,13 @@ public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
     Set<String> names = new LinkedHashSet<>();
     Bukkit.getOnlinePlayers().forEach(p -> names.add(p.getName()));
     if (cache.isLoaded()) {
-      cache.getAll().forEach(lp -> {
-        if (lp != null && lp.getName() != null) {
-          names.add(lp.getName());
-        }
-      });
+      cache
+          .getAll()
+          .forEach(lp -> {
+            if (lp != null && lp.getName() != null) {
+              names.add(lp.getName());
+            }
+          });
     }
     return new ArrayList<>(names);
   }

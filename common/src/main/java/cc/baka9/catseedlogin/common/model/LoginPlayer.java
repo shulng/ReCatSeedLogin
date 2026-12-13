@@ -22,22 +22,69 @@ public class LoginPlayer {
     this.password = password;
   }
 
-  public String getName() { return name; }
-  public void setName(String name) { this.name = name; }
-  public String getPassword() { return password; }
-  public void setPassword(String password) { this.password = password; }
-  public String getEmail() { return email; }
-  public void setEmail(String email) { this.email = email; }
-  public String getIps() { return ips; }
-  public void setIps(String ips) { this.ips = ips; }
-  public long getLastAction() { return lastAction; }
-  public void setLastAction(long lastAction) { this.lastAction = lastAction; }
-  public String getLocation() { return location; }
-  public void setLocation(String location) { this.location = location; }
-  public String getTotpSecret() { return totpSecret; }
-  public void setTotpSecret(String totpSecret) { this.totpSecret = totpSecret; }
-  public boolean isTotpEnabled() { return totpEnabled; }
-  public void setTotpEnabled(boolean totpEnabled) { this.totpEnabled = totpEnabled; }
+  public String getName() {
+    return name;
+  }
+
+  public void setName(String name) {
+    this.name = name;
+  }
+
+  public String getPassword() {
+    return password;
+  }
+
+  public void setPassword(String password) {
+    this.password = password;
+  }
+
+  public String getEmail() {
+    return email;
+  }
+
+  public void setEmail(String email) {
+    this.email = email;
+  }
+
+  public String getIps() {
+    return ips;
+  }
+
+  public void setIps(String ips) {
+    this.ips = ips;
+  }
+
+  public long getLastAction() {
+    return lastAction;
+  }
+
+  public void setLastAction(long lastAction) {
+    this.lastAction = lastAction;
+  }
+
+  public String getLocation() {
+    return location;
+  }
+
+  public void setLocation(String location) {
+    this.location = location;
+  }
+
+  public String getTotpSecret() {
+    return totpSecret;
+  }
+
+  public void setTotpSecret(String totpSecret) {
+    this.totpSecret = totpSecret;
+  }
+
+  public boolean isTotpEnabled() {
+    return totpEnabled;
+  }
+
+  public void setTotpEnabled(boolean totpEnabled) {
+    this.totpEnabled = totpEnabled;
+  }
 
   @Override
   public boolean equals(Object o) {
@@ -45,11 +92,19 @@ public class LoginPlayer {
   }
 
   @Override
-  public int hashCode() { return Objects.hash(name); }
+  public int hashCode() {
+    return Objects.hash(name);
+  }
 
   @Override
   public String toString() {
-    return "LoginPlayer{name='" + name + "', email='" + email + "', totpEnabled=" + totpEnabled + '}';
+    return "LoginPlayer{name='"
+        + name
+        + "', email='"
+        + email
+        + "', totpEnabled="
+        + totpEnabled
+        + '}';
   }
 
   public List<String> getIpsList() {
@@ -58,7 +113,9 @@ public class LoginPlayer {
         : new ArrayList<>(Arrays.asList(ips.split(";")));
   }
 
-  public void crypt() { password = Crypt.encrypt(name, password); }
+  public void crypt() {
+    password = Crypt.encrypt(name, password);
+  }
 
   public LoginPlayer copy() {
     LoginPlayer copy = new LoginPlayer(name, password);

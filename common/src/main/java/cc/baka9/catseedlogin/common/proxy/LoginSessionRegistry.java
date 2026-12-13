@@ -28,13 +28,19 @@ public final class LoginSessionRegistry {
     return name != null && loggedIn.containsKey(normalize(name));
   }
 
-  public int size() { return loggedIn.size(); }
+  public int size() {
+    return loggedIn.size();
+  }
 
   public Set<String> snapshot() {
     return Collections.unmodifiableSet(new LinkedHashSet<>(loggedIn.values()));
   }
 
-  public void clear() { loggedIn.clear(); }
+  public void clear() {
+    loggedIn.clear();
+  }
 
-  private static String normalize(String name) { return name.toLowerCase(Locale.ROOT); }
+  private static String normalize(String name) {
+    return name.toLowerCase(Locale.ROOT);
+  }
 }

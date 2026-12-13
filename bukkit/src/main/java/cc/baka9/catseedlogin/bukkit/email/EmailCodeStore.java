@@ -34,7 +34,9 @@ public final class EmailCodeStore {
     codes.values().forEach(Map::clear);
   }
 
-  private Map<String, EmailCode> map(EmailCode.Type type) { return codes.get(type); }
+  private Map<String, EmailCode> map(EmailCode.Type type) {
+    return codes.get(type);
+  }
 
   private void purgeExpired() {
     codes.values().forEach(map -> map.entrySet().removeIf(entry -> entry.getValue().isExpired()));

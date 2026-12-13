@@ -27,8 +27,13 @@ public final class CommandChangePassword implements CommandExecutor {
   private final LocationService locations;
   private final ProtocolBridge protocol;
 
-  public CommandChangePassword(Settings settings, PlayerCache cache, LoginSessions sessions,
-      AccountRepository accounts, LocationService locations, ProtocolBridge protocol) {
+  public CommandChangePassword(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      AccountRepository accounts,
+      LocationService locations,
+      ProtocolBridge protocol) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -76,8 +81,8 @@ public final class CommandChangePassword implements CommandExecutor {
     return true;
   }
 
-  private void executePasswordChange(CommandSender sender, Player player, LoginPlayer loginPlayer,
-      String newPassword) {
+  private void executePasswordChange(
+      CommandSender sender, Player player, LoginPlayer loginPlayer, String newPassword) {
     try {
       LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, newPassword);
       accounts.update(copy);

@@ -18,7 +18,8 @@ public final class AutoKickTask implements Runnable {
   private final TwoFactorState twoFactorState;
   private final Map<String, Long> joinTimes = new ConcurrentHashMap<>();
 
-  public AutoKickTask(Settings settings, PlayerCache cache, LoginSessions sessions, TwoFactorState twoFactorState) {
+  public AutoKickTask(
+      Settings settings, PlayerCache cache, LoginSessions sessions, TwoFactorState twoFactorState) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -51,7 +52,8 @@ public final class AutoKickTask implements Runnable {
       int pendingTimeout = settings.getTwoFactorPendingTimeout();
       long timeoutSeconds = pendingTimeout > 0 ? pendingTimeout : autoKick;
       if (now - pending.getTimestamp() > timeoutSeconds * 1000L) {
-        player.kickPlayer(MessageKey.AUTO_KICK.get().replace("{time}", String.valueOf(timeoutSeconds)));
+        player.kickPlayer(
+            MessageKey.AUTO_KICK.get().replace("{time}", String.valueOf(timeoutSeconds)));
       }
       return;
     }
@@ -63,5 +65,7 @@ public final class AutoKickTask implements Runnable {
     }
   }
 
-  public void removePlayer(String name) { joinTimes.remove(name); }
+  public void removePlayer(String name) {
+    joinTimes.remove(name);
+  }
 }

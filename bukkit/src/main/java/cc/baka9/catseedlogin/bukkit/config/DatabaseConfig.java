@@ -9,8 +9,8 @@ public final class DatabaseConfig {
   private final String user;
   private final String password;
 
-  public DatabaseConfig(boolean mysql, String host, int port, String database, String user,
-      String password) {
+  public DatabaseConfig(
+      boolean mysql, String host, int port, String database, String user, String password) {
     this.mysql = mysql;
     this.host = host;
     this.port = port;
@@ -19,15 +19,27 @@ public final class DatabaseConfig {
     this.password = password;
   }
 
-  public boolean mysql() { return mysql; }
+  public boolean mysql() {
+    return mysql;
+  }
 
-  public String host() { return host; }
+  public String host() {
+    return host;
+  }
 
-  public int port() { return port; }
+  public int port() {
+    return port;
+  }
 
-  public String database() { return database; }
+  public String database() {
+    return database;
+  }
 
-  public String user() { return user; }
+  public String user() {
+    return user;
+  }
 
-  public String password() { return password; }
+  public String password() {
+    return password;
+  }
 }

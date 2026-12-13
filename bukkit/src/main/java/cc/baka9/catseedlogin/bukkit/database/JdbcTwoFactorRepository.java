@@ -36,8 +36,11 @@ public final class JdbcTwoFactorRepository implements TwoFactorRepository {
     synchronized (connectionProvider) {
       execute("DELETE FROM totp_recovery_codes WHERE name = ?", name);
       for (TotpRecoveryCode code : codes) {
-        execute("INSERT INTO totp_recovery_codes (name, code_hash, used_at) VALUES (?,?,?)",
-            code.getName(), code.getCodeHash(), null);
+        execute(
+            "INSERT INTO totp_recovery_codes (name, code_hash, used_at) VALUES (?,?,?)",
+            code.getName(),
+            code.getCodeHash(),
+            null);
       }
     }
   }
@@ -47,13 +50,18 @@ public final class JdbcTwoFactorRepository implements TwoFactorRepository {
     synchronized (connectionProvider) {
       List<TotpRecoveryCode> codes = new ArrayList<>();
       try (PreparedStatement statement =
-          connectionProvider.get().prepareStatement("SELECT * FROM totp_recovery_codes WHERE name = ?")) {
+          connectionProvider
+              .get()
+              .prepareStatement("SELECT * FROM totp_recovery_codes WHERE name = ?")) {
         statement.setString(1, name);
         try (ResultSet resultSet = statement.executeQuery()) {
           while (resultSet.next()) {
             java.sql.Timestamp usedAt = resultSet.getTimestamp("used_at");
-            codes.add(new TotpRecoveryCode(resultSet.getString("name"), resultSet.getString("code_hash"),
-                usedAt == null ? null : usedAt.getTime()));
+            codes.add(
+                new TotpRecoveryCode(
+                    resultSet.getString("name"),
+                    resultSet.getString("code_hash"),
+                    usedAt == null ? null : usedAt.getTime()));
           }
         }
         return codes;
@@ -76,8 +84,12 @@ public final class JdbcTwoFactorRepository implements TwoFactorRepository {
   @Override
   public void markRecoveryCodeUsed(String name, String codeHash) {
     synchronized (connectionProvider) {
-      try (PreparedStatement statement = connectionProvider.get().prepareStatement(
-          "UPDATE totp_recovery_codes SET used_at = ? WHERE name = ? AND code_hash = ? AND used_at IS NULL")) {
+      try (PreparedStatement statement =
+          connectionProvider
+              .get()
+              .prepareStatement(
+                  "UPDATE totp_recovery_codes SET used_at = ? WHERE name = ? AND code_hash = ? AND"
+                      + " used_at IS NULL")) {
         statement.setTimestamp(1, new java.sql.Timestamp(System.currentTimeMillis()));
         statement.setString(2, name);
         statement.setString(3, codeHash);
@@ -91,8 +103,10 @@ public final class JdbcTwoFactorRepository implements TwoFactorRepository {
   @Override
   public void invalidateRecoveryCodes(String name) {
     synchronized (connectionProvider) {
-      execute("UPDATE totp_recovery_codes SET used_at = ? WHERE name = ? AND used_at IS NULL",
-          new java.sql.Timestamp(System.currentTimeMillis()), name);
+      execute(
+          "UPDATE totp_recovery_codes SET used_at = ? WHERE name = ? AND used_at IS NULL",
+          new java.sql.Timestamp(System.currentTimeMillis()),
+          name);
     }
   }
 

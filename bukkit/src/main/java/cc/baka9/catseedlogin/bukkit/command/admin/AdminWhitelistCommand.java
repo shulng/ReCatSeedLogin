@@ -9,7 +9,9 @@ import org.bukkit.command.CommandSender;
 public final class AdminWhitelistCommand implements AdminSubCommand {
   private final Settings settings;
 
-  public AdminWhitelistCommand(Settings settings) { this.settings = settings; }
+  public AdminWhitelistCommand(Settings settings) {
+    this.settings = settings;
+  }
 
   @Override
   public boolean execute(CommandSender sender, String[] args) {

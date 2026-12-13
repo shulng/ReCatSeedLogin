@@ -22,9 +22,16 @@ public final class JdbcAccountRepository implements AccountRepository {
   public void add(LoginPlayer player) {
     synchronized (connectionProvider) {
       String sql =
-          "INSERT INTO accounts (name, password, lastAction, email, ips, location) VALUES (?,?,?,?,?,?)";
-      execute(sql, player.getName(), player.getPassword(), new Date(), player.getEmail(),
-          player.getIps(), player.getLocation());
+          "INSERT INTO accounts (name, password, lastAction, email, ips, location) VALUES"
+              + " (?,?,?,?,?,?)";
+      execute(
+          sql,
+          player.getName(),
+          player.getPassword(),
+          new Date(),
+          player.getEmail(),
+          player.getIps(),
+          player.getLocation());
     }
   }
 
@@ -39,8 +46,13 @@ public final class JdbcAccountRepository implements AccountRepository {
   public void update(LoginPlayer player) {
     synchronized (connectionProvider) {
       execute(
-          "UPDATE accounts SET password = ?, lastAction = ?, email = ?, ips = ?, location = ? WHERE name = ?",
-          player.getPassword(), new Date(), player.getEmail(), player.getIps(), player.getLocation(),
+          "UPDATE accounts SET password = ?, lastAction = ?, email = ?, ips = ?, location = ? WHERE"
+              + " name = ?",
+          player.getPassword(),
+          new Date(),
+          player.getEmail(),
+          player.getIps(),
+          player.getLocation(),
           player.getName());
     }
   }
@@ -108,8 +120,12 @@ public final class JdbcAccountRepository implements AccountRepository {
   }
 
   private static LoginPlayer map(ResultSet resultSet) throws SQLException {
-    LoginPlayer player = new LoginPlayer(resultSet.getString("name"), resultSet.getString("password"));
-    player.setLastAction(resultSet.getTimestamp("lastAction") == null ? 0 : resultSet.getTimestamp("lastAction").getTime());
+    LoginPlayer player =
+        new LoginPlayer(resultSet.getString("name"), resultSet.getString("password"));
+    player.setLastAction(
+        resultSet.getTimestamp("lastAction") == null
+            ? 0
+            : resultSet.getTimestamp("lastAction").getTime());
     player.setEmail(resultSet.getString("email"));
     player.setIps(resultSet.getString("ips"));
     player.setLocation(resultSet.getString("location"));

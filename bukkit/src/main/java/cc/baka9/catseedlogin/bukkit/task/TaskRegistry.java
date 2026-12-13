@@ -27,5 +27,7 @@ public final class TaskRegistry {
     scheduled.clear();
   }
 
-  public AutoKickTask autoKick() { return autoKickTask; }
+  public AutoKickTask autoKick() {
+    return autoKickTask;
+  }
 }

@@ -15,9 +15,15 @@ public final class CommandRegistration {
     this.completer = completer;
   }
 
-  public String name() { return name; }
+  public String name() {
+    return name;
+  }
 
-  public CommandExecutor executor() { return executor; }
+  public CommandExecutor executor() {
+    return executor;
+  }
 
-  public TabCompleter completer() { return completer; }
+  public TabCompleter completer() {
+    return completer;
+  }
 }

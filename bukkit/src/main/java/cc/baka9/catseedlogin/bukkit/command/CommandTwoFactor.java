@@ -20,7 +20,9 @@ public final class CommandTwoFactor implements CommandExecutor, TabCompleter {
 
   private final TwoFactorService service;
 
-  public CommandTwoFactor(TwoFactorService service) { this.service = service; }
+  public CommandTwoFactor(TwoFactorService service) {
+    this.service = service;
+  }
 
   @Override
   public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -62,8 +64,10 @@ public final class CommandTwoFactor implements CommandExecutor, TabCompleter {
   }
 
   @Override
-  public List<String> onTabComplete(CommandSender sender, Command command, String alias,
-      String[] args) {
-    return args.length == 1 ? TabCompleteUtil.filter(SUB_COMMANDS, args[0]) : Collections.emptyList();
+  public List<String> onTabComplete(
+      CommandSender sender, Command command, String alias, String[] args) {
+    return args.length == 1
+        ? TabCompleteUtil.filter(SUB_COMMANDS, args[0])
+        : Collections.emptyList();
   }
 }

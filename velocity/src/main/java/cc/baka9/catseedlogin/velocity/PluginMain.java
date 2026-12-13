@@ -55,8 +55,7 @@ public class PluginMain implements ProxyTaskScheduler {
     communication = new VelocityCommunication(configManager, logger);
     sessionRegistry = new LoginSessionRegistry();
     listeners =
-        new Listeners(
-            configManager, communication, proxyServer, logger, sessionRegistry, this);
+        new Listeners(configManager, communication, proxyServer, logger, sessionRegistry, this);
     configManager.reload();
 
     proxyServer.getEventManager().register(this, listeners);
@@ -81,11 +80,7 @@ public class PluginMain implements ProxyTaskScheduler {
 
   @Override
   public void runDelayed(Runnable task, long delay, TimeUnit unit) {
-    proxyServer
-        .getScheduler()
-        .buildTask(this, task)
-        .delay(delay, unit)
-        .schedule();
+    proxyServer.getScheduler().buildTask(this, task).delay(delay, unit).schedule();
   }
 
   public VelocityConfigManager getConfigManager() {

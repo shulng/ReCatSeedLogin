@@ -98,8 +98,7 @@ public class Listeners implements Listener {
   public void onPreLogin(PreLoginEvent event) {
     String playerName = event.getConnection().getName();
     try {
-      if (sessions.contains(playerName)
-          && (communication.sendConnectRequest(playerName) == 1)) {
+      if (sessions.contains(playerName) && (communication.sendConnectRequest(playerName) == 1)) {
         event.setCancelReason(new TextComponent(MessageKey.ALREADY_LOGGED_IN_PROXY.get()));
         event.setCancelled(true);
       }

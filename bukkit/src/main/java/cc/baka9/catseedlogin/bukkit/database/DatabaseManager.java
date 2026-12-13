@@ -4,7 +4,6 @@ import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import cc.baka9.catseedlogin.common.repository.LocationRepository;
 import cc.baka9.catseedlogin.common.repository.TwoFactorRepository;
-import java.io.File;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.logging.Logger;
@@ -30,9 +29,10 @@ public final class DatabaseManager implements ConnectionProvider, AutoCloseable 
 
   private synchronized void connect(Settings settings) throws SQLException {
     close();
-    connection = settings.isMySql()
-        ? new MySQL(logger, settings.getDatabaseConfig())
-        : new SQLite(logger, plugin.getDataFolder());
+    connection =
+        settings.isMySql()
+            ? new MySQL(logger, settings.getDatabaseConfig())
+            : new SQLite(logger, plugin.getDataFolder());
     try {
       new SchemaInitializer(logger, this).initialize();
     } catch (SQLException e) {
@@ -55,9 +55,17 @@ public final class DatabaseManager implements ConnectionProvider, AutoCloseable 
     return current.connection();
   }
 
-  public AccountRepository accounts() { return accounts; }
-  public LocationRepository locations() { return locations; }
-  public TwoFactorRepository twoFactor() { return twoFactor; }
+  public AccountRepository accounts() {
+    return accounts;
+  }
+
+  public LocationRepository locations() {
+    return locations;
+  }
+
+  public TwoFactorRepository twoFactor() {
+    return twoFactor;
+  }
 
   @Override
   public synchronized void close() {

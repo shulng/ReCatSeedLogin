@@ -16,16 +16,18 @@ public final class SchemaInitializer {
   }
 
   public void initialize() throws SQLException {
-    execute("CREATE TABLE IF NOT EXISTS accounts (name CHAR(255), password CHAR(255), email CHAR(255),"
-        + " ips CHAR(255), lastAction TIMESTAMP, location CHAR(255) DEFAULT NULL)");
+    execute(
+        "CREATE TABLE IF NOT EXISTS accounts (name CHAR(255), password CHAR(255), email CHAR(255),"
+            + " ips CHAR(255), lastAction TIMESTAMP, location CHAR(255) DEFAULT NULL)");
     addColumnIfMissing("email");
     addColumnIfMissing("ips");
     addColumnIfMissing("location");
     addColumnIfMissing("totp_secret");
     addColumnIfMissing("totp_enabled");
     try {
-      execute("CREATE TABLE IF NOT EXISTS totp_recovery_codes (name CHAR(255), code_hash CHAR(255),"
-          + " used_at TIMESTAMP NULL)");
+      execute(
+          "CREATE TABLE IF NOT EXISTS totp_recovery_codes (name CHAR(255), code_hash CHAR(255),"
+              + " used_at TIMESTAMP NULL)");
     } catch (SQLException e) {
       logger.severe("Failed to create totp_recovery_codes table: " + e.getMessage());
     }

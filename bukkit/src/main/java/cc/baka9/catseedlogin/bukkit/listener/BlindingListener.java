@@ -34,7 +34,8 @@ public final class BlindingListener implements Listener {
 
   @EventHandler
   public void onLogin(CatSeedPlayerLoginEvent event) {
-    if (event.getResult() == CatSeedPlayerLoginEvent.Result.SUCCESS) removeBlindness(event.getPlayer());
+    if (event.getResult() == CatSeedPlayerLoginEvent.Result.SUCCESS)
+      removeBlindness(event.getPlayer());
   }
 
   @EventHandler
@@ -44,7 +45,8 @@ public final class BlindingListener implements Listener {
 
   @SuppressWarnings("deprecation")
   private void addBlindness(Player player) {
-    player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, BLINDNESS_DURATION, 0), true);
+    player.addPotionEffect(
+        new PotionEffect(PotionEffectType.BLINDNESS, BLINDNESS_DURATION, 0), true);
   }
 
   private void removeBlindness(Player player) {

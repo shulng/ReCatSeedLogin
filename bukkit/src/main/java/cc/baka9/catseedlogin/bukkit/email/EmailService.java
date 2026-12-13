@@ -9,7 +9,9 @@ import org.apache.commons.mail.HtmlEmail;
 public final class EmailService {
   private final Settings settings;
 
-  public EmailService(Settings settings) { this.settings = settings; }
+  public EmailService(Settings settings) {
+    this.settings = settings;
+  }
 
   public void send(String recipient, String subject, String content) {
     if (recipient == null || recipient.isEmpty() || !settings.isEmailEnabled()) return;
@@ -20,7 +22,8 @@ public final class EmailService {
     } catch (NumberFormatException e) {
       return;
     }
-    email.setAuthenticator(new DefaultAuthenticator(settings.getEmailAccount(), settings.getEmailPassword()));
+    email.setAuthenticator(
+        new DefaultAuthenticator(settings.getEmailAccount(), settings.getEmailPassword()));
     if (settings.isSslAuthVerify()) {
       email.setSSLOnConnect(true);
       email.setSSLCheckServerIdentity(true);

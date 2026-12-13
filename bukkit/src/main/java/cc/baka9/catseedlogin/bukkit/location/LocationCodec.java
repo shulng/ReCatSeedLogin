@@ -14,8 +14,14 @@ public final class LocationCodec {
     if (location == null || location.getWorld() == null) {
       return null;
     }
-    return String.format("%s:%.2f:%.2f:%.2f:%.2f:%.2f", location.getWorld().getName(),
-        location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+    return String.format(
+        "%s:%.2f:%.2f:%.2f:%.2f:%.2f",
+        location.getWorld().getName(),
+        location.getX(),
+        location.getY(),
+        location.getZ(),
+        location.getYaw(),
+        location.getPitch());
   }
 
   public static Location decode(String value, Logger logger) {
@@ -26,7 +32,8 @@ public final class LocationCodec {
     if (parts.length < 4) {
       return defaultSpawn(logger);
     }
-    World world = parts[0].isEmpty() ? WorldUtil.getDefaultWorld(logger) : Bukkit.getWorld(parts[0]);
+    World world =
+        parts[0].isEmpty() ? WorldUtil.getDefaultWorld(logger) : Bukkit.getWorld(parts[0]);
     if (world == null) {
       world = WorldUtil.getDefaultWorld(logger);
     }

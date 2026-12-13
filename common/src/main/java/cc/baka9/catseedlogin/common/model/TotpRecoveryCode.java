@@ -15,10 +15,21 @@ public class TotpRecoveryCode {
     this.usedAt = usedAt;
   }
 
-  public String getName() { return name; }
-  public String getCodeHash() { return codeHash; }
-  public Long getUsedAt() { return usedAt; }
-  public boolean isUsed() { return usedAt != null; }
+  public String getName() {
+    return name;
+  }
+
+  public String getCodeHash() {
+    return codeHash;
+  }
+
+  public Long getUsedAt() {
+    return usedAt;
+  }
+
+  public boolean isUsed() {
+    return usedAt != null;
+  }
 
   /** 归一化玩家输入：去掉分隔符并统一大写。 */
   public static String normalize(String raw) {

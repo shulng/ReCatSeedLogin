@@ -28,9 +28,15 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   private final ProtocolBridge protocol;
   private final Logger logger;
 
-  public AdminPlayerCommand(Settings settings, PlayerCache cache, LoginSessions sessions,
-      AccountRepository accounts, TwoFactorService twoFactorService, LocationService locations,
-      ProtocolBridge protocol, Logger logger) {
+  public AdminPlayerCommand(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      AccountRepository accounts,
+      TwoFactorService twoFactorService,
+      LocationService locations,
+      ProtocolBridge protocol,
+      Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -134,7 +140,8 @@ public final class AdminPlayerCommand implements AdminSubCommand {
     }
   }
 
-  private void setPwdUpdateExisting(CommandSender sender, LoginPlayer loginPlayer, String password) {
+  private void setPwdUpdateExisting(
+      CommandSender sender, LoginPlayer loginPlayer, String password) {
     try {
       LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, password);
       accounts.update(copy);

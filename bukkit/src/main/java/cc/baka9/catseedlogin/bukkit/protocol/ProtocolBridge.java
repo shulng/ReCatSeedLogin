@@ -35,14 +35,17 @@ public final class ProtocolBridge {
     if (!settings.isEmptyBackpack()) return;
     try {
       Class.forName("com.comphenix.protocol.ProtocolLibrary");
-      ProtocolLibrary.getProtocolManager().addPacketListener(new ProtocolLibPacketListener(plugin, sessions));
+      ProtocolLibrary.getProtocolManager()
+          .addPacketListener(new ProtocolLibPacketListener(plugin, sessions));
       available = true;
     } catch (ClassNotFoundException | LinkageError e) {
       logger.warning("未找到 ProtocolLib，空背包功能不可用");
     }
   }
 
-  public boolean isAvailable() { return available; }
+  public boolean isAvailable() {
+    return available;
+  }
 
   public void sendBlankInventory(Player player) {
     if (!available || !settings.isEmptyBackpack()) return;

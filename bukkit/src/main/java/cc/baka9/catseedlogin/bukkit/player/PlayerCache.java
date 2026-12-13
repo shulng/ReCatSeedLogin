@@ -22,15 +22,21 @@ public final class PlayerCache {
     this.logger = logger;
   }
 
-  public boolean isLoaded() { return loaded; }
+  public boolean isLoaded() {
+    return loaded;
+  }
 
   public LoginPlayer getIgnoreCase(String name) {
     return name == null ? null : players.get(name.toLowerCase(java.util.Locale.ROOT));
   }
 
-  public List<LoginPlayer> getAll() { return new ArrayList<>(players.values()); }
+  public List<LoginPlayer> getAll() {
+    return new ArrayList<>(players.values());
+  }
 
-  public List<LoginPlayer> snapshot() { return Collections.unmodifiableList(getAll()); }
+  public List<LoginPlayer> snapshot() {
+    return Collections.unmodifiableList(getAll());
+  }
 
   /** 异步重建全部缓存，启动阶段使用。 */
   public void reloadAsync() {

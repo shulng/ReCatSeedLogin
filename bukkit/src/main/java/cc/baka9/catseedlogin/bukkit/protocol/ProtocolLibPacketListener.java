@@ -13,7 +13,10 @@ public final class ProtocolLibPacketListener extends PacketAdapter {
   private final LoginSessions sessions;
 
   public ProtocolLibPacketListener(Plugin plugin, LoginSessions sessions) {
-    super(plugin, ListenerPriority.HIGHEST, PacketType.Play.Server.SET_SLOT,
+    super(
+        plugin,
+        ListenerPriority.HIGHEST,
+        PacketType.Play.Server.SET_SLOT,
         PacketType.Play.Server.WINDOW_ITEMS);
     this.sessions = sessions;
   }

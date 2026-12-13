@@ -61,7 +61,8 @@ public class CatSeedLogin extends JavaPlugin {
     configManager = new BukkitConfigManager(this);
     settings = new Settings(configManager);
 
-    if (Bukkit.getPluginManager().getPlugin("floodgate") != null && settings.isBedrockLoginBypass()) {
+    if (Bukkit.getPluginManager().getPlugin("floodgate") != null
+        && settings.isBedrockLoginBypass()) {
       getLogger().info("检测到floodgate，基岩版兼容已装载");
     }
 
@@ -73,9 +74,17 @@ public class CatSeedLogin extends JavaPlugin {
       TwoFactorState twoFactorState = new TwoFactorState();
       TwoFactorLimiter twoFactorLimiter = new TwoFactorLimiter();
       LoginSessions sessions =
-          new LoginSessions(settings, cache, database.accounts(), locations, twoFactorState, getLogger());
-      TwoFactorService twoFactorService = new TwoFactorService(settings, cache, sessions,
-          database.twoFactor(), twoFactorState, twoFactorLimiter, getLogger());
+          new LoginSessions(
+              settings, cache, database.accounts(), locations, twoFactorState, getLogger());
+      TwoFactorService twoFactorService =
+          new TwoFactorService(
+              settings,
+              cache,
+              sessions,
+              database.twoFactor(),
+              twoFactorState,
+              twoFactorLimiter,
+              getLogger());
       ProtocolBridge protocol = new ProtocolBridge(this, settings, sessions);
       EmailCodeStore emailCodes = new EmailCodeStore();
       EmailService emailService = new EmailService(settings);
@@ -85,46 +94,80 @@ public class CatSeedLogin extends JavaPlugin {
       TaskRegistry taskRegistry = new TaskRegistry(autoKickTask, reminderTask);
       Communication communication = new Communication(settings, cache, sessions, getLogger());
 
-      List<Listener> listeners = Arrays.asList(
-          new PreLoginListener(settings, cache, sessions),
-          new LoginRestrictionListener(settings, sessions),
-          new SessionListener(settings, cache, sessions, locations, twoFactorState, autoKickTask),
-          new BlindingListener(settings, sessions));
+      List<Listener> listeners =
+          Arrays.asList(
+              new PreLoginListener(settings, cache, sessions),
+              new LoginRestrictionListener(settings, sessions),
+              new SessionListener(
+                  settings, cache, sessions, locations, twoFactorState, autoKickTask),
+              new BlindingListener(settings, sessions));
 
-      List<AdminSubCommand> adminCommands = Arrays.asList(
-          new AdminReloadCommand(settings, database, cache, communication, getLogger()),
-          new AdminPlayerCommand(settings, cache, sessions, database.accounts(), twoFactorService,
-              locations, protocol, getLogger()),
-          new AdminWhitelistCommand(settings),
-          new AdminSettingsCommand(settings));
+      List<AdminSubCommand> adminCommands =
+          Arrays.asList(
+              new AdminReloadCommand(settings, database, cache, communication, getLogger()),
+              new AdminPlayerCommand(
+                  settings,
+                  cache,
+                  sessions,
+                  database.accounts(),
+                  twoFactorService,
+                  locations,
+                  protocol,
+                  getLogger()),
+              new AdminWhitelistCommand(settings),
+              new AdminSettingsCommand(settings));
 
       CommandCatSeedLogin rootCommand = new CommandCatSeedLogin(adminCommands, settings, cache);
-      List<CommandRegistration> registrations = Arrays.asList(
-          new CommandRegistration("login",
-              new CommandLogin(settings, cache, sessions, twoFactorState, database.accounts(), getLogger()), null),
-          new CommandRegistration("register",
-              new CommandRegister(settings, cache, sessions, database.accounts()), null),
-          new CommandRegistration("changepassword",
-              new CommandChangePassword(settings, cache, sessions, database.accounts(), locations, protocol), null),
-          new CommandRegistration("bindemail",
-              new CommandBindEmail(settings, cache, sessions, emailCodes, emailService, database.accounts()), null),
-          new CommandRegistration("resetpassword",
-              new CommandResetPassword(settings, cache, sessions, emailCodes, emailService,
-                  database.accounts(), locations, protocol), null),
-          new CommandRegistration("2fa", new CommandTwoFactor(twoFactorService), null),
-          new CommandRegistration("catseedlogin", rootCommand, rootCommand));
+      List<CommandRegistration> registrations =
+          Arrays.asList(
+              new CommandRegistration(
+                  "login",
+                  new CommandLogin(
+                      settings, cache, sessions, twoFactorState, database.accounts(), getLogger()),
+                  null),
+              new CommandRegistration(
+                  "register",
+                  new CommandRegister(settings, cache, sessions, database.accounts()),
+                  null),
+              new CommandRegistration(
+                  "changepassword",
+                  new CommandChangePassword(
+                      settings, cache, sessions, database.accounts(), locations, protocol),
+                  null),
+              new CommandRegistration(
+                  "bindemail",
+                  new CommandBindEmail(
+                      settings, cache, sessions, emailCodes, emailService, database.accounts()),
+                  null),
+              new CommandRegistration(
+                  "resetpassword",
+                  new CommandResetPassword(
+                      settings,
+                      cache,
+                      sessions,
+                      emailCodes,
+                      emailService,
+                      database.accounts(),
+                      locations,
+                      protocol),
+                  null),
+              new CommandRegistration("2fa", new CommandTwoFactor(twoFactorService), null),
+              new CommandRegistration("catseedlogin", rootCommand, rootCommand));
 
       moduleManager = new BukkitModuleManager(getLogger());
       moduleManager.register(new DatabaseModule(database, cache));
       moduleManager.register(new IntegrationModule(this, protocol));
-      moduleManager.register(new ListenerModule(this, listeners, settings, sessions, locations,
-          twoFactorState, emailCodes));
+      moduleManager.register(
+          new ListenerModule(
+              this, listeners, settings, sessions, locations, twoFactorState, emailCodes));
       moduleManager.register(new CommandModule(this, registrations));
       moduleManager.register(new RuntimeModule(settings, communication, taskRegistry));
       moduleManager.enableAll();
 
-      getServer().getServicesManager().register(CatSeedLoginAPI.class,
-          new CatSeedLoginAPI(sessions), this, ServicePriority.Normal);
+      getServer()
+          .getServicesManager()
+          .register(
+              CatSeedLoginAPI.class, new CatSeedLoginAPI(sessions), this, ServicePriority.Normal);
     } catch (Exception | LinkageError error) {
       getLogger().log(Level.SEVERE, "加载功能模块失败", error);
       if (moduleManager == null && database != null) {
@@ -144,9 +187,15 @@ public class CatSeedLogin extends JavaPlugin {
     if (runnable != null) CatScheduler.runTaskAsync(runnable);
   }
 
-  public BukkitConfigManager getConfigManager() { return configManager; }
+  public BukkitConfigManager getConfigManager() {
+    return configManager;
+  }
 
-  public Settings getSettings() { return settings; }
+  public Settings getSettings() {
+    return settings;
+  }
 
-  public I18n getI18n() { return configManager.getI18n(); }
+  public I18n getI18n() {
+    return configManager.getI18n();
+  }
 }

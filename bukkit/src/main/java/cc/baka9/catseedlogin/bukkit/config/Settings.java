@@ -1,7 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.config;
 
 import cc.baka9.catseedlogin.common.config.ConfigConstants;
-import cc.baka9.catseedlogin.common.util.Crypt;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
@@ -130,7 +129,8 @@ public final class Settings {
 
   /** 将运行时设置写回 config.yml。 */
   public void save() {
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_IP_REGISTER_LIMIT, ipRegisterCountLimit);
+    configManager.setRaw(
+        ConfigConstants.Path.SETTINGS_LOGIN_IP_REGISTER_LIMIT, ipRegisterCountLimit);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_IP_COUNT_LIMIT, ipCountLimit);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_LIMIT_CHINESE_ID, limitChineseId);
     configManager.setRaw(ConfigConstants.Path.BEDROCK_LOGIN_BYPASS, bedrockLoginBypass);
@@ -142,91 +142,275 @@ public final class Settings {
     configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_NO_DAMAGE, beforeLoginNoDamage);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_REENTER_INTERVAL, reenterInterval);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_AFTER_LOGIN_BACK, afterLoginBack);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_CAN_TP_SPAWN, canTpSpawnLocation);
+    configManager.setRaw(
+        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_CAN_TP_SPAWN, canTpSpawnLocation);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_AUTO_KICK, autoKick);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_DEATH_STATE_QUIT_RECORD, deathStateQuitRecordLocation);
+    configManager.setRaw(
+        ConfigConstants.Path.SETTINGS_LOGIN_DEATH_STATE_QUIT_RECORD, deathStateQuitRecordLocation);
     configManager.setRaw(ConfigConstants.Path.BEDROCK_FLOODGATE_PREFIX, floodgatePrefixProtect);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_NAME_PATTERN, namePattern);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_LOOPBACK_BYPASS, loopbackLoginBypass);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_ALLOW_CHAT, beforeLoginAllowChat);
+    configManager.setRaw(
+        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_ALLOW_CHAT, beforeLoginAllowChat);
     configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_BLINDING, blindingBeforeLogin);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ENABLED, twoFactorEnabled);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ISSUER, twoFactorIssuer);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_DIGITS, twoFactorDigits);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_PERIOD, twoFactorPeriod);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_RECOVERY_CODE_COUNT, twoFactorRecoveryCodeCount);
+    configManager.setRaw(
+        ConfigConstants.Path.TWO_FACTOR_RECOVERY_CODE_COUNT, twoFactorRecoveryCodeCount);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_MAX_ATTEMPTS, twoFactorMaxAttempts);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ATTEMPT_WINDOW, twoFactorAttemptWindow);
     configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_PENDING_TIMEOUT, twoFactorPendingTimeout);
-    configManager.getMainConfig().set(
-        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_COMMAND_WHITELIST,
-        commandWhiteList.stream().map(Pattern::toString).collect(Collectors.toList()));
+    configManager
+        .getMainConfig()
+        .set(
+            ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_COMMAND_WHITELIST,
+            commandWhiteList.stream().map(Pattern::toString).collect(Collectors.toList()));
     if (spawnLocation != null) {
       configManager.setSpawnLocationRaw(spawnLocation);
     }
     configManager.saveConfig("config.yml");
   }
 
-  public int getIpRegisterCountLimit() { return ipRegisterCountLimit; }
-  public void setIpRegisterCountLimit(int value) { ipRegisterCountLimit = value; }
-  public int getIpCountLimit() { return ipCountLimit; }
-  public void setIpCountLimit(int value) { ipCountLimit = value; }
-  public Location getSpawnLocation() { return spawnLocation; }
-  public void setSpawnLocation(Location value) { spawnLocation = value; }
-  public boolean isLimitChineseId() { return limitChineseId; }
-  public void setLimitChineseId(boolean value) { limitChineseId = value; }
-  public boolean isBedrockLoginBypass() { return bedrockLoginBypass; }
-  public void setBedrockLoginBypass(boolean value) { bedrockLoginBypass = value; }
-  public boolean isLoginWithSameIp() { return loginWithSameIp; }
-  public void setLoginWithSameIp(boolean value) { loginWithSameIp = value; }
-  public boolean isEmptyBackpack() { return emptyBackpack; }
-  public int getIpTimeout() { return ipTimeout; }
-  public int getMaxLengthId() { return maxLengthId; }
-  public int getMinLengthId() { return minLengthId; }
-  public void setMinLengthId(int value) { minLengthId = value; }
-  public void setMaxLengthId(int value) { maxLengthId = value; }
-  public boolean isBeforeLoginNoDamage() { return beforeLoginNoDamage; }
-  public void setBeforeLoginNoDamage(boolean value) { beforeLoginNoDamage = value; }
-  public long getReenterInterval() { return reenterInterval; }
-  public void setReenterInterval(long value) { reenterInterval = value; }
-  public boolean isAfterLoginBack() { return afterLoginBack; }
-  public void setAfterLoginBack(boolean value) { afterLoginBack = value; }
-  public boolean isCanTpSpawnLocation() { return canTpSpawnLocation; }
-  public void setCanTpSpawnLocation(boolean value) { canTpSpawnLocation = value; }
-  public List<Pattern> getCommandWhiteList() { return commandWhiteList; }
-  public int getAutoKick() { return autoKick; }
-  public void setAutoKick(int value) { autoKick = value; }
-  public String getNamePattern() { return namePattern; }
-  public boolean isDeathStateQuitRecordLocation() { return deathStateQuitRecordLocation; }
-  public void setDeathStateQuitRecordLocation(boolean value) { deathStateQuitRecordLocation = value; }
-  public boolean isFloodgatePrefixProtect() { return floodgatePrefixProtect; }
-  public boolean isLoopbackLoginBypass() { return loopbackLoginBypass; }
-  public void setLoopbackLoginBypass(boolean value) { loopbackLoginBypass = value; }
-  public boolean isBeforeLoginAllowChat() { return beforeLoginAllowChat; }
-  public void setBeforeLoginAllowChat(boolean value) { beforeLoginAllowChat = value; }
-  public boolean isBlindingBeforeLogin() { return blindingBeforeLogin; }
-  public void setBlindingBeforeLogin(boolean value) { blindingBeforeLogin = value; }
-  public boolean isTwoFactorEnabled() { return twoFactorEnabled; }
-  public String getTwoFactorIssuer() { return twoFactorIssuer; }
-  public int getTwoFactorDigits() { return twoFactorDigits; }
-  public int getTwoFactorPeriod() { return twoFactorPeriod; }
-  public int getTwoFactorRecoveryCodeCount() { return twoFactorRecoveryCodeCount; }
-  public int getTwoFactorMaxAttempts() { return twoFactorMaxAttempts; }
-  public int getTwoFactorAttemptWindow() { return twoFactorAttemptWindow; }
-  public int getTwoFactorPendingTimeout() { return twoFactorPendingTimeout; }
-  public boolean isEmailEnabled() { return emailEnabled; }
-  public String getEmailAccount() { return emailAccount; }
-  public String getEmailPassword() { return emailPassword; }
-  public String getEmailSmtpHost() { return emailSmtpHost; }
-  public String getEmailSmtpPort() { return emailSmtpPort; }
-  public boolean isSslAuthVerify() { return sslAuthVerify; }
-  public String getFromPersonal() { return fromPersonal; }
-  public boolean isProxyEnabled() { return proxyEnabled; }
-  public String getProxyHost() { return proxyHost; }
-  public int getProxyPort() { return proxyPort; }
-  public String getProxyAuthKey() { return proxyAuthKey; }
-  public boolean isMySql() { return mysql; }
+  public int getIpRegisterCountLimit() {
+    return ipRegisterCountLimit;
+  }
+
+  public void setIpRegisterCountLimit(int value) {
+    ipRegisterCountLimit = value;
+  }
+
+  public int getIpCountLimit() {
+    return ipCountLimit;
+  }
+
+  public void setIpCountLimit(int value) {
+    ipCountLimit = value;
+  }
+
+  public Location getSpawnLocation() {
+    return spawnLocation;
+  }
+
+  public void setSpawnLocation(Location value) {
+    spawnLocation = value;
+  }
+
+  public boolean isLimitChineseId() {
+    return limitChineseId;
+  }
+
+  public void setLimitChineseId(boolean value) {
+    limitChineseId = value;
+  }
+
+  public boolean isBedrockLoginBypass() {
+    return bedrockLoginBypass;
+  }
+
+  public void setBedrockLoginBypass(boolean value) {
+    bedrockLoginBypass = value;
+  }
+
+  public boolean isLoginWithSameIp() {
+    return loginWithSameIp;
+  }
+
+  public void setLoginWithSameIp(boolean value) {
+    loginWithSameIp = value;
+  }
+
+  public boolean isEmptyBackpack() {
+    return emptyBackpack;
+  }
+
+  public int getIpTimeout() {
+    return ipTimeout;
+  }
+
+  public int getMaxLengthId() {
+    return maxLengthId;
+  }
+
+  public int getMinLengthId() {
+    return minLengthId;
+  }
+
+  public void setMinLengthId(int value) {
+    minLengthId = value;
+  }
+
+  public void setMaxLengthId(int value) {
+    maxLengthId = value;
+  }
+
+  public boolean isBeforeLoginNoDamage() {
+    return beforeLoginNoDamage;
+  }
+
+  public void setBeforeLoginNoDamage(boolean value) {
+    beforeLoginNoDamage = value;
+  }
+
+  public long getReenterInterval() {
+    return reenterInterval;
+  }
+
+  public void setReenterInterval(long value) {
+    reenterInterval = value;
+  }
+
+  public boolean isAfterLoginBack() {
+    return afterLoginBack;
+  }
+
+  public void setAfterLoginBack(boolean value) {
+    afterLoginBack = value;
+  }
+
+  public boolean isCanTpSpawnLocation() {
+    return canTpSpawnLocation;
+  }
+
+  public void setCanTpSpawnLocation(boolean value) {
+    canTpSpawnLocation = value;
+  }
+
+  public List<Pattern> getCommandWhiteList() {
+    return commandWhiteList;
+  }
+
+  public int getAutoKick() {
+    return autoKick;
+  }
+
+  public void setAutoKick(int value) {
+    autoKick = value;
+  }
+
+  public String getNamePattern() {
+    return namePattern;
+  }
+
+  public boolean isDeathStateQuitRecordLocation() {
+    return deathStateQuitRecordLocation;
+  }
+
+  public void setDeathStateQuitRecordLocation(boolean value) {
+    deathStateQuitRecordLocation = value;
+  }
+
+  public boolean isFloodgatePrefixProtect() {
+    return floodgatePrefixProtect;
+  }
+
+  public boolean isLoopbackLoginBypass() {
+    return loopbackLoginBypass;
+  }
+
+  public void setLoopbackLoginBypass(boolean value) {
+    loopbackLoginBypass = value;
+  }
+
+  public boolean isBeforeLoginAllowChat() {
+    return beforeLoginAllowChat;
+  }
+
+  public void setBeforeLoginAllowChat(boolean value) {
+    beforeLoginAllowChat = value;
+  }
+
+  public boolean isBlindingBeforeLogin() {
+    return blindingBeforeLogin;
+  }
+
+  public void setBlindingBeforeLogin(boolean value) {
+    blindingBeforeLogin = value;
+  }
+
+  public boolean isTwoFactorEnabled() {
+    return twoFactorEnabled;
+  }
+
+  public String getTwoFactorIssuer() {
+    return twoFactorIssuer;
+  }
+
+  public int getTwoFactorDigits() {
+    return twoFactorDigits;
+  }
+
+  public int getTwoFactorPeriod() {
+    return twoFactorPeriod;
+  }
+
+  public int getTwoFactorRecoveryCodeCount() {
+    return twoFactorRecoveryCodeCount;
+  }
+
+  public int getTwoFactorMaxAttempts() {
+    return twoFactorMaxAttempts;
+  }
+
+  public int getTwoFactorAttemptWindow() {
+    return twoFactorAttemptWindow;
+  }
+
+  public int getTwoFactorPendingTimeout() {
+    return twoFactorPendingTimeout;
+  }
+
+  public boolean isEmailEnabled() {
+    return emailEnabled;
+  }
+
+  public String getEmailAccount() {
+    return emailAccount;
+  }
+
+  public String getEmailPassword() {
+    return emailPassword;
+  }
+
+  public String getEmailSmtpHost() {
+    return emailSmtpHost;
+  }
+
+  public String getEmailSmtpPort() {
+    return emailSmtpPort;
+  }
+
+  public boolean isSslAuthVerify() {
+    return sslAuthVerify;
+  }
+
+  public String getFromPersonal() {
+    return fromPersonal;
+  }
+
+  public boolean isProxyEnabled() {
+    return proxyEnabled;
+  }
+
+  public String getProxyHost() {
+    return proxyHost;
+  }
+
+  public int getProxyPort() {
+    return proxyPort;
+  }
+
+  public String getProxyAuthKey() {
+    return proxyAuthKey;
+  }
+
+  public boolean isMySql() {
+    return mysql;
+  }
+
   public DatabaseConfig getDatabaseConfig() {
-    return new DatabaseConfig(mysql, databaseHost, databasePort, databaseName, databaseUser, databasePassword);
+    return new DatabaseConfig(
+        mysql, databaseHost, databasePort, databaseName, databaseUser, databasePassword);
   }
 }

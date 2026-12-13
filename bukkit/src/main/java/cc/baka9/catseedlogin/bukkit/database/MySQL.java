@@ -19,7 +19,12 @@ public final class MySQL extends AbstractDatabase {
     try {
       Class.forName("com.mysql.cj.jdbc.Driver");
       return DriverManager.getConnection(
-          "jdbc:mysql://" + config.host() + ":" + config.port() + "/" + config.database()
+          "jdbc:mysql://"
+              + config.host()
+              + ":"
+              + config.port()
+              + "/"
+              + config.database()
               + "?characterEncoding=UTF-8",
           config.user(),
           config.password());

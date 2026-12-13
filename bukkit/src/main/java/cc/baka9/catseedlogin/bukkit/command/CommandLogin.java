@@ -27,8 +27,13 @@ public final class CommandLogin implements CommandExecutor {
   private final AccountRepository accounts;
   private final Logger logger;
 
-  public CommandLogin(Settings settings, PlayerCache cache, LoginSessions sessions,
-      TwoFactorState twoFactorState, AccountRepository accounts, Logger logger) {
+  public CommandLogin(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      TwoFactorState twoFactorState,
+      AccountRepository accounts,
+      Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -86,8 +91,9 @@ public final class CommandLogin implements CommandExecutor {
 
   private void handleLoginFail(CommandSender sender, Player player, LoginPlayer loginPlayer) {
     sender.sendMessage(MessageKey.LOGIN_FAIL.get());
-    CatSeedPlayerLoginEvent event = new CatSeedPlayerLoginEvent(
-        player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.FAIL);
+    CatSeedPlayerLoginEvent event =
+        new CatSeedPlayerLoginEvent(
+            player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.FAIL);
     Bukkit.getServer().getPluginManager().callEvent(event);
     if (settings.isEmailEnabled()) {
       sender.sendMessage(MessageKey.LOGIN_FAIL_IF_FORGET.get());

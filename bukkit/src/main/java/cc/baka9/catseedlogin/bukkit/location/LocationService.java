@@ -25,7 +25,8 @@ public final class LocationService {
       return Optional.empty();
     }
     try {
-      return Optional.ofNullable(LocationCodec.decode(locations.findLocation(player.getName()), logger));
+      return Optional.ofNullable(
+          LocationCodec.decode(locations.findLocation(player.getName()), logger));
     } catch (RuntimeException e) {
       logger.warning("读取离线位置失败: " + player.getName() + " - " + e.getMessage());
       return Optional.empty();
@@ -70,7 +71,8 @@ public final class LocationService {
       return;
     }
     getOfflineLocation(player)
-        .ifPresent(location -> CatScheduler.runTaskLater(() -> CatScheduler.teleport(player, location), 1L));
+        .ifPresent(location ->
+            CatScheduler.runTaskLater(() -> CatScheduler.teleport(player, location), 1L));
   }
 
   public Location spawnLocation() {

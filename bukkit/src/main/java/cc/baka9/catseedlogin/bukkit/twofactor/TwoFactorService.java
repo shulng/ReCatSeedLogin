@@ -27,8 +27,14 @@ public final class TwoFactorService {
   private final TwoFactorLimiter limiter;
   private final Logger logger;
 
-  public TwoFactorService(Settings settings, PlayerCache cache, LoginSessions sessions,
-      TwoFactorRepository repository, TwoFactorState state, TwoFactorLimiter limiter, Logger logger) {
+  public TwoFactorService(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      TwoFactorRepository repository,
+      TwoFactorState state,
+      TwoFactorLimiter limiter,
+      Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -133,7 +139,8 @@ public final class TwoFactorService {
     return true;
   }
 
-  private void finishRecover(Player player, TwoFactorState.PendingLogin pending, TotpRecoveryCode matched) {
+  private void finishRecover(
+      Player player, TwoFactorState.PendingLogin pending, TotpRecoveryCode matched) {
     String name = pending.getLoginPlayer().getName();
     repository.markRecoveryCodeUsed(name, matched.getCodeHash());
     repository.invalidateRecoveryCodes(name);
@@ -191,8 +198,11 @@ public final class TwoFactorService {
   }
 
   public void handleVerifyFailure(Player player) {
-    boolean exceeded = limiter.recordFailure(player.getUniqueId(), settings.getTwoFactorMaxAttempts(),
-        settings.getTwoFactorAttemptWindow() * 1000L);
+    boolean exceeded =
+        limiter.recordFailure(
+            player.getUniqueId(),
+            settings.getTwoFactorMaxAttempts(),
+            settings.getTwoFactorAttemptWindow() * 1000L);
     if (!exceeded) {
       player.sendMessage(MessageKey.TWO_FACTOR_INVALID_CODE.get());
       return;
@@ -229,12 +239,20 @@ public final class TwoFactorService {
   private void sendSecret(Player player, String secret) {
     String uri = TotpUtil.buildOtpAuthUri(settings.getTwoFactorIssuer(), player.getName(), secret);
     TwoFactorMessageUtil.sendText(player, MessageKey.TWO_FACTOR_SECRET_SENT.get());
-    TwoFactorMessageUtil.send(player, Collections.singletonList(
-        new TwoFactorMessageUtil.MessageLine(MessageKey.TWO_FACTOR_SECRET_LABEL.get(secret), secret,
-            MessageKey.TWO_FACTOR_SECRET_HOVER.get())));
-    TwoFactorMessageUtil.send(player, Collections.singletonList(
-        new TwoFactorMessageUtil.MessageLine(MessageKey.TWO_FACTOR_URI_LABEL.get(uri), uri,
-            MessageKey.TWO_FACTOR_URI_HOVER.get())));
+    TwoFactorMessageUtil.send(
+        player,
+        Collections.singletonList(
+            new TwoFactorMessageUtil.MessageLine(
+                MessageKey.TWO_FACTOR_SECRET_LABEL.get(secret),
+                secret,
+                MessageKey.TWO_FACTOR_SECRET_HOVER.get())));
+    TwoFactorMessageUtil.send(
+        player,
+        Collections.singletonList(
+            new TwoFactorMessageUtil.MessageLine(
+                MessageKey.TWO_FACTOR_URI_LABEL.get(uri),
+                uri,
+                MessageKey.TWO_FACTOR_URI_HOVER.get())));
     TwoFactorMessageUtil.sendText(player, MessageKey.TWO_FACTOR_VERIFY_PROMPT.get());
   }
 
@@ -248,14 +266,23 @@ public final class TwoFactorService {
       if (all.length() > 0) all.append('\n');
       all.append(code);
     }
-    TwoFactorMessageUtil.send(player, Collections.singletonList(
-        new TwoFactorMessageUtil.MessageLine(MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL.get(),
-            all.toString(), MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL_HOVER.get())));
+    TwoFactorMessageUtil.send(
+        player,
+        Collections.singletonList(
+            new TwoFactorMessageUtil.MessageLine(
+                MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL.get(),
+                all.toString(),
+                MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL_HOVER.get())));
     for (int i = 0; i < codes.size(); i++) {
       final String code = codes.get(i);
-      CatScheduler.runTaskLater(() -> TwoFactorMessageUtil.send(player, Collections.singletonList(
-          new TwoFactorMessageUtil.MessageLine(code, code,
-              MessageKey.TWO_FACTOR_RECOVERY_ITEM_HOVER.get()))), (i + 1) * 3L);
+      CatScheduler.runTaskLater(
+          () ->
+              TwoFactorMessageUtil.send(
+                  player,
+                  Collections.singletonList(
+                      new TwoFactorMessageUtil.MessageLine(
+                          code, code, MessageKey.TWO_FACTOR_RECOVERY_ITEM_HOVER.get()))),
+          (i + 1) * 3L);
     }
   }
 

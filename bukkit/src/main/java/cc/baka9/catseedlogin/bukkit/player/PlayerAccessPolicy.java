@@ -16,7 +16,8 @@ public final class PlayerAccessPolicy {
   private final PlayerCache cache;
   private final java.util.Map<String, Long> exitTimes;
 
-  public PlayerAccessPolicy(Settings settings, PlayerCache cache, java.util.Map<String, Long> exitTimes) {
+  public PlayerAccessPolicy(
+      Settings settings, PlayerCache cache, java.util.Map<String, Long> exitTimes) {
     this.settings = settings;
     this.cache = cache;
     this.exitTimes = exitTimes;

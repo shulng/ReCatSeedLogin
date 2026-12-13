@@ -23,10 +23,12 @@ public final class Communication extends BaseCommunication {
   private final LoginSessions sessions;
   private final Logger logger;
   private volatile ServerSocket serverSocket;
+
   /** false 表示已请求停止；用于阻止 stop 之后才执行的 start 任务重新绑定端口。 */
   private volatile boolean enabled = true;
 
-  public Communication(Settings settings, PlayerCache cache, LoginSessions sessions, Logger logger) {
+  public Communication(
+      Settings settings, PlayerCache cache, LoginSessions sessions, Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -76,7 +78,8 @@ public final class Communication extends BaseCommunication {
   }
 
   private void handleRequest(Socket socket) throws IOException {
-    try (BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+    try (BufferedReader reader =
+            new BufferedReader(new InputStreamReader(socket.getInputStream()));
         OutputStream outputStream = socket.getOutputStream()) {
       String requestType = reader.readLine();
       if (requestType == null) return;
@@ -93,7 +96,8 @@ public final class Communication extends BaseCommunication {
 
   private void handleKeepLoggedInRequest(String playerName, String time, String sign) {
     if (playerName == null || time == null || sign == null) return;
-    String expectedSign = CommunicationAuth.encryption(settings.getProxyAuthKey(), playerName, time);
+    String expectedSign =
+        CommunicationAuth.encryption(settings.getProxyAuthKey(), playerName, time);
     if (!sign.equals(expectedSign)) return;
     CatScheduler.runTask(() -> {
       LoginPlayer loginPlayer = cache.getIgnoreCase(playerName);
@@ -136,13 +140,19 @@ public final class Communication extends BaseCommunication {
   }
 
   @Override
-  protected String getProxyHost() { return settings.getProxyHost(); }
+  protected String getProxyHost() {
+    return settings.getProxyHost();
+  }
 
   @Override
-  protected int getProxyPort() { return settings.getProxyPort(); }
+  protected int getProxyPort() {
+    return settings.getProxyPort();
+  }
 
   @Override
-  protected String getAuthKey() { return settings.getProxyAuthKey(); }
+  protected String getAuthKey() {
+    return settings.getProxyAuthKey();
+  }
 
   @Override
   protected void logError(String message, Exception e) {
@@ -151,5 +161,7 @@ public final class Communication extends BaseCommunication {
   }
 
   @Override
-  protected void logWarning(String message) { logger.warning(message); }
+  protected void logWarning(String message) {
+    logger.warning(message);
+  }
 }

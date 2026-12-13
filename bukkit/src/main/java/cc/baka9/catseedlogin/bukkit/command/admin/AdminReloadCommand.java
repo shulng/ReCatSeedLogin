@@ -16,8 +16,12 @@ public final class AdminReloadCommand implements AdminSubCommand {
   private final Communication communication;
   private final Logger logger;
 
-  public AdminReloadCommand(Settings settings, DatabaseManager database, PlayerCache cache,
-      Communication communication, Logger logger) {
+  public AdminReloadCommand(
+      Settings settings,
+      DatabaseManager database,
+      PlayerCache cache,
+      Communication communication,
+      Logger logger) {
     this.settings = settings;
     this.database = database;
     this.cache = cache;

@@ -18,7 +18,9 @@ public final class JdbcLocationRepository implements LocationRepository {
   public void updateLocation(String name, String location) {
     synchronized (connectionProvider) {
       try (PreparedStatement statement =
-          connectionProvider.get().prepareStatement("UPDATE accounts SET location = ? WHERE name = ?")) {
+          connectionProvider
+              .get()
+              .prepareStatement("UPDATE accounts SET location = ? WHERE name = ?")) {
         statement.setString(1, location);
         statement.setString(2, name);
         statement.executeUpdate();
@@ -32,7 +34,9 @@ public final class JdbcLocationRepository implements LocationRepository {
   public String findLocation(String name) {
     synchronized (connectionProvider) {
       try (PreparedStatement statement =
-          connectionProvider.get().prepareStatement("SELECT location FROM accounts WHERE name = ?")) {
+          connectionProvider
+              .get()
+              .prepareStatement("SELECT location FROM accounts WHERE name = ?")) {
         statement.setString(1, name);
         try (ResultSet resultSet = statement.executeQuery()) {
           return resultSet.next() ? resultSet.getString("location") : null;

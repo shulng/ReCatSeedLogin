@@ -148,8 +148,7 @@ public class Listeners {
     String playerName = event.getUsername();
 
     try {
-      if (sessions.contains(playerName)
-          && (communication.sendConnectRequest(playerName) == 1)) {
+      if (sessions.contains(playerName) && (communication.sendConnectRequest(playerName) == 1)) {
         event.setResult(
             PreLoginEvent.PreLoginComponentResult.denied(
                 Component.text(MessageKey.ALREADY_LOGGED_IN_PROXY.get())));
@@ -185,5 +184,4 @@ public class Listeners {
     if (message == null || !message.startsWith("/")) return;
     proxyServer.getCommandManager().executeAsync(player, message.substring(1));
   }
-
 }

@@ -24,8 +24,8 @@ public final class CommandRegister implements CommandExecutor {
   private final LoginSessions sessions;
   private final AccountRepository accounts;
 
-  public CommandRegister(Settings settings, PlayerCache cache, LoginSessions sessions,
-      AccountRepository accounts) {
+  public CommandRegister(
+      Settings settings, PlayerCache cache, LoginSessions sessions, AccountRepository accounts) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -90,14 +90,19 @@ public final class CommandRegister implements CommandExecutor {
     });
   }
 
-  private void processRegistration(Player player, String name, String password,
-      String currentIp, boolean loopback) {
+  private void processRegistration(
+      Player player, String name, String password, String currentIp, boolean loopback) {
     List<LoginPlayer> sameIpPlayers = accounts.findByIp(currentIp);
     if (!loopback && sameIpPlayers.size() >= settings.getIpRegisterCountLimit()) {
-      player.sendMessage(MessageKey.REGISTER_MORE.get()
-          .replace("{count}", String.valueOf(sameIpPlayers.size()))
-          .replace("{accounts}", String.join(", ",
-              sameIpPlayers.stream().map(LoginPlayer::getName).toArray(String[]::new))));
+      player.sendMessage(
+          MessageKey.REGISTER_MORE
+              .get()
+              .replace("{count}", String.valueOf(sameIpPlayers.size()))
+              .replace(
+                  "{accounts}",
+                  String.join(
+                      ", ",
+                      sameIpPlayers.stream().map(LoginPlayer::getName).toArray(String[]::new))));
       return;
     }
     LoginPlayer loginPlayer = PasswordHelper.registerNewPlayer(name, password);

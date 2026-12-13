@@ -31,8 +31,13 @@ public final class LoginSessions {
   private final Map<String, Long> exitTimes = new ConcurrentHashMap<>();
   private final java.util.logging.Logger logger;
 
-  public LoginSessions(Settings settings, PlayerCache cache, AccountRepository accounts,
-      LocationService locations, TwoFactorState twoFactorState, java.util.logging.Logger logger) {
+  public LoginSessions(
+      Settings settings,
+      PlayerCache cache,
+      AccountRepository accounts,
+      LocationService locations,
+      TwoFactorState twoFactorState,
+      java.util.logging.Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.accounts = accounts;
@@ -42,7 +47,9 @@ public final class LoginSessions {
     this.accessPolicy = new PlayerAccessPolicy(settings, cache, exitTimes);
   }
 
-  public PlayerAccessPolicy accessPolicy() { return accessPolicy; }
+  public PlayerAccessPolicy accessPolicy() {
+    return accessPolicy;
+  }
 
   public void add(LoginPlayer player) {
     if (player != null) {
@@ -74,9 +81,13 @@ public final class LoginSessions {
         || cache.getIgnoreCase(name) != null;
   }
 
-  public boolean hasRecentStoredIp(Player player) { return accessPolicy.hasRecentStoredIp(player); }
+  public boolean hasRecentStoredIp(Player player) {
+    return accessPolicy.hasRecentStoredIp(player);
+  }
 
-  public List<String> getLoggedInNames() { return new ArrayList<>(loginPlayers); }
+  public List<String> getLoggedInNames() {
+    return new ArrayList<>(loginPlayers);
+  }
 
   public void recordExitTime(String name) {
     if (name == null) {
@@ -100,13 +111,16 @@ public final class LoginSessions {
   public void completeLogin(Player player, LoginPlayer loginPlayer) {
     add(loginPlayer);
     CatSeedPlayerLoginEvent event =
-        new CatSeedPlayerLoginEvent(player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS);
+        new CatSeedPlayerLoginEvent(
+            player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS);
     Bukkit.getServer().getPluginManager().callEvent(event);
     player.sendMessage(MessageKey.LOGIN_SUCCESS.get());
     CatScheduler.updateInventory(player);
     recordCurrentIp(player, loginPlayer);
     if (settings.isAfterLoginBack() && settings.isCanTpSpawnLocation()) {
-      locations.getOfflineLocation(player).ifPresent(location -> CatScheduler.teleport(player, location));
+      locations
+          .getOfflineLocation(player)
+          .ifPresent(location -> CatScheduler.teleport(player, location));
     }
   }
 
@@ -133,7 +147,8 @@ public final class LoginSessions {
         }
       });
     } catch (RuntimeException e) {
-      logger.warning("Failed to record IP for player: " + player.getName() + " - " + e.getMessage());
+      logger.warning(
+          "Failed to record IP for player: " + player.getName() + " - " + e.getMessage());
     }
   }
 }

@@ -27,8 +27,13 @@ public final class CommandBindEmail implements CommandExecutor {
   private final EmailService emailService;
   private final AccountRepository accounts;
 
-  public CommandBindEmail(Settings settings, PlayerCache cache, LoginSessions sessions,
-      EmailCodeStore emailCodes, EmailService emailService, AccountRepository accounts) {
+  public CommandBindEmail(
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      EmailCodeStore emailCodes,
+      EmailService emailService,
+      AccountRepository accounts) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -108,7 +113,8 @@ public final class CommandBindEmail implements CommandExecutor {
       return;
     }
     LoginPlayer loginPlayer = cache.getIgnoreCase(name);
-    if (loginPlayer != null && loginPlayer.getEmail() != null
+    if (loginPlayer != null
+        && loginPlayer.getEmail() != null
         && ValidationUtil.isValidEmail(loginPlayer.getEmail())) {
       sender.sendMessage(MessageKey.EMAIL_ALREADY_BOUND.get());
       return;
@@ -130,8 +136,9 @@ public final class CommandBindEmail implements CommandExecutor {
   private void sendEmailCode(CommandSender sender, String name, String mail, EmailCode bindEmail) {
     CatScheduler.runTaskAsync(() -> {
       try {
-        String content = MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
-            bindEmail.getCode(), name, bindEmail.getDurability() / (1000 * 60));
+        String content =
+            MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
+                bindEmail.getCode(), name, bindEmail.getDurability() / (1000 * 60));
         emailService.send(mail, MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get(), content);
         CatScheduler.runTask(() -> {
           sender.sendMessage(MessageKey.EMAIL_SENT_CHECK_INBOX.get(mail));

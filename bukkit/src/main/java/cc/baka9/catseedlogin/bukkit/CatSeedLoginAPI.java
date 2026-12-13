@@ -7,13 +7,21 @@ import org.bukkit.Bukkit;
 public final class CatSeedLoginAPI {
   private final LoginSessions sessions;
 
-  public CatSeedLoginAPI(LoginSessions sessions) { this.sessions = sessions; }
+  public CatSeedLoginAPI(LoginSessions sessions) {
+    this.sessions = sessions;
+  }
 
-  public boolean isLoggedIn(String name) { return sessions.isLogin(name); }
+  public boolean isLoggedIn(String name) {
+    return sessions.isLogin(name);
+  }
 
-  public boolean isRegistered(String name) { return sessions.isRegister(name); }
+  public boolean isRegistered(String name) {
+    return sessions.isRegister(name);
+  }
 
-  public Long getLastLogin(String name) { return sessions.getLastLoginTime(name); }
+  public Long getLastLogin(String name) {
+    return sessions.getLastLoginTime(name);
+  }
 
   private static CatSeedLoginAPI api() {
     return Bukkit.getServicesManager().load(CatSeedLoginAPI.class);
