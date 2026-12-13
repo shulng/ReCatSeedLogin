@@ -1,6 +1,8 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
 import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
@@ -8,7 +10,6 @@ import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
-import com.velocitypowered.api.scheduler.ScheduledTask;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
@@ -19,30 +20,25 @@ import org.slf4j.Logger;
     version = "${version}",
     description = "CatSeedLogin的Velocity适配版本，提供跨服登录验证功能",
     authors = {"shulng"})
-public class PluginMain {
+public class PluginMain implements ProxyTaskScheduler {
 
-  private static PluginMain instance;
   private final ProxyServer proxyServer;
   private final Logger logger;
   private final Path dataDirectory;
   private VelocityConfigManager configManager;
   private VelocityCommunication communication;
   private Listeners listeners;
+  private LoginSessionRegistry sessionRegistry;
 
   @Inject
   public PluginMain(ProxyServer proxyServer, Logger logger, @DataDirectory Path dataDirectory) {
     this.proxyServer = proxyServer;
     this.logger = logger;
     this.dataDirectory = dataDirectory;
-    instance = this;
   }
 
   public Path getDataDirectory() {
     return dataDirectory;
-  }
-
-  public static PluginMain getInstance() {
-    return instance;
   }
 
   public ProxyServer getProxyServer() {
@@ -57,7 +53,10 @@ public class PluginMain {
   public void onProxyInitialization(ProxyInitializeEvent event) {
     configManager = new VelocityConfigManager(this);
     communication = new VelocityCommunication(configManager, logger);
-    listeners = new Listeners(configManager, communication, proxyServer, logger);
+    sessionRegistry = new LoginSessionRegistry();
+    listeners =
+        new Listeners(
+            configManager, communication, proxyServer, logger, sessionRegistry, this);
     configManager.reload();
 
     proxyServer.getEventManager().register(this, listeners);
@@ -70,20 +69,21 @@ public class PluginMain {
                 .metaBuilder("CatSeedLoginVelocity")
                 .aliases("cslv")
                 .build(),
-            new Commands(configManager, proxyServer, logger));
+            new Commands(configManager, proxyServer, logger, sessionRegistry));
 
     logger.info("CatSeedLogin-Velocity has been enabled!");
   }
 
-  public static ScheduledTask runAsync(Runnable runnable) {
-    return instance.proxyServer.getScheduler().buildTask(instance, runnable).schedule();
+  @Override
+  public void runAsync(Runnable task) {
+    proxyServer.getScheduler().buildTask(this, task).schedule();
   }
 
-  public static ScheduledTask runAsyncDelayed(Runnable runnable, long delay, TimeUnit unit) {
-    return instance
-        .proxyServer
+  @Override
+  public void runDelayed(Runnable task, long delay, TimeUnit unit) {
+    proxyServer
         .getScheduler()
-        .buildTask(instance, runnable)
+        .buildTask(this, task)
         .delay(delay, unit)
         .schedule();
   }
@@ -100,7 +100,7 @@ public class PluginMain {
     return communication;
   }
 
-  public Listeners getListeners() {
-    return listeners;
+  public LoginSessionRegistry getSessionRegistry() {
+    return sessionRegistry;
   }
 }

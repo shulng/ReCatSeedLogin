@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.util;
 
-import cc.baka9.catseedlogin.bukkit.object.TotpRecoveryCode;
+import cc.baka9.catseedlogin.common.model.TotpRecoveryCode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;

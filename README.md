@@ -109,6 +109,9 @@ ReCatSeedLogin/
 项目使用 JDK 25 编译，并输出 Java 8 字节码。Paper 和 Velocity API 需要较新的 JDK，因此编译类路径按 JDK 25 解析；实际运行环境仍需满足所使用服务端 API 的 Java 要求。
 
 ### 架构说明
+
+更完整的依赖规则、服务职责与扩展指南见 [docs/architecture.md](docs/architecture.md)。
+
 - **单JAR部署** - 所有平台代码打包为一个Shaded JAR，每个平台自动加载对应的入口类
 - **Bukkit端** - 服务端插件，实现注册/登录/管理等核心功能，同时运行Socket服务器供代理端查询登录状态
 - **BungeeCord端** - 代理端插件，通过TCP Socket与Bukkit端通信，实现跨服登录状态同步

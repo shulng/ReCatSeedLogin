@@ -1,21 +1,45 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
-import cc.baka9.catseedlogin.bukkit.Cache;
 import cc.baka9.catseedlogin.bukkit.CatScheduler;
-import cc.baka9.catseedlogin.bukkit.Config;
-import cc.baka9.catseedlogin.bukkit.PluginContext;
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayer;
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
-import cc.baka9.catseedlogin.bukkit.object.TwoFactorState;
+import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.location.LocationService;
+import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
+import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.model.LoginPlayer;
+import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
+import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /** 玩家管理子命令：删除玩家、重置密码、强制关闭两步验证。 */
 public final class AdminPlayerCommand implements AdminSubCommand {
+  private final Settings settings;
+  private final PlayerCache cache;
+  private final LoginSessions sessions;
+  private final AccountRepository accounts;
+  private final TwoFactorService twoFactorService;
+  private final LocationService locations;
+  private final ProtocolBridge protocol;
+  private final Logger logger;
+
+  public AdminPlayerCommand(Settings settings, PlayerCache cache, LoginSessions sessions,
+      AccountRepository accounts, TwoFactorService twoFactorService, LocationService locations,
+      ProtocolBridge protocol, Logger logger) {
+    this.settings = settings;
+    this.cache = cache;
+    this.sessions = sessions;
+    this.accounts = accounts;
+    this.twoFactorService = twoFactorService;
+    this.locations = locations;
+    this.protocol = protocol;
+    this.logger = logger;
+  }
 
   @Override
   public boolean execute(CommandSender sender, String[] args) {
@@ -23,63 +47,49 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   }
 
   private boolean delPlayer(CommandSender sender, String[] args) {
-    if (args.length < 2 || !args[0].equalsIgnoreCase("delplayer")) return false;
+    if (args.length < 2 || !args[0].equalsIgnoreCase("delplayer")) {
+      return false;
+    }
     String name = args[1];
-    LoginPlayer lp = Cache.getIgnoreCase(name);
-    if (lp == null) {
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer == null) {
       sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS.get(name));
       return true;
     }
-    delPlayerAsync(sender, lp);
-    return true;
-  }
-
-  private void delPlayerAsync(CommandSender sender, LoginPlayer lp) {
     CatScheduler.runTaskAsync(() -> {
       try {
-        PluginContext.getSql().del(lp.getName());
-        Cache.refresh(lp.getName());
-        LoginPlayerHelper.remove(lp);
-        sender.sendMessage(MessageKey.ACCOUNT_DELETED.get(lp.getName()));
-        kickPlayerIfOnline(lp.getName());
+        accounts.delete(loginPlayer.getName());
+        cache.refresh(loginPlayer.getName());
+        sessions.remove(loginPlayer);
+        sender.sendMessage(MessageKey.ACCOUNT_DELETED.get(loginPlayer.getName()));
+        CatScheduler.runTask(() -> {
+          Player player = Bukkit.getPlayerExact(loginPlayer.getName());
+          if (player != null && player.isOnline()) {
+            player.kickPlayer(MessageKey.ACCOUNT_DELETED_KICK.get());
+          }
+        });
       } catch (Exception e) {
         sender.sendMessage(MessageKey.DATABASE_ERROR.get());
         e.printStackTrace();
       }
     });
+    return true;
   }
 
-  private static void kickPlayerIfOnline(String name) {
-    CatScheduler.runTask(() -> {
-      Player p = Bukkit.getPlayerExact(name);
-      if (p != null && p.isOnline()) {
-        p.kickPlayer(MessageKey.ACCOUNT_DELETED_KICK.get());
-      }
-    });
-  }
-
-  /**
-   * 管理员兜底：玩家验证器和恢复码全丢时，强制关闭其两步验证。
-   *
-   * <p>这是绕过玩家本人验证的唯一入口，因此挂在管理指令下、复用现有的管理权限节点。
-   */
   private boolean twoFactorDisable(CommandSender sender, String[] args) {
-    if (args.length < 2 || !args[0].equalsIgnoreCase("2fadisable")) return false;
+    if (args.length < 2 || !args[0].equalsIgnoreCase("2fadisable")) {
+      return false;
+    }
     String name = args[1];
-    LoginPlayer lp = Cache.getIgnoreCase(name);
-    if (lp == null) {
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer == null) {
       sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS.get(name));
       return true;
     }
-    if (!lp.isTotpEnabled()) {
+    if (!twoFactorService.disableByAdmin(name, loginPlayer)) {
       sender.sendMessage(MessageKey.ADMIN_2FA_NOT_ENABLED.get(name));
       return true;
     }
-    PluginContext.getSql().updateTotpSecret(name, null);
-    PluginContext.getSql().updateTotpEnabled(name, false);
-    PluginContext.getSql().invalidateRecoveryCodes(name);
-    Cache.refresh(name);
-    TwoFactorState.removePendingLogin(name);
     sender.sendMessage(MessageKey.ADMIN_2FA_DISABLED.get(name));
     Player target = Bukkit.getPlayerExact(name);
     if (target != null && target.isOnline()) {
@@ -89,31 +99,34 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   }
 
   private boolean setPwd(CommandSender sender, String[] args) {
-    if (args.length < 3 || !args[0].equalsIgnoreCase("setpwd")) return false;
-    String name = args[1], pwd = args[2];
-    if (ValidationUtil.isPasswordTooSimple(pwd)) {
+    if (args.length < 3 || !args[0].equalsIgnoreCase("setpwd")) {
+      return false;
+    }
+    String name = args[1];
+    String password = args[2];
+    if (ValidationUtil.isPasswordTooSimple(password)) {
       sender.sendMessage(MessageKey.PASSWORD_TOO_SIMPLE_MSG.get());
       return true;
     }
     sender.sendMessage(MessageKey.SETTING_PASSWORD.get());
-    CatScheduler.runTaskAsync(() -> setPwdLookup(sender, name, pwd));
+    CatScheduler.runTaskAsync(() -> setPwdLookup(sender, name, password));
     return true;
   }
 
-  private void setPwdLookup(CommandSender sender, String name, String pwd) {
-    LoginPlayer lp = Cache.getIgnoreCase(name);
-    if (lp == null) {
-      setPwdRegisterNew(sender, name, pwd);
+  private void setPwdLookup(CommandSender sender, String name, String password) {
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer == null) {
+      setPwdRegisterNew(sender, name, password);
     } else {
-      setPwdUpdateExisting(sender, lp, pwd);
+      setPwdUpdateExisting(sender, loginPlayer, password);
     }
   }
 
-  private void setPwdRegisterNew(CommandSender sender, String name, String pwd) {
+  private void setPwdRegisterNew(CommandSender sender, String name, String password) {
     try {
-      LoginPlayer lp = PasswordHelper.registerNewPlayer(name, pwd);
-      PluginContext.getSql().add(lp);
-      Cache.refresh(lp.getName());
+      LoginPlayer loginPlayer = PasswordHelper.registerNewPlayer(name, password);
+      accounts.add(loginPlayer);
+      cache.refresh(loginPlayer.getName());
       sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS_REGISTERED.get());
     } catch (Exception e) {
       sender.sendMessage(MessageKey.DATABASE_ERROR.get());
@@ -121,30 +134,32 @@ public final class AdminPlayerCommand implements AdminSubCommand {
     }
   }
 
-  private void setPwdUpdateExisting(CommandSender sender, LoginPlayer lp, String pwd) {
+  private void setPwdUpdateExisting(CommandSender sender, LoginPlayer loginPlayer, String password) {
     try {
-      LoginPlayer copy = PasswordHelper.updatePassword(lp, pwd);
-      PluginContext.getSql().edit(copy);
-      Cache.refresh(copy.getName());
-      LoginPlayerHelper.remove(lp);
-      sender.sendMessage(MessageKey.PASSWORD_SET_MSG.get(lp.getName()));
-      notifyPlayerPasswordChanged(lp);
+      LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, password);
+      accounts.update(copy);
+      cache.refresh(copy.getName());
+      sessions.remove(loginPlayer);
+      sender.sendMessage(MessageKey.PASSWORD_SET_MSG.get(loginPlayer.getName()));
+      CatScheduler.runTask(() -> notifyPlayerPasswordChanged(loginPlayer));
     } catch (Exception e) {
       sender.sendMessage(MessageKey.DATABASE_ERROR.get());
       e.printStackTrace();
     }
   }
 
-  private void notifyPlayerPasswordChanged(LoginPlayer lp) {
-    CatScheduler.runTask(() -> {
-      Player p = Bukkit.getPlayer(lp.getName());
-      if (p == null || !p.isOnline()) return;
-      p.sendMessage(MessageKey.PASSWORD_RESET_BY_ADMIN.get());
-      if (!Config.Settings.CanTpSpawnLocation) return;
-      CatScheduler.teleport(p, Config.Settings.SpawnLocation);
-      if (PluginContext.isLoadProtocolLib()) {
-        LoginPlayerHelper.sendBlankInventoryPacket(p);
-      }
-    });
+  private void notifyPlayerPasswordChanged(LoginPlayer loginPlayer) {
+    Player player = Bukkit.getPlayer(loginPlayer.getName());
+    if (player == null || !player.isOnline()) {
+      return;
+    }
+    player.sendMessage(MessageKey.PASSWORD_RESET_BY_ADMIN.get());
+    if (!settings.isCanTpSpawnLocation()) {
+      return;
+    }
+    CatScheduler.teleport(player, locations.spawnLocation());
+    if (protocol.isAvailable()) {
+      protocol.sendBlankInventory(player);
+    }
   }
 }

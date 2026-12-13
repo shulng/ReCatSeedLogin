@@ -1,0 +1,37 @@
+[versions]
+shadow = "9.6.1"
+snakeyaml = "2.7"
+argon2 = "2.12"
+paper = "26.3.build.259-stable"
+protocollib = "5.4.0"
+floodgate = "2.2.5-SNAPSHOT"
+lombok = "1.18.48"
+sqlite = "3.54.1.0"
+mysql = "8.0.33"
+javaxMail = "1.6.2"
+commonsEmail = "1.6.0"
+morepaperlib = "0.5.3"
+bungeecord = "1.21-R0.4"
+velocity = "4.3.1"
+junit = "5.11.4"
+junitPlatform = "1.11.4"
+
+[libraries]
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+argon2 = { module = "de.mkammerer:argon2-jvm", version.ref = "argon2" }
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+protocollib = { module = "net.dmulloy2:ProtocolLib", version.ref = "protocollib" }
+floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgate" }
+lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite" }
+mysql-connector = { module = "mysql:mysql-connector-java", version.ref = "mysql" }
+javax-mail = { module = "com.sun.mail:javax.mail", version.ref = "javaxMail" }
+commons-email = { module = "org.apache.commons:commons-email", version.ref = "commonsEmail" }
+morepaperlib = { module = "space.arim.morepaperlib:morepaperlib", version.ref = "morepaperlib" }
+bungeecord-api = { module = "net.md-5:bungeecord-api", version.ref = "bungeecord" }
+velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

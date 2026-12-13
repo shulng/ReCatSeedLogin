@@ -1,19 +1,30 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
-import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
 import cc.baka9.catseedlogin.bukkit.Communication;
-import cc.baka9.catseedlogin.bukkit.task.Task;
+import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.task.TaskRegistry;
 
+/** 通信服务与周期任务的生命周期。 */
 public final class RuntimeModule implements BukkitModule {
-  @Override
-  public void enable(CatSeedLogin plugin) {
-    if (plugin.getConfigManager().isEnable()) Communication.socketServerStartAsync();
-    Task.runAll();
+  private final Settings settings;
+  private final Communication communication;
+  private final TaskRegistry taskRegistry;
+
+  public RuntimeModule(Settings settings, Communication communication, TaskRegistry taskRegistry) {
+    this.settings = settings;
+    this.communication = communication;
+    this.taskRegistry = taskRegistry;
   }
 
   @Override
-  public void disable(CatSeedLogin plugin) {
-    Task.cancelAll();
-    Communication.socketServerStop();
+  public void enable() {
+    if (settings.isProxyEnabled()) communication.startAsync();
+    taskRegistry.startAll();
+  }
+
+  @Override
+  public void disable() {
+    taskRegistry.cancelAll();
+    communication.stop();
   }
 }

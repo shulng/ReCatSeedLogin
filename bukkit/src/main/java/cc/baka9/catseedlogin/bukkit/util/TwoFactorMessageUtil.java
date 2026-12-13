@@ -1,9 +1,10 @@
 package cc.baka9.catseedlogin.bukkit.util;
 
-import cc.baka9.catseedlogin.bukkit.object.LoginPlayerHelper;
 import java.util.Collections;
 import java.util.List;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.geysermc.floodgate.api.FloodgateApi;
 
 /**
  * 两步验证相关消息的发送通路。
@@ -80,7 +81,7 @@ public final class TwoFactorMessageUtil {
       return;
     }
     // 第二级：支持，但当前玩家用不了（基岩版复制按钮无效）
-    if (LoginPlayerHelper.isFloodgatePlayer(player)) {
+    if (isFloodgatePlayer(player)) {
       sendPlain(player, lines);
       return;
     }
@@ -90,6 +91,17 @@ public final class TwoFactorMessageUtil {
   /** 发送一条普通文本消息。 */
   public static void sendText(Player player, String text) {
     send(player, Collections.singletonList(new MessageLine(text)));
+  }
+
+  private static boolean isFloodgatePlayer(Player player) {
+    if (Bukkit.getPluginManager().getPlugin("floodgate") == null) {
+      return false;
+    }
+    try {
+      return FloodgateApi.getInstance().isFloodgatePlayer(player.getUniqueId());
+    } catch (Throwable ignored) {
+      return false;
+    }
   }
 
   private static boolean detectAdventure() {

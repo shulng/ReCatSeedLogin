@@ -1,49 +1,55 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
-import cc.baka9.catseedlogin.bukkit.Cache;
 import cc.baka9.catseedlogin.bukkit.Communication;
-import cc.baka9.catseedlogin.bukkit.Config;
-import cc.baka9.catseedlogin.bukkit.PluginContext;
-import cc.baka9.catseedlogin.bukkit.database.MySQL;
-import cc.baka9.catseedlogin.bukkit.database.SQLite;
+import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.database.DatabaseManager;
+import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import java.util.logging.Logger;
 import org.bukkit.command.CommandSender;
 
 /** 重载配置并重建数据库连接与代理通信。 */
 public final class AdminReloadCommand implements AdminSubCommand {
+  private final Settings settings;
+  private final DatabaseManager database;
+  private final PlayerCache cache;
+  private final Communication communication;
+  private final Logger logger;
+
+  public AdminReloadCommand(Settings settings, DatabaseManager database, PlayerCache cache,
+      Communication communication, Logger logger) {
+    this.settings = settings;
+    this.database = database;
+    this.cache = cache;
+    this.communication = communication;
+    this.logger = logger;
+  }
 
   @Override
   public boolean execute(CommandSender sender, String[] args) {
-    if (args.length == 0 || !args[0].equalsIgnoreCase("reload")) return false;
-    Config.reload();
-    try {
-      PluginContext.getSql().closeConnection();
-    } catch (Exception e) {
-      PluginContext.getLogger().warning("§c关闭旧数据库连接时出错");
-      e.printStackTrace();
+    if (args.length == 0 || !args[0].equalsIgnoreCase("reload")) {
+      return false;
     }
-    PluginContext.setSql(
-        Config.MySQL.Enable
-            ? new MySQL(PluginContext.getPlugin())
-            : new SQLite(PluginContext.getPlugin()));
+    settings.reload();
     try {
-      PluginContext.getSql().init();
-      Cache.refreshAllSync();
+      database.reload(settings);
+      cache.reloadSync();
     } catch (Exception e) {
-      PluginContext.getLogger().warning("§c加载数据库时出错");
+      logger.warning("§c加载数据库时出错");
       e.printStackTrace();
     }
     try {
-      Communication.socketServerStopAsync();
+      // 同步关闭监听端口，确保紧接着的重新启动不会复用仍未释放的 ServerSocket。
+      communication.stop();
     } catch (Exception e) {
-      PluginContext.getLogger().warning("§c停止通信服务时出错");
+      logger.warning("§c停止通信服务时出错");
       e.printStackTrace();
     }
-    if (Config.BungeeCord.Enable) {
+    if (settings.isProxyEnabled()) {
       try {
-        Communication.socketServerStartAsync();
+        communication.startAsync();
       } catch (Exception e) {
-        PluginContext.getLogger().warning("§c启动通信服务时出错");
+        logger.warning("§c启动通信服务时出错");
         e.printStackTrace();
       }
     }

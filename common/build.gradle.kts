@@ -1,6 +1,12 @@
 plugins { `java-library` }
 
 dependencies {
-    implementation("org.yaml:snakeyaml:2.7")
-    implementation("de.mkammerer:argon2-jvm:2.12")
+    implementation(libs.snakeyaml)
+    implementation(libs.argon2)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

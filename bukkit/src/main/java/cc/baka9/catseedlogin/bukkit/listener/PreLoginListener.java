@@ -1,0 +1,94 @@
+package cc.baka9.catseedlogin.bukkit.listener;
+
+import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.model.LoginPlayer;
+import org.bukkit.Bukkit;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.geysermc.floodgate.api.FloodgateApi;
+
+/** 登录前的名称格式、账号状态与同 IP 数量检查。 */
+public final class PreLoginListener implements Listener {
+  private final Settings settings;
+  private final PlayerCache cache;
+  private final LoginSessions sessions;
+
+  public PreLoginListener(Settings settings, PlayerCache cache, LoginSessions sessions) {
+    this.settings = settings;
+    this.cache = cache;
+    this.sessions = sessions;
+  }
+
+  @EventHandler
+  public void onNameValidation(AsyncPlayerPreLoginEvent event) {
+    String name = event.getName();
+    if (settings.isLimitChineseId() && !name.matches(settings.getNamePattern())) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.INVALID_NAME_PATTERN.get());
+      return;
+    }
+    if (checkFloodgatePrefixProtect(event, name)) return;
+    if (name.length() < settings.getMinLengthId()) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          MessageKey.NAME_TOO_SHORT.get(settings.getMinLengthId()));
+    } else if (name.length() > settings.getMaxLengthId()) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          MessageKey.NAME_TOO_LONG.get(settings.getMaxLengthId()));
+    }
+  }
+
+  @EventHandler
+  public void onAccountCheck(AsyncPlayerPreLoginEvent event) {
+    if (!cache.isLoaded()) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.CACHE_NOT_INITIALIZED.get());
+      return;
+    }
+    String name = event.getName();
+    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
+    if (loginPlayer == null) return;
+    if (!loginPlayer.getName().equals(name)) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          MessageKey.NAME_CASE_MISMATCH.get(loginPlayer.getName()));
+      return;
+    }
+    if (sessions.isLogin(name)) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          MessageKey.PLAYER_ALREADY_ONLINE_ONLINE.get(loginPlayer.getName()));
+      return;
+    }
+    String hostAddress = event.getAddress().getHostAddress();
+    long count = Bukkit.getOnlinePlayers().stream().filter(player -> {
+      try {
+        return player.getAddress() != null
+            && player.getAddress().getAddress().getHostAddress().equals(hostAddress);
+      } catch (Exception e) {
+        return false;
+      }
+    }).count();
+    if (!event.getAddress().isLoopbackAddress() && count >= settings.getIpCountLimit()) {
+      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.TOO_MANY_SAME_IP.get());
+    }
+  }
+
+  private boolean checkFloodgatePrefixProtect(AsyncPlayerPreLoginEvent event, String name) {
+    if (!settings.isFloodgatePrefixProtect()
+        || Bukkit.getPluginManager().getPlugin("floodgate") == null) {
+      return false;
+    }
+    try {
+      String prefix = FloodgateApi.getInstance().getPlayerPrefix();
+      if (name.toLowerCase().startsWith(prefix.toLowerCase())
+          && !FloodgateApi.getInstance().isFloodgatePlayer(event.getUniqueId())) {
+        event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+            MessageKey.ILLEGAL_BEDROCK_NAME.get(prefix));
+        return true;
+      }
+    } catch (Exception e) {
+      e.printStackTrace();
+    }
+    return false;
+  }
+}

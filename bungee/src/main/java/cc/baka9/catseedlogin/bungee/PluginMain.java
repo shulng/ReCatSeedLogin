@@ -2,23 +2,25 @@ package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
+import java.util.concurrent.TimeUnit;
 import net.md_5.bungee.api.plugin.Plugin;
-import net.md_5.bungee.api.scheduler.ScheduledTask;
 
-public class PluginMain extends Plugin {
-  public static PluginMain instance;
+public class PluginMain extends Plugin implements ProxyTaskScheduler {
   private BungeeConfigManager configManager;
   private BungeeCommunication communication;
+  private Listeners listeners;
+  private LoginSessionRegistry sessionRegistry;
 
   @Override
   public void onEnable() {
-    instance = this;
     configManager = new BungeeConfigManager(this);
     communication = new BungeeCommunication(configManager, getLogger());
+    sessionRegistry = new LoginSessionRegistry();
+    listeners = new Listeners(configManager, communication, sessionRegistry, this);
     configManager.reload();
-    getProxy()
-        .getPluginManager()
-        .registerListener(this, new Listeners(configManager, communication));
+    getProxy().getPluginManager().registerListener(this, listeners);
     getProxy()
         .getPluginManager()
         .registerCommand(
@@ -26,8 +28,14 @@ public class PluginMain extends Plugin {
             new BungeeCommands("CatSeedLoginBungee", "catseedlogin.admin", configManager, "cslb"));
   }
 
-  public static ScheduledTask runAsync(Runnable runnable) {
-    return instance.getProxy().getScheduler().runAsync(instance, runnable);
+  @Override
+  public void runAsync(Runnable task) {
+    getProxy().getScheduler().runAsync(this, task);
+  }
+
+  @Override
+  public void runDelayed(Runnable task, long delay, TimeUnit unit) {
+    getProxy().getScheduler().schedule(this, task, delay, unit);
   }
 
   public BungeeConfigManager getConfigManager() {
@@ -40,5 +48,9 @@ public class PluginMain extends Plugin {
 
   public BungeeCommunication getCommunication() {
     return communication;
+  }
+
+  public LoginSessionRegistry getSessionRegistry() {
+    return sessionRegistry;
   }
 }

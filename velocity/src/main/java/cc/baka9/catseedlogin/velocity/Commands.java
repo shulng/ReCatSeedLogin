@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.util.TabCompleteUtil;
 import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.velocitypowered.api.command.CommandSource;
@@ -9,6 +10,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,11 +27,17 @@ public class Commands implements SimpleCommand {
   private final VelocityConfigManager configManager;
   private final ProxyServer proxyServer;
   private final Logger logger;
+  private final LoginSessionRegistry sessions;
 
-  public Commands(VelocityConfigManager configManager, ProxyServer proxyServer, Logger logger) {
+  public Commands(
+      VelocityConfigManager configManager,
+      ProxyServer proxyServer,
+      Logger logger,
+      LoginSessionRegistry sessions) {
     this.configManager = configManager;
     this.proxyServer = proxyServer;
     this.logger = logger;
+    this.sessions = sessions;
   }
 
   @Override
@@ -126,8 +134,7 @@ public class Commands implements SimpleCommand {
 
   private void handleList(CommandSource source) {
     try {
-      Listeners listeners = PluginMain.getInstance().getListeners();
-      List<String> loggedInPlayers = listeners.getLoggedInPlayers();
+      Set<String> loggedInPlayers = sessions.snapshot();
 
       source.sendMessage(
           Component.text("=== " + loggedInPlayers.size() + " ===", NamedTextColor.GOLD));
@@ -139,7 +146,7 @@ public class Commands implements SimpleCommand {
     }
   }
 
-  private void displayPlayerList(CommandSource source, List<String> loggedInPlayers) {
+  private void displayPlayerList(CommandSource source, Set<String> loggedInPlayers) {
     if (loggedInPlayers.isEmpty()) {
       source.sendMessage(Component.text("None", NamedTextColor.GRAY));
       return;

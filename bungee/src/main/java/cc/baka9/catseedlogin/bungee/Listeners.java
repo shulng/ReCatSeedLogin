@@ -2,8 +2,8 @@ package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -18,13 +18,20 @@ import net.md_5.bungee.event.EventHandler;
 public class Listeners implements Listener {
 
   private final ProxyServer proxyServer = ProxyServer.getInstance();
-  private final List<String> loggedInPlayerList = new CopyOnWriteArrayList<>();
   private final BungeeConfigManager configManager;
   private final BungeeCommunication communication;
+  private final LoginSessionRegistry sessions;
+  private final ProxyTaskScheduler scheduler;
 
-  public Listeners(BungeeConfigManager configManager, BungeeCommunication communication) {
+  public Listeners(
+      BungeeConfigManager configManager,
+      BungeeCommunication communication,
+      LoginSessionRegistry sessions,
+      ProxyTaskScheduler scheduler) {
     this.configManager = configManager;
     this.communication = communication;
+    this.sessions = sessions;
+    this.scheduler = scheduler;
   }
 
   @EventHandler
@@ -34,7 +41,7 @@ public class Listeners implements Listener {
     }
     ProxiedPlayer player = (ProxiedPlayer) event.getSender();
     String playerName = player.getName();
-    if (!loggedInPlayerList.contains(playerName)) {
+    if (!sessions.contains(playerName)) {
       event.setCancelled(true);
       handleLogin(player, event.getMessage());
     }
@@ -51,12 +58,12 @@ public class Listeners implements Listener {
     }
     ProxiedPlayer player = event.getPlayer();
     String playerName = player.getName();
-    if (loggedInPlayerList.contains(playerName)) {
+    if (sessions.contains(playerName)) {
       return;
     }
     try {
       if (communication.sendConnectRequest(playerName) == 1) {
-        loggedInPlayerList.add(playerName);
+        sessions.add(playerName);
       } else {
         event.setTarget(proxyServer.getServerInfo(loginServerName));
       }
@@ -73,15 +80,15 @@ public class Listeners implements Listener {
       return;
     }
     ProxiedPlayer player = event.getPlayer();
-    if (loggedInPlayerList.contains(player.getName())) {
-      PluginMain.runAsync(() -> communication.sendKeepLoggedInRequest(player.getName()));
+    if (sessions.contains(player.getName())) {
+      scheduler.runAsync(() -> communication.sendKeepLoggedInRequest(player.getName()));
     }
   }
 
   @EventHandler
   public void onPlayerDisconnect(PlayerDisconnectEvent event) {
     try {
-      loggedInPlayerList.remove(event.getPlayer().getName());
+      sessions.remove(event.getPlayer().getName());
     } catch (Exception e) {
       proxyServer.getLogger().severe("移除玩家时出错: " + e.getMessage());
     }
@@ -91,7 +98,7 @@ public class Listeners implements Listener {
   public void onPreLogin(PreLoginEvent event) {
     String playerName = event.getConnection().getName();
     try {
-      if (loggedInPlayerList.contains(playerName)
+      if (sessions.contains(playerName)
           && (communication.sendConnectRequest(playerName) == 1)) {
         event.setCancelReason(new TextComponent(MessageKey.ALREADY_LOGGED_IN_PROXY.get()));
         event.setCancelled(true);
@@ -104,11 +111,11 @@ public class Listeners implements Listener {
 
   private void handleLogin(ProxiedPlayer player, String message) {
     String playerName = player.getName();
-    PluginMain.runAsync(() -> {
+    scheduler.runAsync(() -> {
       if (communication.sendConnectRequest(playerName) != 1) {
         return;
       }
-      loggedInPlayerList.add(playerName);
+      sessions.add(playerName);
       if (message != null && !message.isEmpty()) {
         proxyServer.getPluginManager().dispatchCommand(player, message.substring(1));
       }

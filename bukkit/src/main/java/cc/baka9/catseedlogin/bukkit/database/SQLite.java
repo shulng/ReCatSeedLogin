@@ -1,68 +1,30 @@
 package cc.baka9.catseedlogin.bukkit.database;
 
+import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import org.bukkit.plugin.java.JavaPlugin;
+import java.util.logging.Logger;
 
-public class SQLite extends SQL {
-  private Connection connection;
-  private final JavaPlugin plugin;
+public final class SQLite extends AbstractDatabase {
+  private final File dataFolder;
 
-  public SQLite(JavaPlugin javaPlugin) {
-    super(javaPlugin.getLogger());
-    this.plugin = javaPlugin;
+  public SQLite(Logger logger, File dataFolder) {
+    super(logger);
+    this.dataFolder = dataFolder;
   }
 
   @Override
-  public synchronized Connection getConnection() throws SQLException {
-    if (isConnectionValid()) {
-      return connection;
-    }
-    closeConnection();
-    connection = createConnection();
-    return connection;
-  }
-
-  private boolean isConnectionValid() throws SQLException {
-    if (connection == null || connection.isClosed()) {
-      return false;
-    }
-    try (PreparedStatement ps = connection.prepareStatement("SELECT 1")) {
-      ps.executeQuery();
-      return true;
-    } catch (SQLException e) {
-      return false;
-    }
-  }
-
-  private Connection createConnection() throws SQLException {
+  protected Connection openConnection() throws SQLException {
     try {
-      ensureDataFolderExists();
+      if (!dataFolder.exists() && !dataFolder.mkdirs()) {
+        logger.warning("无法创建插件数据目录: " + dataFolder.getAbsolutePath());
+      }
       Class.forName("org.sqlite.JDBC");
       return DriverManager.getConnection(
-          "jdbc:sqlite:" + plugin.getDataFolder().getAbsolutePath() + "/accounts.db");
+          "jdbc:sqlite:" + new File(dataFolder, "accounts.db").getAbsolutePath());
     } catch (ClassNotFoundException e) {
       throw new SQLException(e);
     }
-  }
-
-  private void ensureDataFolderExists() {
-    if (!plugin.getDataFolder().exists()) {
-      plugin.getDataFolder().mkdirs();
-    }
-  }
-
-  @Override
-  public synchronized void closeConnection() {
-    try {
-      if (connection != null && !connection.isClosed()) {
-        connection.close();
-      }
-    } catch (SQLException e) {
-      logger.warning("关闭SQLite连接时出错: " + e.getMessage());
-    }
-    connection = null;
   }
 }
