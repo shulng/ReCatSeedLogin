@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Issue 规范
+    url: https://github.com/shulng/ReCatSeedLogin/blob/main/docs/issue-guidelines.md
+    about: 提交前请了解标题格式与标签说明。
   - name: 阅读 README
     url: https://github.com/shulng/ReCatSeedLogin#readme
     about: 安装、配置和常见问题请先阅读 README。
