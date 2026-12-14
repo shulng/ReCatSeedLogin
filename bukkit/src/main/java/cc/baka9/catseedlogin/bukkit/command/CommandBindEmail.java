@@ -1,12 +1,12 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
 import cc.baka9.catseedlogin.bukkit.email.EmailService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
@@ -26,6 +26,7 @@ public final class CommandBindEmail implements CommandExecutor {
   private final EmailCodeStore emailCodes;
   private final EmailService emailService;
   private final AccountRepository accounts;
+  private final PluginScheduler scheduler;
 
   public CommandBindEmail(
       Settings settings,
@@ -33,13 +34,15 @@ public final class CommandBindEmail implements CommandExecutor {
       LoginSessions sessions,
       EmailCodeStore emailCodes,
       EmailService emailService,
-      AccountRepository accounts) {
+      AccountRepository accounts,
+      PluginScheduler scheduler) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.emailCodes = emailCodes;
     this.emailService = emailService;
     this.accounts = accounts;
+    this.scheduler = scheduler;
   }
 
   @Override
@@ -130,22 +133,22 @@ public final class CommandBindEmail implements CommandExecutor {
       return;
     }
     sender.sendMessage(MessageKey.BINDING_EMAIL.get());
-    CatScheduler.runTaskAsync(() -> bindEmail(sender, loginPlayer, bindEmail));
+    scheduler.runTaskAsync(() -> bindEmail(sender, loginPlayer, bindEmail));
   }
 
   private void sendEmailCode(CommandSender sender, String name, String mail, EmailCode bindEmail) {
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         String content =
             MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
                 bindEmail.getCode(), name, bindEmail.getDurability() / (1000 * 60));
         emailService.send(mail, MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get(), content);
-        CatScheduler.runTask(() -> {
+        scheduler.runTask(() -> {
           sender.sendMessage(MessageKey.EMAIL_SENT_CHECK_INBOX.get(mail));
           sender.sendMessage(MessageKey.CHECK_SPAM_FOLDER.get());
         });
       } catch (Exception e) {
-        CatScheduler.runTask(() -> sender.sendMessage(MessageKey.EMAIL_SEND_FAILED.get()));
+        scheduler.runTask(() -> sender.sendMessage(MessageKey.EMAIL_SEND_FAILED.get()));
         e.printStackTrace();
       }
     });
@@ -156,7 +159,7 @@ public final class CommandBindEmail implements CommandExecutor {
       loginPlayer.setEmail(bindEmail.getEmail());
       accounts.update(loginPlayer);
       cache.refresh(loginPlayer.getName());
-      CatScheduler.runTask(() -> {
+      scheduler.runTask(() -> {
         Player online = Bukkit.getPlayer(((Player) sender).getUniqueId());
         if (online == null || !online.isOnline()) {
           return;

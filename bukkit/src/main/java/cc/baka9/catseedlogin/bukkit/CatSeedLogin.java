@@ -32,6 +32,8 @@ import cc.baka9.catseedlogin.bukkit.module.RuntimeModule;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
+import cc.baka9.catseedlogin.bukkit.scheduling.PaperPluginScheduler;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.task.AutoKickTask;
 import cc.baka9.catseedlogin.bukkit.task.LoginReminderTask;
 import cc.baka9.catseedlogin.bukkit.task.TaskRegistry;
@@ -39,6 +41,7 @@ import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.util.SecretCodec;
 import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Level;
@@ -53,11 +56,12 @@ public class CatSeedLogin extends JavaPlugin {
   private BukkitConfigManager configManager;
   private Settings settings;
   private BukkitModuleManager moduleManager;
+  private PluginScheduler scheduler;
 
   @Override
   public void onEnable() {
     moduleManager = null;
-    CatScheduler.init(new MorePaperLib(this));
+    scheduler = new PaperPluginScheduler(new MorePaperLib(this));
     configManager = new BukkitConfigManager(this);
     settings = new Settings(configManager);
 
@@ -69,13 +73,26 @@ public class CatSeedLogin extends JavaPlugin {
     DatabaseManager database = null;
     try {
       database = new DatabaseManager(this, settings);
-      PlayerCache cache = new PlayerCache(database.accounts(), getLogger());
-      LocationService locations = new LocationService(settings, database.locations(), getLogger());
+      SecretCodec secretCodec;
+      try {
+        secretCodec = new SecretCodec(getDataFolder());
+      } catch (Exception error) {
+        secretCodec = SecretCodec.unavailable(error.getMessage());
+      }
+      PlayerCache cache = new PlayerCache(database.accounts(), scheduler, getLogger());
+      LocationService locations =
+          new LocationService(settings, database.locations(), scheduler, getLogger());
       TwoFactorState twoFactorState = new TwoFactorState();
       TwoFactorLimiter twoFactorLimiter = new TwoFactorLimiter();
       LoginSessions sessions =
           new LoginSessions(
-              settings, cache, database.accounts(), locations, twoFactorState, getLogger());
+              settings,
+              cache,
+              database.accounts(),
+              locations,
+              twoFactorState,
+              scheduler,
+              getLogger());
       TwoFactorService twoFactorService =
           new TwoFactorService(
               settings,
@@ -84,6 +101,8 @@ public class CatSeedLogin extends JavaPlugin {
               database.twoFactor(),
               twoFactorState,
               twoFactorLimiter,
+              scheduler,
+              secretCodec,
               getLogger());
       ProtocolBridge protocol = new ProtocolBridge(this, settings, sessions);
       EmailCodeStore emailCodes = new EmailCodeStore();
@@ -91,15 +110,16 @@ public class CatSeedLogin extends JavaPlugin {
       AutoKickTask autoKickTask = new AutoKickTask(settings, cache, sessions, twoFactorState);
       LoginReminderTask reminderTask =
           new LoginReminderTask(settings, cache, sessions, twoFactorState, twoFactorLimiter);
-      TaskRegistry taskRegistry = new TaskRegistry(autoKickTask, reminderTask);
-      Communication communication = new Communication(settings, cache, sessions, getLogger());
+      TaskRegistry taskRegistry = new TaskRegistry(autoKickTask, reminderTask, scheduler);
+      Communication communication =
+          new Communication(settings, cache, sessions, scheduler, getLogger());
 
       List<Listener> listeners =
           Arrays.asList(
               new PreLoginListener(settings, cache, sessions),
-              new LoginRestrictionListener(settings, sessions),
+              new LoginRestrictionListener(settings, sessions, scheduler),
               new SessionListener(
-                  settings, cache, sessions, locations, twoFactorState, autoKickTask),
+                  settings, cache, sessions, locations, twoFactorState, autoKickTask, scheduler),
               new BlindingListener(settings, sessions));
 
       List<AdminSubCommand> adminCommands =
@@ -113,6 +133,7 @@ public class CatSeedLogin extends JavaPlugin {
                   twoFactorService,
                   locations,
                   protocol,
+                  scheduler,
                   getLogger()),
               new AdminWhitelistCommand(settings),
               new AdminSettingsCommand(settings));
@@ -123,21 +144,39 @@ public class CatSeedLogin extends JavaPlugin {
               new CommandRegistration(
                   "login",
                   new CommandLogin(
-                      settings, cache, sessions, twoFactorState, database.accounts(), getLogger()),
+                      settings,
+                      cache,
+                      sessions,
+                      twoFactorState,
+                      database.accounts(),
+                      scheduler,
+                      getLogger()),
                   null),
               new CommandRegistration(
                   "register",
-                  new CommandRegister(settings, cache, sessions, database.accounts()),
+                  new CommandRegister(settings, cache, sessions, database.accounts(), scheduler),
                   null),
               new CommandRegistration(
                   "changepassword",
                   new CommandChangePassword(
-                      settings, cache, sessions, database.accounts(), locations, protocol),
+                      settings,
+                      cache,
+                      sessions,
+                      database.accounts(),
+                      locations,
+                      protocol,
+                      scheduler),
                   null),
               new CommandRegistration(
                   "bindemail",
                   new CommandBindEmail(
-                      settings, cache, sessions, emailCodes, emailService, database.accounts()),
+                      settings,
+                      cache,
+                      sessions,
+                      emailCodes,
+                      emailService,
+                      database.accounts(),
+                      scheduler),
                   null),
               new CommandRegistration(
                   "resetpassword",
@@ -149,14 +188,15 @@ public class CatSeedLogin extends JavaPlugin {
                       emailService,
                       database.accounts(),
                       locations,
-                      protocol),
+                      protocol,
+                      scheduler),
                   null),
               new CommandRegistration("2fa", new CommandTwoFactor(twoFactorService), null),
               new CommandRegistration("catseedlogin", rootCommand, rootCommand));
 
       moduleManager = new BukkitModuleManager(getLogger());
       moduleManager.register(new DatabaseModule(database, cache));
-      moduleManager.register(new IntegrationModule(this, protocol));
+      moduleManager.register(new IntegrationModule(this, protocol, secretCodec));
       moduleManager.register(
           new ListenerModule(
               this, listeners, settings, sessions, locations, twoFactorState, emailCodes));
@@ -184,7 +224,7 @@ public class CatSeedLogin extends JavaPlugin {
   }
 
   public void runTaskAsync(Runnable runnable) {
-    if (runnable != null) CatScheduler.runTaskAsync(runnable);
+    if (runnable != null && scheduler != null) scheduler.runTaskAsync(runnable);
   }
 
   public BukkitConfigManager getConfigManager() {

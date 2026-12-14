@@ -1,7 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.location;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.repository.LocationRepository;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -12,11 +12,14 @@ import org.bukkit.entity.Player;
 public final class LocationService {
   private final Settings settings;
   private final LocationRepository locations;
+  private final PluginScheduler scheduler;
   private final Logger logger;
 
-  public LocationService(Settings settings, LocationRepository locations, Logger logger) {
+  public LocationService(
+      Settings settings, LocationRepository locations, PluginScheduler scheduler, Logger logger) {
     this.settings = settings;
     this.locations = locations;
+    this.scheduler = scheduler;
     this.logger = logger;
   }
 
@@ -39,7 +42,7 @@ public final class LocationService {
       return;
     }
     String name = player.getName();
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         locations.updateLocation(name, location);
       } catch (RuntimeException e) {
@@ -71,8 +74,8 @@ public final class LocationService {
       return;
     }
     getOfflineLocation(player)
-        .ifPresent(location ->
-            CatScheduler.runTaskLater(() -> CatScheduler.teleport(player, location), 1L));
+        .ifPresent(
+            location -> scheduler.runTaskLater(() -> scheduler.teleport(player, location), 1L));
   }
 
   public Location spawnLocation() {

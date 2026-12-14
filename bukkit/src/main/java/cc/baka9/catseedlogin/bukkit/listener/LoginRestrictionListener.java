@@ -1,8 +1,8 @@
 package cc.baka9.catseedlogin.bukkit.listener;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import java.util.regex.Pattern;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -27,10 +27,13 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 public final class LoginRestrictionListener implements Listener {
   private final Settings settings;
   private final LoginSessions sessions;
+  private final PluginScheduler scheduler;
 
-  public LoginRestrictionListener(Settings settings, LoginSessions sessions) {
+  public LoginRestrictionListener(
+      Settings settings, LoginSessions sessions, PluginScheduler scheduler) {
     this.settings = settings;
     this.sessions = sessions;
+    this.scheduler = scheduler;
   }
 
   private boolean isNotMinecraftPlayer(Player player) {
@@ -142,7 +145,7 @@ public final class LoginRestrictionListener implements Listener {
       return;
     }
     if (settings.isCanTpSpawnLocation()) {
-      CatScheduler.teleport(
+      scheduler.teleport(
           player,
           settings.getSpawnLocation() == null
               ? player.getWorld().getSpawnLocation()

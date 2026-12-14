@@ -1,10 +1,10 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
@@ -23,13 +23,19 @@ public final class CommandRegister implements CommandExecutor {
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final AccountRepository accounts;
+  private final PluginScheduler scheduler;
 
   public CommandRegister(
-      Settings settings, PlayerCache cache, LoginSessions sessions, AccountRepository accounts) {
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      AccountRepository accounts,
+      PluginScheduler scheduler) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.accounts = accounts;
+    this.scheduler = scheduler;
   }
 
   @Override
@@ -80,7 +86,7 @@ public final class CommandRegister implements CommandExecutor {
       return;
     }
     boolean loopback = ValidationUtil.isLoopbackAddress(currentIp);
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         processRegistration(player, name, password, currentIp, loopback);
       } catch (Exception e) {
@@ -109,12 +115,12 @@ public final class CommandRegister implements CommandExecutor {
     accounts.add(loginPlayer);
     cache.refresh(loginPlayer.getName());
     sessions.add(loginPlayer);
-    CatScheduler.runTask(() -> {
+    scheduler.runTask(() -> {
       CatSeedPlayerRegisterEvent event = new CatSeedPlayerRegisterEvent(Bukkit.getPlayer(name));
       Bukkit.getServer().getPluginManager().callEvent(event);
     });
     player.sendMessage(MessageKey.REGISTER_SUCCESS.get());
-    CatScheduler.updateInventory(player);
+    scheduler.updateInventory(player);
     sessions.recordCurrentIp(player, loginPlayer);
   }
 }

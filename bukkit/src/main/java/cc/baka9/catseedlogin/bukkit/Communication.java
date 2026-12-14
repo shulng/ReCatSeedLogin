@@ -3,6 +3,7 @@ package cc.baka9.catseedlogin.bukkit;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.communication.BaseCommunication;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.CommunicationAuth;
@@ -21,6 +22,7 @@ public final class Communication extends BaseCommunication {
   private final Settings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
+  private final PluginScheduler scheduler;
   private final Logger logger;
   private volatile ServerSocket serverSocket;
 
@@ -28,16 +30,21 @@ public final class Communication extends BaseCommunication {
   private volatile boolean enabled = true;
 
   public Communication(
-      Settings settings, PlayerCache cache, LoginSessions sessions, Logger logger) {
+      Settings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      PluginScheduler scheduler,
+      Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
+    this.scheduler = scheduler;
     this.logger = logger;
   }
 
   public void startAsync() {
     enabled = true;
-    CatScheduler.runTaskAsync(this::start);
+    scheduler.runTaskAsync(this::start);
   }
 
   public void start() {
@@ -99,12 +106,12 @@ public final class Communication extends BaseCommunication {
     String expectedSign =
         CommunicationAuth.encryption(settings.getProxyAuthKey(), playerName, time);
     if (!sign.equals(expectedSign)) return;
-    CatScheduler.runTask(() -> {
+    scheduler.runTask(() -> {
       LoginPlayer loginPlayer = cache.getIgnoreCase(playerName);
       if (loginPlayer == null) return;
       sessions.add(loginPlayer);
       Player player = Bukkit.getPlayerExact(playerName);
-      if (player != null) CatScheduler.updateInventory(player);
+      if (player != null) scheduler.updateInventory(player);
     });
   }
 
@@ -136,7 +143,7 @@ public final class Communication extends BaseCommunication {
 
   public void stopAsync() {
     enabled = false;
-    CatScheduler.runTaskAsync(this::stop);
+    scheduler.runTaskAsync(this::stop);
   }
 
   @Override

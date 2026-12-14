@@ -1,9 +1,9 @@
 package cc.baka9.catseedlogin.bukkit.player;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
@@ -27,6 +27,7 @@ public final class LoginSessions {
   private final PlayerAccessPolicy accessPolicy;
   private final LocationService locations;
   private final TwoFactorState twoFactorState;
+  private final PluginScheduler scheduler;
   private final Set<String> loginPlayers = ConcurrentHashMap.newKeySet();
   private final Map<String, Long> exitTimes = new ConcurrentHashMap<>();
   private final java.util.logging.Logger logger;
@@ -37,12 +38,14 @@ public final class LoginSessions {
       AccountRepository accounts,
       LocationService locations,
       TwoFactorState twoFactorState,
+      PluginScheduler scheduler,
       java.util.logging.Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.accounts = accounts;
     this.locations = locations;
     this.twoFactorState = twoFactorState;
+    this.scheduler = scheduler;
     this.logger = logger;
     this.accessPolicy = new PlayerAccessPolicy(settings, cache, exitTimes);
   }
@@ -115,12 +118,12 @@ public final class LoginSessions {
             player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS);
     Bukkit.getServer().getPluginManager().callEvent(event);
     player.sendMessage(MessageKey.LOGIN_SUCCESS.get());
-    CatScheduler.updateInventory(player);
+    scheduler.updateInventory(player);
     recordCurrentIp(player, loginPlayer);
     if (settings.isAfterLoginBack() && settings.isCanTpSpawnLocation()) {
       locations
           .getOfflineLocation(player)
-          .ifPresent(location -> CatScheduler.teleport(player, location));
+          .ifPresent(location -> scheduler.teleport(player, location));
     }
   }
 
@@ -138,7 +141,7 @@ public final class LoginSessions {
         ips.remove(0);
       }
       loginPlayer.setIps(String.join(";", ips));
-      CatScheduler.runTaskAsync(() -> {
+      scheduler.runTaskAsync(() -> {
         try {
           accounts.update(loginPlayer);
           cache.refresh(loginPlayer.getName());

@@ -7,7 +7,7 @@ Each module owns one lifecycle concern and can be enabled or disabled independen
 - `CommandModule`: command executors and tab completion.
 - `RuntimeModule`: scheduled tasks and proxy communication socket.
 - `DatabaseModule`: database selection, schema initialization, cache hydration, and shutdown.
-- `IntegrationModule`: optional ProtocolLib support, TOTP bootstrap, and legacy-plugin checks.
+- `IntegrationModule`: injected `SecretCodec`, optional ProtocolLib support, and legacy-plugin checks.
 
 Modules are enabled in registration order and disabled in reverse order. A failed
 enable rolls back the partially started module and all earlier modules, once each.

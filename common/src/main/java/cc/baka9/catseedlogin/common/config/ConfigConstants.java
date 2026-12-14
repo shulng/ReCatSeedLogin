@@ -13,6 +13,12 @@ public class ConfigConstants {
   public static final String DEFAULT_MYSQL_HOST = "127.0.0.1";
   public static final int DEFAULT_MYSQL_PORT = 3306;
   public static final String DEFAULT_DATABASE_NAME = "catseedlogin";
+  public static final String DEFAULT_DATABASE_USER = "root";
+  public static final String DEFAULT_DATABASE_PASSWORD = "password";
+  public static final String DEFAULT_PROXY_AUTH_KEY = "";
+  public static final String DEFAULT_PROXY_LOGIN_SERVER_NAME = "lobby";
+  public static final String DEFAULT_EMAIL_ACCOUNT = "";
+  public static final String DEFAULT_EMAIL_PASSWORD = "";
   public static final String DEFAULT_NAME_PATTERN = "^\\w+$";
   public static final int DEFAULT_IP_REGISTER_LIMIT = 2;
   public static final int DEFAULT_IP_LOGIN_LIMIT = 2;

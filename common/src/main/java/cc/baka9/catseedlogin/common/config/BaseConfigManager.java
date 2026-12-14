@@ -4,10 +4,18 @@ import cc.baka9.catseedlogin.common.i18n.I18n;
 import java.io.File;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
+/**
+ * 配置文件管理基类。
+ *
+ * <p>配置项以 {@link ConfigKeys} 中的 {@link ConfigKey} 为唯一事实来源：读取通过 {@link #get(ConfigKey)}， 写入通过 {@link
+ * #set(ConfigKey, Object)} / {@link #setRaw(ConfigKey, Object)}。为兼容既有调用方保留的 具名 getter 只是 {@code
+ * get(ConfigKeys.X)} 的薄委托，不再持有默认值。
+ */
 public abstract class BaseConfigManager {
 
   private static final Logger LOGGER = Logger.getLogger(BaseConfigManager.class.getName());
@@ -23,9 +31,7 @@ public abstract class BaseConfigManager {
     createDefaultConfig(configFileName);
     mainConfig = getConfig(configFileName);
     i18n = new I18n(dataFolder, this::getResource);
-    String language =
-        getMainConfig().getString(ConfigConstants.Path.LANGUAGE, ConfigConstants.DEFAULT_LANGUAGE);
-    i18n.setLocale(language);
+    i18n.setLocale(get(ConfigKeys.LANGUAGE));
   }
 
   public abstract InputStream getResource(String name);
@@ -124,9 +130,7 @@ public abstract class BaseConfigManager {
   public void reload() {
     createDefaultConfig("config.yml");
     mainConfig = getConfig("config.yml");
-    String language =
-        mainConfig.getString(ConfigConstants.Path.LANGUAGE, ConfigConstants.DEFAULT_LANGUAGE);
-    i18n.setLocale(language);
+    i18n.setLocale(get(ConfigKeys.LANGUAGE));
     i18n.reload();
   }
 
@@ -142,236 +146,209 @@ public abstract class BaseConfigManager {
     return mainConfig;
   }
 
-  public int getIpRegisterCountLimit() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.SETTINGS_LOGIN_IP_REGISTER_LIMIT,
-        ConfigConstants.DEFAULT_IP_REGISTER_LIMIT);
+  /** 按类型化配置键读取当前值；缺失时返回键上的默认值。 */
+  public <T> T get(ConfigKey<T> key) {
+    Objects.requireNonNull(key, "key");
+    return key.read(mainConfig);
   }
 
-  public int getIpCountLimit() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.SETTINGS_LOGIN_IP_COUNT_LIMIT, ConfigConstants.DEFAULT_IP_LOGIN_LIMIT);
-  }
-
-  public boolean isLimitChineseID() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_ACCOUNT_LIMIT_CHINESE_ID, true);
-  }
-
-  public boolean isBedrockLoginBypass() {
-    return mainConfig.getBoolean(ConfigConstants.Path.BEDROCK_LOGIN_BYPASS, true);
-  }
-
-  public boolean isLoginWithSameIP() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_ENABLED, false);
-  }
-
-  public boolean isEmptyBackpack() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_EMPTY_BACKPACK, true);
-  }
-
-  public int getIPTimeout() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_TIMEOUT,
-        ConfigConstants.DEFAULT_IP_TIMEOUT_MINUTES);
-  }
-
-  public int getMaxLengthID() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.SETTINGS_ACCOUNT_MAX_LENGTH_ID,
-        ConfigConstants.DEFAULT_MAX_NAME_LENGTH);
-  }
-
-  public int getMinLengthID() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.SETTINGS_ACCOUNT_MIN_LENGTH_ID,
-        ConfigConstants.DEFAULT_MIN_NAME_LENGTH);
-  }
-
-  public boolean isBeforeLoginNoDamage() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_NO_DAMAGE, true);
-  }
-
-  public long getReenterInterval() {
-    return mainConfig.getLong(
-        ConfigConstants.Path.SETTINGS_LOGIN_REENTER_INTERVAL,
-        ConfigConstants.DEFAULT_REENTER_INTERVAL_TICKS);
-  }
-
-  public boolean isAfterLoginBack() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_AFTER_LOGIN_BACK, true);
-  }
-
-  public boolean isCanTpSpawnLocation() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_CAN_TP_SPAWN, true);
-  }
-
-  public int getAutoKick() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_AUTO_KICK,
-        ConfigConstants.DEFAULT_AUTO_KICK_SECONDS);
-  }
-
-  public String getNamePattern() {
-    return mainConfig.getString(
-        ConfigConstants.Path.SETTINGS_ACCOUNT_NAME_PATTERN, ConfigConstants.DEFAULT_NAME_PATTERN);
-  }
-
-  public boolean isDeathStateQuitRecordLocation() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_DEATH_STATE_QUIT_RECORD, true);
-  }
-
-  public boolean isFloodgatePrefixProtect() {
-    return mainConfig.getBoolean(ConfigConstants.Path.BEDROCK_FLOODGATE_PREFIX, true);
-  }
-
-  public boolean isLoopbackLoginBypass() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_LOGIN_LOOPBACK_BYPASS, false);
-  }
-
-  public boolean isBeforeLoginAllowChat() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_ALLOW_CHAT, false);
-  }
-
-  public boolean isBlindingBeforeLogin() {
-    return mainConfig.getBoolean(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_BLINDING, false);
-  }
-
-  public boolean isTwoFactorEnabled() {
-    return mainConfig.getBoolean(
-        ConfigConstants.Path.TWO_FACTOR_ENABLED, ConfigConstants.DEFAULT_TWO_FACTOR_ENABLED);
-  }
-
-  public String getTwoFactorIssuer() {
-    return mainConfig.getString(
-        ConfigConstants.Path.TWO_FACTOR_ISSUER, ConfigConstants.DEFAULT_TWO_FACTOR_ISSUER);
-  }
-
-  public int getTwoFactorDigits() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.TWO_FACTOR_DIGITS, ConfigConstants.DEFAULT_TWO_FACTOR_DIGITS);
-  }
-
-  public int getTwoFactorPeriod() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.TWO_FACTOR_PERIOD, ConfigConstants.DEFAULT_TWO_FACTOR_PERIOD);
-  }
-
-  public int getTwoFactorRecoveryCodeCount() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.TWO_FACTOR_RECOVERY_CODE_COUNT,
-        ConfigConstants.DEFAULT_TWO_FACTOR_RECOVERY_CODE_COUNT);
-  }
-
-  public int getTwoFactorMaxAttempts() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.TWO_FACTOR_MAX_ATTEMPTS,
-        ConfigConstants.DEFAULT_TWO_FACTOR_MAX_ATTEMPTS);
-  }
-
-  public int getTwoFactorAttemptWindow() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.TWO_FACTOR_ATTEMPT_WINDOW,
-        ConfigConstants.DEFAULT_TWO_FACTOR_ATTEMPT_WINDOW);
-  }
-
-  public int getTwoFactorPendingTimeout() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.TWO_FACTOR_PENDING_TIMEOUT,
-        ConfigConstants.DEFAULT_TWO_FACTOR_PENDING_TIMEOUT);
-  }
-
-  public List<Pattern> getCommandWhiteList() {
-    List<String> patterns =
-        mainConfig.getStringList(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_COMMAND_WHITELIST);
-    return ConfigConstants.compilePatterns(patterns);
-  }
-
-  public boolean isMySQL() {
-    return mainConfig.getBoolean(ConfigConstants.Path.DATABASE_MYSQL, false);
-  }
-
-  public String getDatabaseHost() {
-    return mainConfig.getString(
-        ConfigConstants.Path.DATABASE_HOST, ConfigConstants.DEFAULT_MYSQL_HOST);
-  }
-
-  public int getDatabasePort() {
-    return mainConfig.getInt(
-        ConfigConstants.Path.DATABASE_PORT, ConfigConstants.DEFAULT_MYSQL_PORT);
-  }
-
-  public String getDatabaseName() {
-    return mainConfig.getString(
-        ConfigConstants.Path.DATABASE_NAME, ConfigConstants.DEFAULT_DATABASE_NAME);
-  }
-
-  public String getDatabaseUser() {
-    return mainConfig.getString(ConfigConstants.Path.DATABASE_USER, "root");
-  }
-
-  public String getDatabasePassword() {
-    return mainConfig.getString(ConfigConstants.Path.DATABASE_PASSWORD, "password");
-  }
-
-  public boolean isEnable() {
-    return mainConfig.getBoolean(ConfigConstants.Path.PROXY_ENABLED, false);
-  }
-
-  public String getProxyHost() {
-    return mainConfig.getString(
-        ConfigConstants.Path.PROXY_HOST, ConfigConstants.DEFAULT_PROXY_HOST);
-  }
-
-  public int getProxyPort() {
-    return mainConfig.getInt(ConfigConstants.Path.PROXY_PORT, ConfigConstants.DEFAULT_PROXY_PORT);
-  }
-
-  public String getAuthKey() {
-    return mainConfig.getString(ConfigConstants.Path.PROXY_AUTH_KEY, "");
-  }
-
-  public String getLoginServerName() {
-    return mainConfig.getString(ConfigConstants.Path.PROXY_LOGIN_SERVER_NAME, "lobby");
-  }
-
-  public boolean isEmailEnable() {
-    return mainConfig.getBoolean(ConfigConstants.Path.EMAIL_ENABLED, false);
-  }
-
-  public String getEmailAccount() {
-    return mainConfig.getString(ConfigConstants.Path.EMAIL_ACCOUNT, "");
-  }
-
-  public String getEmailPassword() {
-    return mainConfig.getString(ConfigConstants.Path.EMAIL_PASSWORD, "");
-  }
-
-  public String getEmailSmtpHost() {
-    return mainConfig.getString(
-        ConfigConstants.Path.EMAIL_SMTP_HOST, ConfigConstants.DEFAULT_SMTP_HOST);
-  }
-
-  public String getEmailSmtpPort() {
-    return mainConfig.getString(
-        ConfigConstants.Path.EMAIL_SMTP_PORT, ConfigConstants.DEFAULT_SMTP_PORT);
-  }
-
-  public boolean isSSLAuthVerify() {
-    return mainConfig.getBoolean(ConfigConstants.Path.EMAIL_SSL_AUTH, true);
-  }
-
-  public String getFromPersonal() {
-    return mainConfig.getString(
-        ConfigConstants.Path.EMAIL_FROM_NAME, ConfigConstants.DEFAULT_FROM_NAME);
-  }
-
-  public void set(String path, Object value) {
-    mainConfig.set(path, value);
+  /** 按类型化配置键写入并立即落盘。 */
+  public <T> void set(ConfigKey<T> key, T value) {
+    setRaw(key, value);
     saveConfig("config.yml");
   }
 
   /** 只写入内存中的配置树，由调用方在批量修改完成后统一保存。 */
-  public void setRaw(String path, Object value) {
-    mainConfig.set(path, value);
+  public <T> void setRaw(ConfigKey<T> key, T value) {
+    Objects.requireNonNull(key, "key");
+    key.write(mainConfig, value);
+  }
+
+  public int getIpRegisterCountLimit() {
+    return get(ConfigKeys.LOGIN_IP_REGISTER_LIMIT);
+  }
+
+  public int getIpCountLimit() {
+    return get(ConfigKeys.LOGIN_IP_COUNT_LIMIT);
+  }
+
+  public boolean isLimitChineseID() {
+    return get(ConfigKeys.LIMIT_CHINESE_ID);
+  }
+
+  public boolean isBedrockLoginBypass() {
+    return get(ConfigKeys.BEDROCK_LOGIN_BYPASS);
+  }
+
+  public boolean isLoginWithSameIP() {
+    return get(ConfigKeys.LOGIN_SAME_IP_ENABLED);
+  }
+
+  public boolean isEmptyBackpack() {
+    return get(ConfigKeys.BEFORE_LOGIN_EMPTY_BACKPACK);
+  }
+
+  public int getIPTimeout() {
+    return get(ConfigKeys.LOGIN_SAME_IP_TIMEOUT);
+  }
+
+  public int getMaxLengthID() {
+    return get(ConfigKeys.MAX_NAME_LENGTH);
+  }
+
+  public int getMinLengthID() {
+    return get(ConfigKeys.MIN_NAME_LENGTH);
+  }
+
+  public boolean isBeforeLoginNoDamage() {
+    return get(ConfigKeys.BEFORE_LOGIN_NO_DAMAGE);
+  }
+
+  public long getReenterInterval() {
+    return get(ConfigKeys.LOGIN_REENTER_INTERVAL);
+  }
+
+  public boolean isAfterLoginBack() {
+    return get(ConfigKeys.LOGIN_AFTER_LOGIN_BACK);
+  }
+
+  public boolean isCanTpSpawnLocation() {
+    return get(ConfigKeys.BEFORE_LOGIN_CAN_TP_SPAWN);
+  }
+
+  public int getAutoKick() {
+    return get(ConfigKeys.BEFORE_LOGIN_AUTO_KICK);
+  }
+
+  public String getNamePattern() {
+    return get(ConfigKeys.NAME_PATTERN);
+  }
+
+  public boolean isDeathStateQuitRecordLocation() {
+    return get(ConfigKeys.LOGIN_DEATH_STATE_QUIT_RECORD);
+  }
+
+  public boolean isFloodgatePrefixProtect() {
+    return get(ConfigKeys.BEDROCK_FLOODGATE_PREFIX_PROTECT);
+  }
+
+  public boolean isLoopbackLoginBypass() {
+    return get(ConfigKeys.LOGIN_LOOPBACK_BYPASS);
+  }
+
+  public boolean isBeforeLoginAllowChat() {
+    return get(ConfigKeys.BEFORE_LOGIN_ALLOW_CHAT);
+  }
+
+  public boolean isBlindingBeforeLogin() {
+    return get(ConfigKeys.BEFORE_LOGIN_BLINDING);
+  }
+
+  public boolean isTwoFactorEnabled() {
+    return get(ConfigKeys.TWO_FACTOR_ENABLED);
+  }
+
+  public String getTwoFactorIssuer() {
+    return get(ConfigKeys.TWO_FACTOR_ISSUER);
+  }
+
+  public int getTwoFactorDigits() {
+    return get(ConfigKeys.TWO_FACTOR_DIGITS);
+  }
+
+  public int getTwoFactorPeriod() {
+    return get(ConfigKeys.TWO_FACTOR_PERIOD);
+  }
+
+  public int getTwoFactorRecoveryCodeCount() {
+    return get(ConfigKeys.TWO_FACTOR_RECOVERY_CODE_COUNT);
+  }
+
+  public int getTwoFactorMaxAttempts() {
+    return get(ConfigKeys.TWO_FACTOR_MAX_ATTEMPTS);
+  }
+
+  public int getTwoFactorAttemptWindow() {
+    return get(ConfigKeys.TWO_FACTOR_ATTEMPT_WINDOW);
+  }
+
+  public int getTwoFactorPendingTimeout() {
+    return get(ConfigKeys.TWO_FACTOR_PENDING_TIMEOUT);
+  }
+
+  public List<Pattern> getCommandWhiteList() {
+    return ConfigConstants.compilePatterns(get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST));
+  }
+
+  public boolean isMySQL() {
+    return get(ConfigKeys.DATABASE_MYSQL);
+  }
+
+  public String getDatabaseHost() {
+    return get(ConfigKeys.DATABASE_HOST);
+  }
+
+  public int getDatabasePort() {
+    return get(ConfigKeys.DATABASE_PORT);
+  }
+
+  public String getDatabaseName() {
+    return get(ConfigKeys.DATABASE_NAME);
+  }
+
+  public String getDatabaseUser() {
+    return get(ConfigKeys.DATABASE_USER);
+  }
+
+  public String getDatabasePassword() {
+    return get(ConfigKeys.DATABASE_PASSWORD);
+  }
+
+  public boolean isEnable() {
+    return get(ConfigKeys.PROXY_ENABLED);
+  }
+
+  public String getProxyHost() {
+    return get(ConfigKeys.PROXY_HOST);
+  }
+
+  public int getProxyPort() {
+    return get(ConfigKeys.PROXY_PORT);
+  }
+
+  public String getAuthKey() {
+    return get(ConfigKeys.PROXY_AUTH_KEY);
+  }
+
+  public String getLoginServerName() {
+    return get(ConfigKeys.PROXY_LOGIN_SERVER_NAME);
+  }
+
+  public boolean isEmailEnable() {
+    return get(ConfigKeys.EMAIL_ENABLED);
+  }
+
+  public String getEmailAccount() {
+    return get(ConfigKeys.EMAIL_ACCOUNT);
+  }
+
+  public String getEmailPassword() {
+    return get(ConfigKeys.EMAIL_PASSWORD);
+  }
+
+  public String getEmailSmtpHost() {
+    return get(ConfigKeys.EMAIL_SMTP_HOST);
+  }
+
+  public String getEmailSmtpPort() {
+    return get(ConfigKeys.EMAIL_SMTP_PORT);
+  }
+
+  public boolean isSSLAuthVerify() {
+    return get(ConfigKeys.EMAIL_SSL_AUTH);
+  }
+
+  public String getFromPersonal() {
+    return get(ConfigKeys.EMAIL_FROM_NAME);
   }
 }

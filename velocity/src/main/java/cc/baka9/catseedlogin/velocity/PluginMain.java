@@ -2,6 +2,8 @@ package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.i18n.I18n;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
+import cc.baka9.catseedlogin.common.proxy.ProxyLoginGate;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
 import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.google.inject.Inject;
@@ -27,6 +29,7 @@ public class PluginMain implements ProxyTaskScheduler {
   private final Path dataDirectory;
   private VelocityConfigManager configManager;
   private VelocityCommunication communication;
+  private VelocityProxyAdapter proxyAdapter;
   private Listeners listeners;
   private LoginSessionRegistry sessionRegistry;
 
@@ -54,9 +57,28 @@ public class PluginMain implements ProxyTaskScheduler {
     configManager = new VelocityConfigManager(this);
     communication = new VelocityCommunication(configManager, logger);
     sessionRegistry = new LoginSessionRegistry();
-    listeners =
-        new Listeners(configManager, communication, proxyServer, logger, sessionRegistry, this);
+    proxyAdapter = new VelocityProxyAdapter(this);
     configManager.reload();
+
+    ProxyLoginGate loginGate =
+        new ProxyLoginGate(
+            sessionRegistry,
+            communication,
+            this,
+            proxyAdapter,
+            proxyAdapter,
+            proxyAdapter,
+            proxyAdapter);
+    listeners = new Listeners(proxyServer, loginGate);
+    ProxyAdminCommand adminCommand =
+        new ProxyAdminCommand(
+            "cslv",
+            sessionRegistry,
+            proxyAdapter,
+            proxyAdapter,
+            proxyAdapter,
+            configManager::reload,
+            proxyAdapter);
 
     proxyServer.getEventManager().register(this, listeners);
 
@@ -68,7 +90,7 @@ public class PluginMain implements ProxyTaskScheduler {
                 .metaBuilder("CatSeedLoginVelocity")
                 .aliases("cslv")
                 .build(),
-            new Commands(configManager, proxyServer, logger, sessionRegistry));
+            new Commands(adminCommand));
 
     logger.info("CatSeedLogin-Velocity has been enabled!");
   }

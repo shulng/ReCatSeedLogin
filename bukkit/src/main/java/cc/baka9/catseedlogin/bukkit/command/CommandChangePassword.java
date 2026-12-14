@@ -1,11 +1,11 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
@@ -26,6 +26,7 @@ public final class CommandChangePassword implements CommandExecutor {
   private final AccountRepository accounts;
   private final LocationService locations;
   private final ProtocolBridge protocol;
+  private final PluginScheduler scheduler;
 
   public CommandChangePassword(
       Settings settings,
@@ -33,13 +34,15 @@ public final class CommandChangePassword implements CommandExecutor {
       LoginSessions sessions,
       AccountRepository accounts,
       LocationService locations,
-      ProtocolBridge protocol) {
+      ProtocolBridge protocol,
+      PluginScheduler scheduler) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.accounts = accounts;
     this.locations = locations;
     this.protocol = protocol;
+    this.scheduler = scheduler;
   }
 
   @Override
@@ -77,7 +80,7 @@ public final class CommandChangePassword implements CommandExecutor {
       return true;
     }
     sender.sendMessage(MessageKey.CHANGING_PASSWORD.get());
-    CatScheduler.runTaskAsync(() -> executePasswordChange(sender, player, loginPlayer, args[1]));
+    scheduler.runTaskAsync(() -> executePasswordChange(sender, player, loginPlayer, args[1]));
     return true;
   }
 
@@ -88,7 +91,7 @@ public final class CommandChangePassword implements CommandExecutor {
       accounts.update(copy);
       cache.refresh(copy.getName());
       sessions.remove(loginPlayer);
-      CatScheduler.runTask(() -> notifyChangeSuccess(sender, player));
+      scheduler.runTask(() -> notifyChangeSuccess(sender, player));
     } catch (Exception e) {
       e.printStackTrace();
       sender.sendMessage(MessageKey.INTERNAL_ERROR.get());
@@ -105,7 +108,7 @@ public final class CommandChangePassword implements CommandExecutor {
     if (!settings.isCanTpSpawnLocation()) {
       return;
     }
-    CatScheduler.teleport(online, locations.spawnLocation());
+    scheduler.teleport(online, locations.spawnLocation());
     if (protocol.isAvailable()) {
       protocol.sendBlankInventory(online);
     }

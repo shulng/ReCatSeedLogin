@@ -1,6 +1,5 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
@@ -9,6 +8,7 @@ import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
@@ -33,6 +33,7 @@ public final class CommandResetPassword implements CommandExecutor {
   private final AccountRepository accounts;
   private final LocationService locations;
   private final ProtocolBridge protocol;
+  private final PluginScheduler scheduler;
 
   public CommandResetPassword(
       Settings settings,
@@ -42,7 +43,8 @@ public final class CommandResetPassword implements CommandExecutor {
       EmailService emailService,
       AccountRepository accounts,
       LocationService locations,
-      ProtocolBridge protocol) {
+      ProtocolBridge protocol,
+      PluginScheduler scheduler) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -51,6 +53,7 @@ public final class CommandResetPassword implements CommandExecutor {
     this.accounts = accounts;
     this.locations = locations;
     this.protocol = protocol;
+    this.scheduler = scheduler;
   }
 
   @Override
@@ -101,20 +104,20 @@ public final class CommandResetPassword implements CommandExecutor {
         MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE
             .get()
             .replace("{email}", loginPlayer.getEmail()));
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         String content =
             MessageKey.EMAIL_RESET_PASSWORD_CONTENT.get(
                 emailCode.getCode(), name, emailCode.getDurability() / (1000 * 60));
         emailService.send(
             emailCode.getEmail(), MessageKey.EMAIL_SUBJECT_RESET_PASSWORD.get(), content);
-        CatScheduler.runTask(() ->
+        scheduler.runTask(() ->
             sender.sendMessage(
                 MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE
                     .get()
                     .replace("{email}", emailCode.getEmail())));
       } catch (Exception e) {
-        CatScheduler.runTask(() -> sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
+        scheduler.runTask(() -> sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
         e.printStackTrace();
       }
     });
@@ -144,7 +147,7 @@ public final class CommandResetPassword implements CommandExecutor {
     }
     sender.sendMessage(MessageKey.RESETTING_PASSWORD.get());
     String name = loginPlayer.getName();
-    CatScheduler.runTaskAsync(() -> executePasswordReset(name, loginPlayer, password, sender));
+    scheduler.runTaskAsync(() -> executePasswordReset(name, loginPlayer, password, sender));
     return true;
   }
 
@@ -156,7 +159,7 @@ public final class CommandResetPassword implements CommandExecutor {
       cache.refresh(name);
       sessions.remove(loginPlayer);
       emailCodes.remove(name, EmailCode.Type.ResetPassword);
-      CatScheduler.runTask(() -> notifyResetSuccess(name));
+      scheduler.runTask(() -> notifyResetSuccess(name));
     } catch (Exception e) {
       sender.sendMessage(MessageKey.DATABASE_ERROR.get());
       e.printStackTrace();
@@ -169,7 +172,7 @@ public final class CommandResetPassword implements CommandExecutor {
       return;
     }
     if (settings.isCanTpSpawnLocation()) {
-      CatScheduler.teleport(player, locations.spawnLocation());
+      scheduler.teleport(player, locations.spawnLocation());
     }
     player.sendMessage(MessageKey.RESETPASSWORD_SUCCESS.get());
     if (protocol.isAvailable()) {

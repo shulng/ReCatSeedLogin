@@ -3,7 +3,7 @@ package cc.baka9.catseedlogin.bukkit.config;
 import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
 import cc.baka9.catseedlogin.bukkit.util.WorldUtil;
 import cc.baka9.catseedlogin.common.config.BaseConfigManager;
-import cc.baka9.catseedlogin.common.config.ConfigConstants;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import java.io.InputStream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -44,11 +44,11 @@ public class BukkitConfigManager extends BaseConfigManager {
             + location.getYaw()
             + ":"
             + location.getPitch();
-    mainConfig.set(ConfigConstants.Path.SPAWN_LOCATION, locStr);
+    setRaw(ConfigKeys.SPAWN_LOCATION, locStr);
   }
 
   public Location getBukkitSpawnLocation() {
-    String locStr = mainConfig.getString(ConfigConstants.Path.SPAWN_LOCATION);
+    String locStr = get(ConfigKeys.SPAWN_LOCATION);
     World defaultWorld = WorldUtil.getDefaultWorld(plugin.getLogger());
 
     if (locStr == null || locStr.isEmpty()) {

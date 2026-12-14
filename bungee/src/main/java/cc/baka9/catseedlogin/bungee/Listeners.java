@@ -1,11 +1,10 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
-import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
-import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
+import cc.baka9.catseedlogin.common.proxy.ProxyLoginGate;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.ChatEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
@@ -15,23 +14,14 @@ import net.md_5.bungee.api.event.ServerConnectedEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
 
+/** BungeeCord 事件适配层，只负责把事件翻译成 ProxyLoginGate 调用。 */
 public class Listeners implements Listener {
 
   private final ProxyServer proxyServer = ProxyServer.getInstance();
-  private final BungeeConfigManager configManager;
-  private final BungeeCommunication communication;
-  private final LoginSessionRegistry sessions;
-  private final ProxyTaskScheduler scheduler;
+  private final ProxyLoginGate loginGate;
 
-  public Listeners(
-      BungeeConfigManager configManager,
-      BungeeCommunication communication,
-      LoginSessionRegistry sessions,
-      ProxyTaskScheduler scheduler) {
-    this.configManager = configManager;
-    this.communication = communication;
-    this.sessions = sessions;
-    this.scheduler = scheduler;
+  public Listeners(ProxyLoginGate loginGate) {
+    this.loginGate = loginGate;
   }
 
   @EventHandler
@@ -40,10 +30,8 @@ public class Listeners implements Listener {
       return;
     }
     ProxiedPlayer player = (ProxiedPlayer) event.getSender();
-    String playerName = player.getName();
-    if (!sessions.contains(playerName)) {
+    if (loginGate.interceptCommand(player.getName(), event.getMessage())) {
       event.setCancelled(true);
-      handleLogin(player, event.getMessage());
     }
   }
 
@@ -52,72 +40,45 @@ public class Listeners implements Listener {
     if (event.isCancelled()) {
       return;
     }
-    String loginServerName = configManager.getLoginServerName();
-    if (event.getTarget().getName().equals(loginServerName)) {
+    if (loginGate.isLoginServer(event.getTarget().getName())) {
       return;
     }
-    ProxiedPlayer player = event.getPlayer();
-    String playerName = player.getName();
-    if (sessions.contains(playerName)) {
+    String playerName = event.getPlayer().getName();
+    if (!loginGate.shouldRedirectToLoginServer(playerName)) {
       return;
     }
-    try {
-      if (communication.sendConnectRequest(playerName) == 1) {
-        sessions.add(playerName);
-      } else {
-        event.setTarget(proxyServer.getServerInfo(loginServerName));
-      }
-    } catch (Exception e) {
-      proxyServer.getLogger().severe("Error checking login status for player: " + playerName);
-      e.printStackTrace();
+    ServerInfo loginServer = proxyServer.getServerInfo(loginGate.getLoginServerName());
+    if (loginServer == null) {
+      loginGate.handleMissingLoginServer(playerName);
+      return;
     }
+    event.setTarget(loginServer);
   }
 
   @EventHandler
   public void onServerConnected(ServerConnectedEvent event) {
-    String loginServerName = configManager.getLoginServerName();
-    if (!event.getServer().getInfo().getName().equals(loginServerName)) {
-      return;
-    }
-    ProxiedPlayer player = event.getPlayer();
-    if (sessions.contains(player.getName())) {
-      scheduler.runAsync(() -> communication.sendKeepLoggedInRequest(player.getName()));
-    }
+    loginGate.handleLoginServerConnected(
+        event.getPlayer().getName(), event.getServer().getInfo().getName());
   }
 
   @EventHandler
   public void onPlayerDisconnect(PlayerDisconnectEvent event) {
-    try {
-      sessions.remove(event.getPlayer().getName());
-    } catch (Exception e) {
-      proxyServer.getLogger().severe("移除玩家时出错: " + e.getMessage());
-    }
+    loginGate.handleDisconnect(event.getPlayer().getName());
   }
 
   @EventHandler
   public void onPreLogin(PreLoginEvent event) {
-    String playerName = event.getConnection().getName();
-    try {
-      if (sessions.contains(playerName) && (communication.sendConnectRequest(playerName) == 1)) {
+    switch (loginGate.checkPreLogin(event.getConnection().getName())) {
+      case DENY_ALREADY_LOGGED_IN:
         event.setCancelReason(new TextComponent(MessageKey.ALREADY_LOGGED_IN_PROXY.get()));
         event.setCancelled(true);
-      }
-    } catch (Exception e) {
-      event.setCancelReason(new TextComponent(MessageKey.ERROR_PLEASE_RETRY.get()));
-      event.setCancelled(true);
+        break;
+      case DENY_ERROR:
+        event.setCancelReason(new TextComponent(MessageKey.ERROR_PLEASE_RETRY.get()));
+        event.setCancelled(true);
+        break;
+      default:
+        break;
     }
-  }
-
-  private void handleLogin(ProxiedPlayer player, String message) {
-    String playerName = player.getName();
-    scheduler.runAsync(() -> {
-      if (communication.sendConnectRequest(playerName) != 1) {
-        return;
-      }
-      sessions.add(playerName);
-      if (message != null && !message.isEmpty()) {
-        proxyServer.getPluginManager().dispatchCommand(player, message.substring(1));
-      }
-    });
   }
 }

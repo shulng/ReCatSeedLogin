@@ -73,7 +73,7 @@
 - 📝 **统一消息管理** - 使用MessageKey枚举统一管理所有消息
 
 ### 🏗️ 兼容性
-- 🌿 **Folia支持** - 通过CatScheduler实现Folia异步调度兼容
+- 🌿 **Folia支持** - 通过PluginScheduler调度抽象实现Folia异步调度兼容
 - 📦 **Paper支持** - 基于Paper API开发，完整兼容Paper系列服务端
 
 ## 🏗️ 项目架构
@@ -415,6 +415,8 @@ proxy:
 | 平台 | 指令 | 功能 |
 |------|------|------|
 | BungeeCord | `/cslb reload` | 重载BungeeCord端配置 |
+| BungeeCord | `/cslb status` | 查看插件状态（通讯地址、在线状态） |
+| BungeeCord | `/cslb list` | 查看已登录玩家列表 |
 | Velocity | `/cslv reload` | 重载Velocity端配置 |
 | Velocity | `/cslv status` | 查看插件状态（通讯地址、在线状态） |
 | Velocity | `/cslv list` | 查看已登录玩家列表 |

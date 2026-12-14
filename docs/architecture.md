@@ -35,13 +35,14 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 1. 下层不知道上层存在。仓储不引用服务，服务不引用命令或监听器。
 2. 平台入口只依赖它真正使用的服务，不通过全局 `getInstance()` 取对象。
 3. 构造器显式声明依赖。需要默认值时在组合根创建，不在服务内部 new 全局对象。
-4. 只有进程级基础设施保留静态访问：`CatScheduler`（Folia 调度适配）与 `I18n`/`MessageKey`（消息资源）。它们不持有业务状态。
+4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。只有 `I18n`/`MessageKey` 的只读消息资源允许静态访问。
 
 ## 3. 核心服务
 
 | 包 | 职责 |
 |---|---|
-| `config.Settings` | 运行时配置模型。负责 load/reload/save，命令通过 setter 修改后再保存。 |
+| `config.ConfigKey` / `config.ConfigKeys` | 类型化配置键与默认值的单一事实源；路径、类型、默认值集中定义。 |
+| `config.Settings` | 运行时配置模型。基于 `ConfigKeys` 加载/保存，命令通过 setter 修改后再保存。 |
 | `config.DatabaseConfig` | 数据库连接参数的不可变快照。 |
 | `database.DatabaseManager` | 选择 MySQL/SQLite、创建连接、初始化 schema，并暴露三个仓储。 |
 | `database.DatabaseConnection` | 连接生命周期与 JDBC 细节；`MySQL`/`SQLite` 只提供各自实现。 |
@@ -56,6 +57,7 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `location.LocationService` | 位置编解码、离线位置保存和传送。 |
 | `protocol.ProtocolBridge` | ProtocolLib 可选集成；不可用时安全降级。 |
 | `task.TaskRegistry` | 自动踢出与登录提示任务的启动和取消。 |
+| `scheduling.PluginScheduler` | 调度能力抽象；`PaperPluginScheduler` 是 Paper/Folia 实现，`ScheduledHandle` 隔离底层任务类型。 |
 
 ## 4. 模块生命周期
 
@@ -66,7 +68,7 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 模块职责与顺序：
 
 1. `DatabaseModule`：连接数据库、初始化 schema、同步填充账号缓存。
-2. `IntegrationModule`：初始化加密密钥、ProtocolLib 桥接、检查旧版失明插件冲突。
+2. `IntegrationModule`：接入组合根创建的 `SecretCodec` 与 ProtocolLib 桥接、检查旧版失明插件冲突。
 3. `ListenerModule`：注册四类监听器；关闭时注销监听器并清理临时状态、保存位置。
 4. `CommandModule`：注册指令执行器与 TAB 补全。
 5. `RuntimeModule`：启动代理通信与定时任务；关闭时反向停止。
@@ -76,10 +78,12 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 Bungee 与 Velocity 使用同一套共享抽象：
 
 - `common.proxy.LoginSessionRegistry`：大小写不敏感的登录玩家集合，替代两份 `CopyOnWriteArrayList`。
+- `common.proxy.ProxyLoginGate`：登录门禁、命令拦截、服务器切换、keep-alive 与断线清理的唯一实现。
+- `common.proxy.ProxyAdminCommand`：reload/status/list 管理子命令核心，两个平台共用。
 - `common.proxy.ProxyTaskScheduler`：隔离 Bungee/Velocity 的异步任务 API，监听器不直接依赖插件单例。
 - `common.communication.BaseCommunication`：Socket 协议客户端，平台只提供 host/port/auth-key 与日志实现。
 
-两个 `PluginMain` 只负责创建配置、通信、注册表和监听器，不暴露静态实例。
+两个 `PluginMain` 只负责创建配置、通信、注册表和监听器，不暴露静态实例；`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 只做平台 API 适配。
 
 ## 6. 扩展方式
 
@@ -100,3 +104,7 @@ Bungee 与 Velocity 使用同一套共享抽象：
 ```
 
 依赖版本集中在 `gradle/libs.versions.toml`，构建参数集中在 `gradle.properties`。
+
+## 8. 编码规范
+
+分层约定、配置键用法、平台边界与评审检查清单见 [coding-standards.md](coding-standards.md)。

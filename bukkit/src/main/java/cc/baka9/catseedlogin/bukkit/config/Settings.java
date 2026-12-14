@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.config;
 
 import cc.baka9.catseedlogin.common.config.ConfigConstants;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
@@ -10,7 +11,8 @@ import org.bukkit.Location;
 /**
  * 运行时配置模型。
  *
- * <p>集中保存插件需要频繁读取的配置值，所有写操作通过 {@link #save()} 落盘。相比静态字段，实例可以被显式注入、在测试中替换，也能保证重载时的一致性。
+ * <p>集中保存插件需要频繁读取的配置值。字段与 {@link ConfigKeys} 一一对应：加载时统一按键读取， 保存时统一按键写回，默认值只定义在 {@code ConfigKeys}
+ * 中，本类不再重复维护路径与默认值。 所有写操作通过 {@link #save()} 落盘；实例可显式注入，便于测试与重载。
  */
 public final class Settings {
   private final BukkitConfigManager configManager;
@@ -78,95 +80,91 @@ public final class Settings {
   }
 
   private void loadValues() {
-    ipRegisterCountLimit = configManager.getIpRegisterCountLimit();
-    ipCountLimit = configManager.getIpCountLimit();
+    ipRegisterCountLimit = configManager.get(ConfigKeys.LOGIN_IP_REGISTER_LIMIT);
+    ipCountLimit = configManager.get(ConfigKeys.LOGIN_IP_COUNT_LIMIT);
     spawnLocation = configManager.getBukkitSpawnLocation();
-    limitChineseId = configManager.isLimitChineseID();
-    bedrockLoginBypass = configManager.isBedrockLoginBypass();
-    loginWithSameIp = configManager.isLoginWithSameIP();
-    emptyBackpack = configManager.isEmptyBackpack();
-    ipTimeout = configManager.getIPTimeout();
-    maxLengthId = configManager.getMaxLengthID();
-    minLengthId = configManager.getMinLengthID();
-    beforeLoginNoDamage = configManager.isBeforeLoginNoDamage();
-    reenterInterval = configManager.getReenterInterval();
-    afterLoginBack = configManager.isAfterLoginBack();
-    canTpSpawnLocation = configManager.isCanTpSpawnLocation();
-    commandWhiteList = new CopyOnWriteArrayList<>(configManager.getCommandWhiteList());
-    autoKick = configManager.getAutoKick();
-    namePattern = configManager.getNamePattern();
-    deathStateQuitRecordLocation = configManager.isDeathStateQuitRecordLocation();
-    floodgatePrefixProtect = configManager.isFloodgatePrefixProtect();
-    loopbackLoginBypass = configManager.isLoopbackLoginBypass();
-    beforeLoginAllowChat = configManager.isBeforeLoginAllowChat();
-    blindingBeforeLogin = configManager.isBlindingBeforeLogin();
-    twoFactorEnabled = configManager.isTwoFactorEnabled();
-    twoFactorIssuer = configManager.getTwoFactorIssuer();
-    twoFactorDigits = configManager.getTwoFactorDigits();
-    twoFactorPeriod = configManager.getTwoFactorPeriod();
-    twoFactorRecoveryCodeCount = configManager.getTwoFactorRecoveryCodeCount();
-    twoFactorMaxAttempts = configManager.getTwoFactorMaxAttempts();
-    twoFactorAttemptWindow = configManager.getTwoFactorAttemptWindow();
-    twoFactorPendingTimeout = configManager.getTwoFactorPendingTimeout();
-    emailEnabled = configManager.isEmailEnable();
-    emailAccount = configManager.getEmailAccount();
-    emailPassword = configManager.getEmailPassword();
-    emailSmtpHost = configManager.getEmailSmtpHost();
-    emailSmtpPort = configManager.getEmailSmtpPort();
-    sslAuthVerify = configManager.isSSLAuthVerify();
-    fromPersonal = configManager.getFromPersonal();
-    proxyEnabled = configManager.isEnable();
-    proxyHost = configManager.getProxyHost();
-    proxyPort = configManager.getProxyPort();
-    proxyAuthKey = configManager.getAuthKey();
-    mysql = configManager.isMySQL();
-    databaseHost = configManager.getDatabaseHost();
-    databasePort = configManager.getDatabasePort();
-    databaseName = configManager.getDatabaseName();
-    databaseUser = configManager.getDatabaseUser();
-    databasePassword = configManager.getDatabasePassword();
+    limitChineseId = configManager.get(ConfigKeys.LIMIT_CHINESE_ID);
+    bedrockLoginBypass = configManager.get(ConfigKeys.BEDROCK_LOGIN_BYPASS);
+    loginWithSameIp = configManager.get(ConfigKeys.LOGIN_SAME_IP_ENABLED);
+    emptyBackpack = configManager.get(ConfigKeys.BEFORE_LOGIN_EMPTY_BACKPACK);
+    ipTimeout = configManager.get(ConfigKeys.LOGIN_SAME_IP_TIMEOUT);
+    maxLengthId = configManager.get(ConfigKeys.MAX_NAME_LENGTH);
+    minLengthId = configManager.get(ConfigKeys.MIN_NAME_LENGTH);
+    beforeLoginNoDamage = configManager.get(ConfigKeys.BEFORE_LOGIN_NO_DAMAGE);
+    reenterInterval = configManager.get(ConfigKeys.LOGIN_REENTER_INTERVAL);
+    afterLoginBack = configManager.get(ConfigKeys.LOGIN_AFTER_LOGIN_BACK);
+    canTpSpawnLocation = configManager.get(ConfigKeys.BEFORE_LOGIN_CAN_TP_SPAWN);
+    commandWhiteList =
+        new CopyOnWriteArrayList<>(
+            ConfigConstants.compilePatterns(
+                configManager.get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST)));
+    autoKick = configManager.get(ConfigKeys.BEFORE_LOGIN_AUTO_KICK);
+    namePattern = configManager.get(ConfigKeys.NAME_PATTERN);
+    deathStateQuitRecordLocation = configManager.get(ConfigKeys.LOGIN_DEATH_STATE_QUIT_RECORD);
+    floodgatePrefixProtect = configManager.get(ConfigKeys.BEDROCK_FLOODGATE_PREFIX_PROTECT);
+    loopbackLoginBypass = configManager.get(ConfigKeys.LOGIN_LOOPBACK_BYPASS);
+    beforeLoginAllowChat = configManager.get(ConfigKeys.BEFORE_LOGIN_ALLOW_CHAT);
+    blindingBeforeLogin = configManager.get(ConfigKeys.BEFORE_LOGIN_BLINDING);
+    twoFactorEnabled = configManager.get(ConfigKeys.TWO_FACTOR_ENABLED);
+    twoFactorIssuer = configManager.get(ConfigKeys.TWO_FACTOR_ISSUER);
+    twoFactorDigits = configManager.get(ConfigKeys.TWO_FACTOR_DIGITS);
+    twoFactorPeriod = configManager.get(ConfigKeys.TWO_FACTOR_PERIOD);
+    twoFactorRecoveryCodeCount = configManager.get(ConfigKeys.TWO_FACTOR_RECOVERY_CODE_COUNT);
+    twoFactorMaxAttempts = configManager.get(ConfigKeys.TWO_FACTOR_MAX_ATTEMPTS);
+    twoFactorAttemptWindow = configManager.get(ConfigKeys.TWO_FACTOR_ATTEMPT_WINDOW);
+    twoFactorPendingTimeout = configManager.get(ConfigKeys.TWO_FACTOR_PENDING_TIMEOUT);
+    emailEnabled = configManager.get(ConfigKeys.EMAIL_ENABLED);
+    emailAccount = configManager.get(ConfigKeys.EMAIL_ACCOUNT);
+    emailPassword = configManager.get(ConfigKeys.EMAIL_PASSWORD);
+    emailSmtpHost = configManager.get(ConfigKeys.EMAIL_SMTP_HOST);
+    emailSmtpPort = configManager.get(ConfigKeys.EMAIL_SMTP_PORT);
+    sslAuthVerify = configManager.get(ConfigKeys.EMAIL_SSL_AUTH);
+    fromPersonal = configManager.get(ConfigKeys.EMAIL_FROM_NAME);
+    proxyEnabled = configManager.get(ConfigKeys.PROXY_ENABLED);
+    proxyHost = configManager.get(ConfigKeys.PROXY_HOST);
+    proxyPort = configManager.get(ConfigKeys.PROXY_PORT);
+    proxyAuthKey = configManager.get(ConfigKeys.PROXY_AUTH_KEY);
+    mysql = configManager.get(ConfigKeys.DATABASE_MYSQL);
+    databaseHost = configManager.get(ConfigKeys.DATABASE_HOST);
+    databasePort = configManager.get(ConfigKeys.DATABASE_PORT);
+    databaseName = configManager.get(ConfigKeys.DATABASE_NAME);
+    databaseUser = configManager.get(ConfigKeys.DATABASE_USER);
+    databasePassword = configManager.get(ConfigKeys.DATABASE_PASSWORD);
   }
 
   /** 将运行时设置写回 config.yml。 */
   public void save() {
+    configManager.setRaw(ConfigKeys.LOGIN_IP_REGISTER_LIMIT, ipRegisterCountLimit);
+    configManager.setRaw(ConfigKeys.LOGIN_IP_COUNT_LIMIT, ipCountLimit);
+    configManager.setRaw(ConfigKeys.LIMIT_CHINESE_ID, limitChineseId);
+    configManager.setRaw(ConfigKeys.BEDROCK_LOGIN_BYPASS, bedrockLoginBypass);
+    configManager.setRaw(ConfigKeys.LOGIN_SAME_IP_ENABLED, loginWithSameIp);
+    configManager.setRaw(ConfigKeys.BEFORE_LOGIN_EMPTY_BACKPACK, emptyBackpack);
+    configManager.setRaw(ConfigKeys.LOGIN_SAME_IP_TIMEOUT, ipTimeout);
+    configManager.setRaw(ConfigKeys.MIN_NAME_LENGTH, minLengthId);
+    configManager.setRaw(ConfigKeys.MAX_NAME_LENGTH, maxLengthId);
+    configManager.setRaw(ConfigKeys.BEFORE_LOGIN_NO_DAMAGE, beforeLoginNoDamage);
+    configManager.setRaw(ConfigKeys.LOGIN_REENTER_INTERVAL, reenterInterval);
+    configManager.setRaw(ConfigKeys.LOGIN_AFTER_LOGIN_BACK, afterLoginBack);
+    configManager.setRaw(ConfigKeys.BEFORE_LOGIN_CAN_TP_SPAWN, canTpSpawnLocation);
+    configManager.setRaw(ConfigKeys.BEFORE_LOGIN_AUTO_KICK, autoKick);
+    configManager.setRaw(ConfigKeys.LOGIN_DEATH_STATE_QUIT_RECORD, deathStateQuitRecordLocation);
+    configManager.setRaw(ConfigKeys.BEDROCK_FLOODGATE_PREFIX_PROTECT, floodgatePrefixProtect);
+    configManager.setRaw(ConfigKeys.NAME_PATTERN, namePattern);
+    configManager.setRaw(ConfigKeys.LOGIN_LOOPBACK_BYPASS, loopbackLoginBypass);
+    configManager.setRaw(ConfigKeys.BEFORE_LOGIN_ALLOW_CHAT, beforeLoginAllowChat);
+    configManager.setRaw(ConfigKeys.BEFORE_LOGIN_BLINDING, blindingBeforeLogin);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_ENABLED, twoFactorEnabled);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_ISSUER, twoFactorIssuer);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_DIGITS, twoFactorDigits);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_PERIOD, twoFactorPeriod);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_RECOVERY_CODE_COUNT, twoFactorRecoveryCodeCount);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_MAX_ATTEMPTS, twoFactorMaxAttempts);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_ATTEMPT_WINDOW, twoFactorAttemptWindow);
+    configManager.setRaw(ConfigKeys.TWO_FACTOR_PENDING_TIMEOUT, twoFactorPendingTimeout);
     configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_LOGIN_IP_REGISTER_LIMIT, ipRegisterCountLimit);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_IP_COUNT_LIMIT, ipCountLimit);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_LIMIT_CHINESE_ID, limitChineseId);
-    configManager.setRaw(ConfigConstants.Path.BEDROCK_LOGIN_BYPASS, bedrockLoginBypass);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_ENABLED, loginWithSameIp);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_EMPTY_BACKPACK, emptyBackpack);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_TIMEOUT, ipTimeout);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_MIN_LENGTH_ID, minLengthId);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_MAX_LENGTH_ID, maxLengthId);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_NO_DAMAGE, beforeLoginNoDamage);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_REENTER_INTERVAL, reenterInterval);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_AFTER_LOGIN_BACK, afterLoginBack);
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_CAN_TP_SPAWN, canTpSpawnLocation);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_AUTO_KICK, autoKick);
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_LOGIN_DEATH_STATE_QUIT_RECORD, deathStateQuitRecordLocation);
-    configManager.setRaw(ConfigConstants.Path.BEDROCK_FLOODGATE_PREFIX, floodgatePrefixProtect);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_NAME_PATTERN, namePattern);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_LOOPBACK_BYPASS, loopbackLoginBypass);
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_ALLOW_CHAT, beforeLoginAllowChat);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_BLINDING, blindingBeforeLogin);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ENABLED, twoFactorEnabled);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ISSUER, twoFactorIssuer);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_DIGITS, twoFactorDigits);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_PERIOD, twoFactorPeriod);
-    configManager.setRaw(
-        ConfigConstants.Path.TWO_FACTOR_RECOVERY_CODE_COUNT, twoFactorRecoveryCodeCount);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_MAX_ATTEMPTS, twoFactorMaxAttempts);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ATTEMPT_WINDOW, twoFactorAttemptWindow);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_PENDING_TIMEOUT, twoFactorPendingTimeout);
-    configManager
-        .getMainConfig()
-        .set(
-            ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_COMMAND_WHITELIST,
-            commandWhiteList.stream().map(Pattern::toString).collect(Collectors.toList()));
+        ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST,
+        commandWhiteList.stream().map(Pattern::toString).collect(Collectors.toList()));
     if (spawnLocation != null) {
       configManager.setSpawnLocationRaw(spawnLocation);
     }

@@ -1,10 +1,10 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -25,6 +25,7 @@ public final class CommandLogin implements CommandExecutor {
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
   private final AccountRepository accounts;
+  private final PluginScheduler scheduler;
   private final Logger logger;
 
   public CommandLogin(
@@ -33,12 +34,14 @@ public final class CommandLogin implements CommandExecutor {
       LoginSessions sessions,
       TwoFactorState twoFactorState,
       AccountRepository accounts,
+      PluginScheduler scheduler,
       Logger logger) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
     this.accounts = accounts;
+    this.scheduler = scheduler;
     this.logger = logger;
   }
 
@@ -78,7 +81,7 @@ public final class CommandLogin implements CommandExecutor {
   }
 
   private void upgradeToArgon2(LoginPlayer loginPlayer, String rawPassword) {
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, rawPassword);
         accounts.update(copy);

@@ -1,10 +1,10 @@
 package cc.baka9.catseedlogin.bukkit.listener;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.task.AutoKickTask;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -23,6 +23,7 @@ public final class SessionListener implements Listener {
   private final LocationService locations;
   private final TwoFactorState twoFactorState;
   private final AutoKickTask autoKickTask;
+  private final PluginScheduler scheduler;
 
   public SessionListener(
       Settings settings,
@@ -30,13 +31,15 @@ public final class SessionListener implements Listener {
       LoginSessions sessions,
       LocationService locations,
       TwoFactorState twoFactorState,
-      AutoKickTask autoKickTask) {
+      AutoKickTask autoKickTask,
+      PluginScheduler scheduler) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.locations = locations;
     this.twoFactorState = twoFactorState;
     this.autoKickTask = autoKickTask;
+    this.scheduler = scheduler;
   }
 
   @EventHandler
@@ -64,7 +67,7 @@ public final class SessionListener implements Listener {
     }
     cache.refresh(player.getName());
     if (settings.isCanTpSpawnLocation()) {
-      CatScheduler.teleport(player, locations.spawnLocation());
+      scheduler.teleport(player, locations.spawnLocation());
     }
   }
 
@@ -82,7 +85,7 @@ public final class SessionListener implements Listener {
     sessions.onPlayerQuit(name);
     if (sessions.isLogin(name)) {
       locations.saveOnQuit(player);
-      CatScheduler.runTaskLater(() -> sessions.remove(name), settings.getReenterInterval());
+      scheduler.runTaskLater(() -> sessions.remove(name), settings.getReenterInterval());
     }
     autoKickTask.removePlayer(name);
   }

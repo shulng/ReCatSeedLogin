@@ -1,9 +1,9 @@
 package cc.baka9.catseedlogin.bukkit.twofactor;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.util.RecoveryCodeGenerator;
 import cc.baka9.catseedlogin.bukkit.util.TwoFactorMessageUtil;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -25,6 +25,8 @@ public final class TwoFactorService {
   private final TwoFactorRepository repository;
   private final TwoFactorState state;
   private final TwoFactorLimiter limiter;
+  private final PluginScheduler scheduler;
+  private final SecretCodec secretCodec;
   private final Logger logger;
 
   public TwoFactorService(
@@ -34,6 +36,8 @@ public final class TwoFactorService {
       TwoFactorRepository repository,
       TwoFactorState state,
       TwoFactorLimiter limiter,
+      PluginScheduler scheduler,
+      SecretCodec secretCodec,
       Logger logger) {
     this.settings = settings;
     this.cache = cache;
@@ -41,6 +45,8 @@ public final class TwoFactorService {
     this.repository = repository;
     this.state = state;
     this.limiter = limiter;
+    this.scheduler = scheduler;
+    this.secretCodec = secretCodec;
     this.logger = logger;
   }
 
@@ -102,7 +108,7 @@ public final class TwoFactorService {
 
   private boolean verifyLogin(Player player, TwoFactorState.PendingLogin pending, String code) {
     LoginPlayer loginPlayer = pending.getLoginPlayer();
-    String secret = SecretCodec.decrypt(loginPlayer.getTotpSecret());
+    String secret = secretCodec.decrypt(loginPlayer.getTotpSecret());
     if (secret == null) {
       state.removePendingLogin(loginPlayer.getName());
       player.sendMessage(MessageKey.TWO_FACTOR_SECRET_BROKEN.get());
@@ -126,9 +132,9 @@ public final class TwoFactorService {
       player.sendMessage(MessageKey.TWO_FACTOR_RECOVER_NOT_PENDING.get());
       return true;
     }
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       TotpRecoveryCode matched = repository.findUnusedRecoveryCode(name, code);
-      CatScheduler.runTask(() -> {
+      scheduler.runTask(() -> {
         if (matched == null) {
           handleVerifyFailure(player);
         } else {
@@ -166,7 +172,7 @@ public final class TwoFactorService {
       player.sendMessage(MessageKey.TWO_FACTOR_NOT_ENABLED.get());
       return true;
     }
-    String secret = SecretCodec.decrypt(loginPlayer.getTotpSecret());
+    String secret = secretCodec.decrypt(loginPlayer.getTotpSecret());
     if (secret == null) {
       player.sendMessage(MessageKey.TWO_FACTOR_SECRET_BROKEN.get());
       return true;
@@ -214,7 +220,7 @@ public final class TwoFactorService {
   private void enableTwoFactor(Player player, String name, String secret) {
     String encrypted;
     try {
-      encrypted = SecretCodec.encrypt(secret);
+      encrypted = secretCodec.encrypt(secret);
     } catch (Exception e) {
       player.sendMessage(MessageKey.TWO_FACTOR_SECRET_BROKEN.get());
       return;
@@ -224,12 +230,12 @@ public final class TwoFactorService {
     cache.refresh(name);
     state.removeRebindRequired(name);
     player.sendMessage(MessageKey.TWO_FACTOR_ENABLED.get());
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         RecoveryCodeGenerator.Generated generated =
             RecoveryCodeGenerator.generate(name, settings.getTwoFactorRecoveryCodeCount());
         repository.saveRecoveryCodes(name, generated.getEntries());
-        CatScheduler.runTask(() -> showRecoveryCodes(player, generated.getRawCodes()));
+        scheduler.runTask(() -> showRecoveryCodes(player, generated.getRawCodes()));
       } catch (RuntimeException e) {
         logger.warning("生成恢复码失败: " + name + " - " + e.getMessage());
       }
@@ -275,7 +281,7 @@ public final class TwoFactorService {
                 MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL_HOVER.get())));
     for (int i = 0; i < codes.size(); i++) {
       final String code = codes.get(i);
-      CatScheduler.runTaskLater(
+      scheduler.runTaskLater(
           () ->
               TwoFactorMessageUtil.send(
                   player,

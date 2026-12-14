@@ -1,11 +1,11 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -26,6 +26,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   private final TwoFactorService twoFactorService;
   private final LocationService locations;
   private final ProtocolBridge protocol;
+  private final PluginScheduler scheduler;
   private final Logger logger;
 
   public AdminPlayerCommand(
@@ -36,6 +37,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
       TwoFactorService twoFactorService,
       LocationService locations,
       ProtocolBridge protocol,
+      PluginScheduler scheduler,
       Logger logger) {
     this.settings = settings;
     this.cache = cache;
@@ -44,6 +46,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
     this.twoFactorService = twoFactorService;
     this.locations = locations;
     this.protocol = protocol;
+    this.scheduler = scheduler;
     this.logger = logger;
   }
 
@@ -62,13 +65,13 @@ public final class AdminPlayerCommand implements AdminSubCommand {
       sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS.get(name));
       return true;
     }
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         accounts.delete(loginPlayer.getName());
         cache.refresh(loginPlayer.getName());
         sessions.remove(loginPlayer);
         sender.sendMessage(MessageKey.ACCOUNT_DELETED.get(loginPlayer.getName()));
-        CatScheduler.runTask(() -> {
+        scheduler.runTask(() -> {
           Player player = Bukkit.getPlayerExact(loginPlayer.getName());
           if (player != null && player.isOnline()) {
             player.kickPlayer(MessageKey.ACCOUNT_DELETED_KICK.get());
@@ -115,7 +118,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
       return true;
     }
     sender.sendMessage(MessageKey.SETTING_PASSWORD.get());
-    CatScheduler.runTaskAsync(() -> setPwdLookup(sender, name, password));
+    scheduler.runTaskAsync(() -> setPwdLookup(sender, name, password));
     return true;
   }
 
@@ -148,7 +151,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
       cache.refresh(copy.getName());
       sessions.remove(loginPlayer);
       sender.sendMessage(MessageKey.PASSWORD_SET_MSG.get(loginPlayer.getName()));
-      CatScheduler.runTask(() -> notifyPlayerPasswordChanged(loginPlayer));
+      scheduler.runTask(() -> notifyPlayerPasswordChanged(loginPlayer));
     } catch (Exception e) {
       sender.sendMessage(MessageKey.DATABASE_ERROR.get());
       e.printStackTrace();
@@ -164,7 +167,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
     if (!settings.isCanTpSpawnLocation()) {
       return;
     }
-    CatScheduler.teleport(player, locations.spawnLocation());
+    scheduler.teleport(player, locations.spawnLocation());
     if (protocol.isAvailable()) {
       protocol.sendBlankInventory(player);
     }
