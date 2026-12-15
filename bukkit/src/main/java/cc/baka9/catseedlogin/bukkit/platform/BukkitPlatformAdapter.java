@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.logging.Logger;
-import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -24,7 +23,10 @@ import org.geysermc.floodgate.api.FloodgateApi;
 
 /** 唯一实现：把平台端口转发到当前 JavaPlugin 的 Bukkit 服务。 */
 public final class BukkitPlatformAdapter
-    implements PlayerDirectory, EventPublisher, WorldGateway, FloodgateGateway,
+    implements PlayerDirectory,
+        EventPublisher,
+        WorldGateway,
+        FloodgateGateway,
         PlayerLookupGateway {
   private final JavaPlugin plugin;
 
@@ -34,7 +36,7 @@ public final class BukkitPlatformAdapter
 
   @Override
   public PlayerSnapshot findExact(String name) {
-    return snapshotOf(plugin.getServer().getPlayerExact(name));
+    return snapshotOf(getPlayerExact(name));
   }
 
   /** 从 Bukkit Player 提取登录旁路判定使用的纯 Java 快照。 */
@@ -43,18 +45,6 @@ public final class BukkitPlatformAdapter
       return null;
     }
     return new PlayerSnapshot(player.getName(), player.getUniqueId(), addressOf(player));
-  }
-
-  /** 按快照找回仍在线玩家；找不到返回 null。 */
-  public static Player resolvePlayer(PlayerSnapshot snapshot) {
-    if (snapshot == null) {
-      return null;
-    }
-    Player player = Bukkit.getServer().getPlayer(snapshot.getUniqueId());
-    if (player == null) {
-      player = Bukkit.getServer().getPlayerExact(snapshot.getName());
-    }
-    return player;
   }
 
   /** 提取玩家地址字符串，保留原 playerIp 的 null 语义。 */

@@ -14,4 +14,14 @@ public interface ProxySettings {
 
   /** 玩家进入登录服务器后补发 keep-alive 的延迟毫秒数，0 表示立即执行。 */
   long getKeepAliveDelayMillis();
+
+  /**
+   * 玩家直接切换到登录服务器时是否异步补一次登录确认。
+   *
+   * <p>默认关闭：BungeeCord 的切换事件本身就是进入登录服的同步路径，不需要额外的后端请求；Velocity 在
+   * {@code ServerPreConnectEvent} 阶段拿不到后端会话，需要异步确认后回填，因此由它覆盖为 true。
+   */
+  default boolean refreshSessionOnLoginServerConnect() {
+    return false;
+  }
 }

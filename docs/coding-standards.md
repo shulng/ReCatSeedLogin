@@ -27,13 +27,15 @@
 - Bukkit 平台静态入口统一经 `bukkit.platform` 四个窄端口（`PlayerDirectory`、`EventPublisher`、`WorldGateway`、`FloodgateGateway`）与 `player.PlayerLookupGateway` 注入，唯一实现为组合根创建的 `BukkitPlatformAdapter`。除该适配器、`CatSeedLoginBootstrap` 的 ServicesManager 注册/注销与对外 `CatSeedLoginAPI` 外，业务代码不得直接出现 `Bukkit.get*()`、`getServer()`、`getPluginManager()`。
 - 玩家命令、管理玩家命令、管理重载与白名单命令、两步验证命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `TwoFactorApplicationPortAdapter` / `BukkitApplicationPlayer` 是 application 层的平台适配边界）。
 - `ApplicationService.Port` 的共享能力统一声明在 `application` 的窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）中，由各 Port 继承组合，不重复声明同名方法；消息值对象统一 `common.model.MessageLine`，管理命令消息出口统一 `application.MessageSink`。
-- 登录旁路判定使用 `player.PlayerSnapshot` 与 `PlayerLookupGateway`，不向 `PlayerAccessPolicy` 传 `org.bukkit.entity.Player`；`BukkitPlatformAdapter.snapshotOf` / `resolvePlayer` / `addressOf` 是唯一类型转换出口。
+- 登录旁路判定使用 `player.PlayerSnapshot` 与 `PlayerLookupGateway`。`BukkitPlatformAdapter.snapshotOf` 和 `addressOf` 负责读取 Bukkit 玩家数据，按名字判定时每次最多查询一次在线玩家。
+- `LoginSessions` 维护会话状态，`BukkitLoginCompletion` 处理需要原始 Bukkit 玩家对象的登录完成动作。登录与注册共用 `PlayerIpHistory` 异步记录连接地址。
 - 管理配置子命令的布尔开关与数值设置采用共享描述表驱动，不重复手写解析/设置样板；命令名、校验与文案必须保持与描述表一致。
 - 邮箱验证码的有效期与异步发送模板统一使用 `application.EmailCodeDelivery`，不在各用例重复定义时长或发送顺序。
 - 数据库访问统一走 `DatabaseManager.withConnection(ConnectionWork)`：回调在 `DatabaseManager` 的连接锁内执行，不得保存 `Connection` 或嵌套调用；抛出 `SQLException` / `RuntimeException` 时当前连接会被关闭。禁止恢复 `ConnectionProvider` 或裸 `get()` 连接访问。
 - Bukkit 调度统一使用 `PluginScheduler` 接口（Paper 实现为 `PaperPluginScheduler`），业务类不得依赖 `CatScheduler` 静态方法。
 - 加密密钥使用 `SecretCodec` 实例，由组合根创建并注入；禁止恢复 `SecretCodec.init` 之类的静态入口。
 - 代理端共享流程放在 `common/proxy`：`ProxyLoginGate` 负责登录门禁，平台监听器只做事件类型转换；聊天命令拦截、服务器切换、keep-alive、断开清理不得在 Bungee 与 Velocity 各写一份。
+- 代理服务器切换的监听器读取目标服务器，并用门禁提供的登录服务器名查找和设置平台事件目标。门禁统一处理后端确认与登录服务器缺失。平台适配器提供连接前会话刷新策略。
 - `ProxyLoginGate` 只依赖 `ProxyCommunication` 窄接口，不依赖具体 `BaseCommunication`；平台适配器实现 `ProxyPlatform`，平台入口不得重复传递同一个适配器的多个端口。
 - 平台适配器只负责：类型转换、调用共享核心、把结果转成平台 API 调用。适配器内不写业务判断链。
 - `PlayerAccessPolicy` 由组合根创建并注入 `LoginSessions`；登录旁路判断统一走 `LoginSessions` 的 `isBedrockLoginBypass`、`isLoopbackLoginBypass`、`isLoginWithSameIpBypass`、`isFloodgatePlayer` 入口，不暴露 `accessPolicy()`。

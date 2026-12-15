@@ -81,28 +81,100 @@ class ProxyLoginGateTest {
   }
 
   @Test
-  void serverSwitchRedirectsPlayerUnknownToBackend() {
+  void serverSwitchRedirectsPlayerRejectedByBackend() {
     communication.connectResult = 0;
+    List<String> redirects = new ArrayList<>();
 
-    assertTrue(gate.shouldRedirectToLoginServer("Bob"));
+    gate.handleServerConnect(
+        "Bob",
+        "survival",
+        loginServerName -> {
+          redirects.add(loginServerName);
+          return true;
+        });
+
+    assertEquals(Collections.singletonList("lobby"), redirects);
     assertFalse(sessions.contains("Bob"));
+    assertTrue(platform.kicks.isEmpty());
   }
 
   @Test
   void serverSwitchAllowsPlayerConfirmedByBackend() {
     communication.connectResult = 1;
+    List<String> redirects = new ArrayList<>();
 
-    assertFalse(gate.shouldRedirectToLoginServer("Bob"));
+    gate.handleServerConnect("Bob", "survival", redirects::add);
+
     assertTrue(sessions.contains("Bob"));
+    assertTrue(redirects.isEmpty());
+  }
+
+  @Test
+  void serverSwitchAllowsLoggedInPlayerWithoutAskingBackend() {
+    sessions.add("Alice");
+    List<String> redirects = new ArrayList<>();
+
+    gate.handleServerConnect("Alice", "survival", redirects::add);
+
+    assertEquals(0, communication.connectRequests);
+    assertTrue(redirects.isEmpty());
   }
 
   @Test
   void serverSwitchFailsClosedOnCommunicationError() {
     communication.connectError = new IllegalStateException("boom");
+    List<String> redirects = new ArrayList<>();
 
-    assertTrue(gate.shouldRedirectToLoginServer("Bob"));
+    gate.handleServerConnect("Bob", "survival", redirects::add);
+
+    assertEquals(Collections.singletonList("lobby"), redirects);
     assertFalse(sessions.contains("Bob"));
     assertEquals(1, platform.errors.size());
+  }
+
+  @Test
+  void directLoginServerConnectSkipsRefreshWhenPlatformDoesNotNeedIt() {
+    communication.connectResult = 1;
+    List<String> redirects = new ArrayList<>();
+
+    gate.handleServerConnect("Carol", "lobby", redirects::add);
+
+    assertEquals(0, communication.connectRequests);
+    assertFalse(sessions.contains("Carol"));
+    assertTrue(redirects.isEmpty());
+  }
+
+  @Test
+  void directLoginServerConnectRefreshesSessionWhenPlatformNeedsIt() {
+    platform.refreshSessionOnLoginServerConnect = true;
+    communication.connectResult = 1;
+    List<String> redirects = new ArrayList<>();
+
+    gate.handleServerConnect("Carol", "lobby", redirects::add);
+
+    assertEquals(1, communication.connectRequests);
+    assertTrue(sessions.contains("Carol"));
+    assertTrue(redirects.isEmpty());
+  }
+
+  @Test
+  void missingLoginServerKicksPlayerAndWarnsInsteadOfRedirecting() {
+    communication.connectResult = 0;
+    List<String> redirects = new ArrayList<>();
+
+    gate.handleServerConnect(
+        "Bob",
+        "survival",
+        loginServerName -> {
+          redirects.add(loginServerName);
+          return false;
+        });
+
+    assertEquals(Collections.singletonList("lobby"), redirects);
+    assertEquals(1, platform.kicks.size());
+    assertTrue(platform.kicks.get(0).startsWith("Bob:"));
+    assertEquals(1, platform.warnings.size());
+    assertTrue(platform.warnings.get(0).contains("lobby"));
   }
 
   @Test
@@ -139,24 +211,6 @@ class ProxyLoginGateTest {
 
     gate.handleLoginServerConnected("Alice", "lobby");
     assertEquals(Collections.singletonList("Alice"), communication.keepAliveRequests);
-  }
-
-  @Test
-  void refreshSessionAddsSessionWhenBackendConfirms() {
-    communication.connectResult = 1;
-
-    gate.refreshSessionAsync("Carol");
-
-    assertTrue(sessions.contains("Carol"));
-  }
-
-  @Test
-  void missingLoginServerKicksPlayerAndWarns() {
-    gate.handleMissingLoginServer("Bob");
-
-    assertEquals(1, platform.kicks.size());
-    assertTrue(platform.kicks.get(0).startsWith("Bob:"));
-    assertEquals(1, platform.warnings.size());
   }
 
   @Test
@@ -205,6 +259,7 @@ class ProxyLoginGateTest {
     private String loginServerName = "lobby";
     private List<Pattern> commandWhiteList = Collections.emptyList();
     private long keepAliveDelayMillis = 0L;
+    private boolean refreshSessionOnLoginServerConnect = false;
     private final Set<String> online = new HashSet<>();
     private final List<String> messages = new ArrayList<>();
     private final List<String> kicks = new ArrayList<>();
@@ -225,6 +280,11 @@ class ProxyLoginGateTest {
     @Override
     public long getKeepAliveDelayMillis() {
       return keepAliveDelayMillis;
+    }
+
+    @Override
+    public boolean refreshSessionOnLoginServerConnect() {
+      return refreshSessionOnLoginServerConnect;
     }
 
     @Override

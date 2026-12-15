@@ -77,12 +77,20 @@ public final class LocationService {
   }
 
   public void teleportToLastLocation(Player player) {
-    if (!settings.isAfterLoginBack() || !settings.isCanTpSpawnLocation()) {
-      return;
-    }
-    getOfflineLocation(player)
+    locationAfterLogin(player)
         .ifPresent(
             location -> scheduler.runTaskLater(() -> scheduler.teleport(player, location), 1L));
+  }
+
+  /** 主动登录完成后，按配置提交传送。 */
+  public void restoreAfterLogin(Player player) {
+    locationAfterLogin(player).ifPresent(location -> scheduler.teleport(player, location));
+  }
+
+  private Optional<Location> locationAfterLogin(Player player) {
+    return settings.isAfterLoginBack() && settings.isCanTpSpawnLocation()
+        ? getOfflineLocation(player)
+        : Optional.empty();
   }
 
   public Location spawnLocation() {

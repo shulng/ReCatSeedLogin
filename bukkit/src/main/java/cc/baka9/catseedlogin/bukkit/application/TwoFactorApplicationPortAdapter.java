@@ -2,6 +2,7 @@ package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitLoginCompletion;
 import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
@@ -19,6 +20,7 @@ import java.util.UUID;
 final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationService.Port {
   private final PlayerCache cache;
   private final LoginSessions sessions;
+  private final BukkitLoginCompletion loginCompletion;
   private final TwoFactorState twoFactorState;
   private final TwoFactorLimiter twoFactorLimiter;
   private final SecretCodec secretCodec;
@@ -29,6 +31,7 @@ final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationServi
   TwoFactorApplicationPortAdapter(
       PlayerCache cache,
       LoginSessions sessions,
+      BukkitLoginCompletion loginCompletion,
       TwoFactorState twoFactorState,
       TwoFactorLimiter twoFactorLimiter,
       SecretCodec secretCodec,
@@ -37,6 +40,7 @@ final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationServi
       PluginScheduler scheduler) {
     this.cache = cache;
     this.sessions = sessions;
+    this.loginCompletion = loginCompletion;
     this.twoFactorState = twoFactorState;
     this.twoFactorLimiter = twoFactorLimiter;
     this.secretCodec = secretCodec;
@@ -57,8 +61,7 @@ final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationServi
 
   @Override
   public void completeLogin(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    sessions.completeLogin(
-        BukkitPlatformAdapter.snapshotOf(BukkitApplicationGateway.unwrap(player)), loginPlayer);
+    loginCompletion.completeLogin(BukkitApplicationGateway.unwrap(player), loginPlayer);
   }
 
   @Override

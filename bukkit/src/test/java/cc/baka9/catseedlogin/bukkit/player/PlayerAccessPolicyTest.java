@@ -49,10 +49,15 @@ class PlayerAccessPolicyTest {
   }
 
   @Test
-  void canBypassLoginReturnsFalseWhenAllBypassesDisabled() {
+  void canBypassLoginSkipsPlayerLookupWhenAllBypassesDisabled() {
     PlayerAccessPolicy policy =
-        policy(settings(false, false, false, 0), cacheWith(NAME, "10.0.0.7"),
-            snapshot("10.0.0.7"), floodgate(true, true));
+        policy(
+            settings(false, false, false, 0),
+            null,
+            name -> {
+              throw new AssertionError("玩家查询应跳过");
+            },
+            floodgate(true, true));
     assertFalse(policy.canBypassLogin(NAME));
   }
 
@@ -67,7 +72,18 @@ class PlayerAccessPolicyTest {
     PlayerAccessPolicy policy =
         policy(settings(true, true, true, 5), null, lookup, floodgate(true, true));
     assertTrue(policy.canBypassLogin(NAME));
-    assertEquals(2, lookups.get());
+    assertEquals(1, lookups.get());
+  }
+
+  @Test
+  void fallbackBypassesUseTheSamePlayerSnapshot() {
+    AtomicInteger lookups = new AtomicInteger();
+    PlayerLookupGateway lookup =
+        name -> lookups.incrementAndGet() == 1 ? snapshot("127.0.0.1") : null;
+    PlayerAccessPolicy policy =
+        policy(settings(true, true, true, 5), null, lookup, floodgate(true, false));
+    assertTrue(policy.canBypassLogin(NAME));
+    assertEquals(1, lookups.get());
   }
 
   @Test

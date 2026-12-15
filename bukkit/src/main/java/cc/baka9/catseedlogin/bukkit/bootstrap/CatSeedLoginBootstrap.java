@@ -46,6 +46,8 @@ import cc.baka9.catseedlogin.bukkit.module.RuntimeModule;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerAccessPolicy;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.player.PlayerIpHistory;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitLoginCompletion;
 import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
 import cc.baka9.catseedlogin.bukkit.scheduling.PaperPluginScheduler;
@@ -61,9 +63,9 @@ import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.util.SecretCodec;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Pattern;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
 import space.arim.morepaperlib.MorePaperLib;
@@ -108,17 +110,11 @@ public final class CatSeedLoginBootstrap {
       TwoFactorLimiter twoFactorLimiter = new TwoFactorLimiter();
       PlayerAccessPolicy accessPolicy =
           new PlayerAccessPolicy(settings, cache, platform, platform);
-      LoginSessions sessions =
-          new LoginSessions(
-              settings,
-              cache,
-              database.accounts(),
-              locations,
-              twoFactorState,
-              accessPolicy,
-              scheduler,
-              logger,
-              platform);
+      LoginSessions sessions = new LoginSessions(settings, cache, twoFactorState, accessPolicy);
+      PlayerIpHistory ipHistory =
+          new PlayerIpHistory(database.accounts(), cache::refresh, scheduler::runTaskAsync, logger);
+      BukkitLoginCompletion loginCompletion =
+          new BukkitLoginCompletion(sessions, platform, scheduler, ipHistory, locations);
       TwoFactorMessageUtil messageUtil = new TwoFactorMessageUtil(platform);
       TwoFactorService twoFactorService =
           new TwoFactorService(database.twoFactor(), cache, twoFactorState);
@@ -139,6 +135,7 @@ public final class CatSeedLoginBootstrap {
               settings,
               cache,
               sessions,
+              loginCompletion,
               twoFactorState,
               twoFactorService,
               database.accounts(),
@@ -151,6 +148,7 @@ public final class CatSeedLoginBootstrap {
           TwoFactorApplicationPortAdapterFactory.create(
               cache,
               sessions,
+              loginCompletion,
               twoFactorState,
               twoFactorLimiter,
               secretCodec,

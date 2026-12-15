@@ -35,12 +35,19 @@ public final class VelocityProxyAdapter implements ProxyPlatform {
   @Override
   public List<Pattern> getCommandWhiteList() {
     return Collections.unmodifiableList(
-        ConfigConstants.compilePatterns(configManager.get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST)));
+        ConfigConstants.compilePatterns(
+            configManager.get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST)));
   }
 
   @Override
   public long getKeepAliveDelayMillis() {
     return KEEP_ALIVE_DELAY_MILLIS;
+  }
+
+  /** Velocity 在切换事件里拿不到后端会话，直接进入登录服时要异步确认并回填。 */
+  @Override
+  public boolean refreshSessionOnLoginServerConnect() {
+    return true;
   }
 
   @Override
@@ -84,7 +91,9 @@ public final class VelocityProxyAdapter implements ProxyPlatform {
 
   @Override
   public String getProxyAddress() {
-    return configManager.get(ConfigKeys.PROXY_HOST) + ":" + configManager.get(ConfigKeys.PROXY_PORT);
+    return configManager.get(ConfigKeys.PROXY_HOST)
+        + ":"
+        + configManager.get(ConfigKeys.PROXY_PORT);
   }
 
   @Override

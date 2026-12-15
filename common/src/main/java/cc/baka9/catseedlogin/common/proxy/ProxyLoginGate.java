@@ -3,6 +3,7 @@ package cc.baka9.catseedlogin.common.proxy;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -56,16 +57,6 @@ public final class ProxyLoginGate {
     return sessions.contains(playerName);
   }
 
-  /** 登录服务器名称。 */
-  public String getLoginServerName() {
-    return platform.getLoginServerName();
-  }
-
-  /** 目标服务器是否为登录服务器。 */
-  public boolean isLoginServer(String serverName) {
-    return serverName != null && serverName.equals(platform.getLoginServerName());
-  }
-
   /** 向后端服确认登录状态，确认成功后写入代理端会话。 */
   public AuthResult authenticate(String playerName) {
     if (sessions.contains(playerName)) {
@@ -81,11 +72,6 @@ public final class ProxyLoginGate {
       platform.error("Failed to check login status of player: " + playerName, e);
       return AuthResult.FAILED;
     }
-  }
-
-  /** 异步向后端服确认登录状态并回填会话，不执行任何命令。 */
-  public void refreshSessionAsync(String playerName) {
-    scheduler.runAsync(() -> authenticate(playerName));
   }
 
   /** 重复登录检查：会话存在且后端仍确认在线时拒绝本次连接。 */
@@ -104,16 +90,32 @@ public final class ProxyLoginGate {
   }
 
   /**
-   * 服务器切换门禁：未登录玩家同步确认登录状态，后端确认未登录或通信失败时改道登录服务器。
+   * 服务器切换门禁：判定目标服务器并统一处理跳转与缺失兜底。
    *
-   * @return true 表示调用方应把连接目标改为登录服务器
+   * <p>目标为登录服务器时直接放行，只有 {@link ProxySettings#refreshSessionOnLoginServerConnect()} 打开的平台才异步补一次登录确认；
+   * 其余目标先放行已登录玩家，再同步向后端确认，确认未登录或通信失败时改道登录服务器。改道只通过 {@code tryRedirect}
+   * 回调完成：回调按给定登录服务器名查找平台对象并改写事件目标，找不到时由门禁记录配置错误并踢出玩家。
+   *
+   * @param playerName 玩家名
+   * @param targetServerName 本次切换的目标服务器名
+   * @param tryRedirect 按登录服务器名改写事件目标，成功返回 true，未注册返回 false；调用方保证非空
    */
-  public boolean shouldRedirectToLoginServer(String playerName) {
-    if (sessions.contains(playerName)) {
-      return false;
+  public void handleServerConnect(
+      String playerName, String targetServerName, Predicate<String> tryRedirect) {
+    if (isLoginServer(targetServerName)) {
+      if (platform.refreshSessionOnLoginServerConnect()) {
+        refreshSessionAsync(playerName);
+      }
+      return;
     }
     AuthResult result = authenticate(playerName);
-    return result == AuthResult.REJECTED || result == AuthResult.FAILED;
+    if (result != AuthResult.REJECTED && result != AuthResult.FAILED) {
+      return;
+    }
+    String loginServerName = platform.getLoginServerName();
+    if (!tryRedirect.test(loginServerName)) {
+      handleMissingLoginServer(playerName, loginServerName);
+    }
   }
 
   /** 命令白名单匹配，参数可以带或不带前导 "/"。 */
@@ -174,9 +176,19 @@ public final class ProxyLoginGate {
     }
   }
 
+  /** 异步向后端服确认登录状态并回填会话，不执行任何命令。 */
+  private void refreshSessionAsync(String playerName) {
+    scheduler.runAsync(() -> authenticate(playerName));
+  }
+
+  /** 目标服务器是否为登录服务器。 */
+  private boolean isLoginServer(String serverName) {
+    return serverName != null && serverName.equals(platform.getLoginServerName());
+  }
+
   /** 登录服务器未注册时的兜底处理：记录配置错误并踢出玩家，避免其停留在未登录状态。 */
-  public void handleMissingLoginServer(String playerName) {
-    platform.warn("Login server is not registered on this proxy: " + platform.getLoginServerName());
+  private void handleMissingLoginServer(String playerName, String loginServerName) {
+    platform.warn("Login server is not registered on this proxy: " + loginServerName);
     platform.kick(playerName, MessageKey.CHECK_PROXY_CONFIG.get());
   }
 

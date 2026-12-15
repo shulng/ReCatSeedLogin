@@ -65,13 +65,15 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `application.*Port` | ApplicationService 的 Port 契约：由五个窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）及其嵌套接口组合，共享能力只声明一次。 |
 | `application.MessageSink` / `common.model.MessageLine` | 管理命令的纯文本消息出口与两步验证消息共享的纯 Java 值对象（text / copyText / hoverText）。 |
 | `application.EmailCodeDelivery` | 邮箱验证码的共享有效期与发送编排（异步发送、同步回调、异常回退）。 |
-| `player.LoginSessions` | 在线登录会话与登录完成事件；通过 `isBedrockLoginBypass`/`isLoopbackLoginBypass`/`isLoginWithSameIpBypass` 暴露登录旁路入口，入参为 `PlayerSnapshot`。 |
-| `player.PlayerAccessPolicy` | 以 `PlayerSnapshot` 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口；纯 Java，不依赖 `org.bukkit`。 |
+| `player.LoginSessions` | 维护在线会话，优先检查两步验证等待状态，并提供记录退服时刻和查询登录旁路的入口。旁路判定使用纯 Java 的 `PlayerSnapshot`。 |
+| `platform.BukkitLoginCompletion` | 密码与两步验证共用的登录完成入口。用原始玩家对象发布成功事件、发消息、刷新背包及恢复位置。 |
+| `player.PlayerIpHistory` | 登录与注册共用的连接 IP 历史。去重并保留最近十个地址，保存成功后刷新缓存。 |
+| `player.PlayerAccessPolicy` | 以 `PlayerSnapshot` 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口。按名字判定时，所有启用的旁路共用一次查询结果。 |
 | `player.LoginRestrictionPolicy` | 登录前交互限制的纯判定策略（未登录判定、命令白名单、移动处置）；不依赖 `org.bukkit`，由 `LoginRestrictionListener` 调用。 |
 | `player.PlayerSnapshot` / `PlayerLookupGateway` | 登录旁路判定的纯 Java 玩家快照（name / uniqueId / address）与按名查找的只读端口；`BukkitPlatformAdapter` 实现。 |
 | `twofactor.TwoFactorService` | 管理员强制关闭两步验证的入口（`disableByAdmin`）；玩家侧两步验证用例在 `application.TwoFactorApplicationService`。 |
 | `email.EmailService` / `EmailCodeStore` | 邮件发送与验证码生命周期。 |
-| `location.LocationService` | 位置编解码、离线位置保存和传送。 |
+| `location.LocationService` | 位置编解码、离线位置保存和传送。主动与旁路登录共用恢复条件，旁路传送延迟一个 tick。 |
 | `protocol.ProtocolBridge` | ProtocolLib 可选集成；不可用时安全降级。 |
 | `task.TaskRegistry` | 自动踢出与登录提示任务的启动和取消。 |
 | `scheduling.PluginScheduler` | 调度能力抽象；`PaperPluginScheduler` 是 Paper/Folia 实现，`ScheduledHandle` 隔离底层任务类型。 |
@@ -102,7 +104,9 @@ Bungee 与 Velocity 使用同一套共享抽象：
 - `common.proxy.ProxyTaskScheduler`：隔离 Bungee/Velocity 的异步任务 API，监听器不直接依赖插件单例。
 - `common.communication.BaseCommunication`：Socket 协议客户端（实现 `ProxyCommunication`），平台只提供 host/port/auth-key 与日志实现。
 
-两个 `PluginMain` 只负责创建配置、通信、注册表和监听器，不暴露静态实例；`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 实现 `ProxyPlatform`，只做平台 API 适配。`ProxyLoginGate` 对 `REJECTED` 与 `FAILED` 认证结果都切换登录服务器（fail-closed）。
+两个 `PluginMain` 负责创建配置、通信、注册表和监听器。`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 实现 `ProxyPlatform`，提供平台能力。
+
+切换服务器时，`ProxyLoginGate` 决定是否重定向。监听器接收门禁给出的登录服务器名，查找平台对象并设置事件目标。后端拒绝或通信失败时重定向，找不到登录服务器时由门禁记录警告并踢出玩家。直接进入登录服务器时，Velocity 在连接前异步刷新会话，Bungee 沿用连接后的 keep-alive 流程。
 
 ## 6. 扩展方式
 

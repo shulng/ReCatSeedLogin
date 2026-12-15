@@ -7,7 +7,7 @@ import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
-import cc.baka9.catseedlogin.bukkit.player.PlayerSnapshot;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitLoginCompletion;
 import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.platform.EventPublisher;
 import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
@@ -33,6 +33,7 @@ public final class BukkitApplicationGateway
   private final EmailSettings emailSettings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
+  private final BukkitLoginCompletion loginCompletion;
   private final TwoFactorState twoFactorState;
   private final TwoFactorService twoFactorService;
   private final AccountRepository accounts;
@@ -47,6 +48,7 @@ public final class BukkitApplicationGateway
       EmailSettings emailSettings,
       PlayerCache cache,
       LoginSessions sessions,
+      BukkitLoginCompletion loginCompletion,
       TwoFactorState twoFactorState,
       TwoFactorService twoFactorService,
       AccountRepository accounts,
@@ -59,6 +61,7 @@ public final class BukkitApplicationGateway
     this.emailSettings = emailSettings;
     this.cache = cache;
     this.sessions = sessions;
+    this.loginCompletion = loginCompletion;
     this.twoFactorState = twoFactorState;
     this.twoFactorService = twoFactorService;
     this.accounts = accounts;
@@ -76,13 +79,9 @@ public final class BukkitApplicationGateway
     throw new IllegalArgumentException("Not a Bukkit player: " + player);
   }
 
-  private static PlayerSnapshot snapshot(ApplicationPlayer player) {
-    return BukkitPlatformAdapter.snapshotOf(unwrap(player));
-  }
-
   @Override
   public boolean isBedrockLoginBypass(ApplicationPlayer player) {
-    return sessions.isBedrockLoginBypass(snapshot(player));
+    return sessions.isBedrockLoginBypass(BukkitPlatformAdapter.snapshotOf(unwrap(player)));
   }
 
   @Override
@@ -102,7 +101,7 @@ public final class BukkitApplicationGateway
 
   @Override
   public void completeLogin(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    sessions.completeLogin(snapshot(player), loginPlayer);
+    loginCompletion.completeLogin(unwrap(player), loginPlayer);
   }
 
   @Override
@@ -170,7 +169,7 @@ public final class BukkitApplicationGateway
 
   @Override
   public void recordCurrentIp(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    sessions.recordCurrentIp(snapshot(player), loginPlayer);
+    loginCompletion.recordCurrentIp(unwrap(player), loginPlayer);
   }
 
   @Override

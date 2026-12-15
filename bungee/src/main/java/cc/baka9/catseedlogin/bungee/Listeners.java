@@ -41,19 +41,18 @@ public class Listeners implements Listener {
     if (event.isCancelled()) {
       return;
     }
-    if (loginGate.isLoginServer(event.getTarget().getName())) {
-      return;
-    }
     String playerName = event.getPlayer().getName();
-    if (!loginGate.shouldRedirectToLoginServer(playerName)) {
-      return;
-    }
-    ServerInfo loginServer = proxyServer.getServerInfo(loginGate.getLoginServerName());
-    if (loginServer == null) {
-      loginGate.handleMissingLoginServer(playerName);
-      return;
-    }
-    event.setTarget(loginServer);
+    loginGate.handleServerConnect(
+        playerName,
+        event.getTarget().getName(),
+        loginServerName -> {
+          ServerInfo loginServer = proxyServer.getServerInfo(loginServerName);
+          if (loginServer == null) {
+            return false;
+          }
+          event.setTarget(loginServer);
+          return true;
+        });
   }
 
   @EventHandler

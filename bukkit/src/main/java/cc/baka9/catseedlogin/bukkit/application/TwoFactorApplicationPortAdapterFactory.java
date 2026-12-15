@@ -2,6 +2,7 @@ package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitLoginCompletion;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
@@ -16,6 +17,7 @@ public final class TwoFactorApplicationPortAdapterFactory {
   public static TwoFactorApplicationService.Port create(
       PlayerCache cache,
       LoginSessions sessions,
+      BukkitLoginCompletion loginCompletion,
       TwoFactorState twoFactorState,
       TwoFactorLimiter twoFactorLimiter,
       SecretCodec secretCodec,
@@ -25,6 +27,7 @@ public final class TwoFactorApplicationPortAdapterFactory {
     return new TwoFactorApplicationPortAdapter(
         cache,
         sessions,
+        loginCompletion,
         twoFactorState,
         twoFactorLimiter,
         secretCodec,

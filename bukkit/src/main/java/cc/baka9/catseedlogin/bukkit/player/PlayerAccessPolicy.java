@@ -35,10 +35,17 @@ public final class PlayerAccessPolicy {
   }
 
   public boolean canBypassLogin(String name) {
+    boolean bedrock = settings.isBedrockLoginBypass();
+    boolean sameIp = settings.isLoginWithSameIp();
+    boolean loopback = settings.isLoopbackLoginBypass();
+    if (!bedrock && !sameIp && !loopback) {
+      return false;
+    }
     PlayerSnapshot player = players.findExact(name);
-    return (settings.isBedrockLoginBypass() && isFloodgatePlayer(name))
-        || (settings.isLoginWithSameIp() && player != null && hasRecentStoredIp(player))
-        || (settings.isLoopbackLoginBypass() && isLoopbackPlayer(name));
+    return player != null
+        && ((bedrock && isFloodgatePlayer(player))
+            || (sameIp && hasRecentStoredIp(player))
+            || (loopback && isLoopbackPlayer(player)));
   }
 
   public boolean isFloodgatePlayer(String name) {
@@ -52,11 +59,6 @@ public final class PlayerAccessPolicy {
     } catch (Exception e) {
       return false;
     }
-  }
-
-  public boolean isLoopbackPlayer(String name) {
-    PlayerSnapshot player = players.findExact(name);
-    return player != null && isLoopbackPlayer(player);
   }
 
   public boolean isLoopbackPlayer(PlayerSnapshot player) {
@@ -89,5 +91,4 @@ public final class PlayerAccessPolicy {
         && storedIps.contains(currentIp)
         && System.currentTimeMillis() - exitTime <= (long) settings.getIpTimeout() * 60L * 1000L;
   }
-
 }

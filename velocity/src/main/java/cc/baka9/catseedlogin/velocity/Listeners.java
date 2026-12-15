@@ -54,19 +54,17 @@ public class Listeners {
       return;
     }
     Player player = event.getPlayer();
-    if (loginGate.isLoginServer(target.getServerInfo().getName())) {
-      loginGate.refreshSessionAsync(player.getUsername());
-      return;
-    }
-    if (!loginGate.shouldRedirectToLoginServer(player.getUsername())) {
-      return;
-    }
-    Optional<RegisteredServer> loginServer = proxyServer.getServer(loginGate.getLoginServerName());
-    if (loginServer.isPresent()) {
-      event.setResult(ServerPreConnectEvent.ServerResult.allowed(loginServer.get()));
-    } else {
-      loginGate.handleMissingLoginServer(player.getUsername());
-    }
+    loginGate.handleServerConnect(
+        player.getUsername(),
+        target.getServerInfo().getName(),
+        loginServerName -> {
+          Optional<RegisteredServer> loginServer = proxyServer.getServer(loginServerName);
+          if (!loginServer.isPresent()) {
+            return false;
+          }
+          event.setResult(ServerPreConnectEvent.ServerResult.allowed(loginServer.get()));
+          return true;
+        });
   }
 
   @Subscribe
