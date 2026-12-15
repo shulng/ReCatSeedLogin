@@ -12,6 +12,7 @@ import cc.baka9.catseedlogin.bukkit.application.ChangePasswordApplicationService
 import cc.baka9.catseedlogin.bukkit.application.LoginApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.RegisterApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.ResetPasswordApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.TwoFactorApplicationPortAdapterFactory;
 import cc.baka9.catseedlogin.bukkit.application.TwoFactorApplicationService;
 import cc.baka9.catseedlogin.bukkit.command.CommandBindEmail;
 import cc.baka9.catseedlogin.bukkit.command.CommandCatSeedLogin;
@@ -140,18 +141,24 @@ public final class CatSeedLoginBootstrap {
               sessions,
               twoFactorState,
               twoFactorService,
-              database.twoFactor(),
-              twoFactorLimiter,
-              secretCodec,
-              messageUtil,
               database.accounts(),
               locations,
               protocol,
               scheduler,
               platform,
               platform);
+      TwoFactorApplicationService.Port twoFactorApplicationPortAdapter =
+          TwoFactorApplicationPortAdapterFactory.create(
+              cache,
+              sessions,
+              twoFactorState,
+              twoFactorLimiter,
+              secretCodec,
+              database.twoFactor(),
+              messageUtil,
+              scheduler);
       TwoFactorApplicationService twoFactorApplicationService =
-          new TwoFactorApplicationService(settings, gateway, logger);
+          new TwoFactorApplicationService(settings, twoFactorApplicationPortAdapter, logger);
       LoginApplicationService loginService =
           new LoginApplicationService(settings, settings, gateway, logger);
       RegisterApplicationService registerService = new RegisterApplicationService(gateway);

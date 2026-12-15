@@ -61,9 +61,11 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `database.JdbcTwoFactorRepository` | TOTP 密钥与恢复码读写。 |
 | `player.PlayerCache` | 账号缓存；异步加载、按名刷新，不直接访问静态 SQL。 |
 | `application.*ApplicationService` | 命令用例服务（登录、注册、改密、绑定邮箱、重置密码、管理玩家、两步验证、管理重载与白名单）；通过 Port/Gateway 调平台与领域服务，不依赖 `org.bukkit`。 |
+| `application.TwoFactorApplicationPortAdapter` | 两步验证用例的 Bukkit Port 适配器：实现 TwoFactor Port 的 28 个方法，独立注入两步验证协作者，不占用其它用例的 Gateway。 |
 | `application.EmailCodeDelivery` | 邮箱验证码的共享有效期与发送编排（异步发送、同步回调、异常回退）。 |
 | `player.LoginSessions` | 在线登录会话与登录完成事件；通过 `isBedrockLoginBypass`/`isLoopbackLoginBypass`/`isLoginWithSameIpBypass` 暴露登录旁路入口。 |
 | `player.PlayerAccessPolicy` | 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口。 |
+| `player.LoginRestrictionPolicy` | 登录前交互限制的纯判定策略（未登录判定、命令白名单、移动处置）；不依赖 `org.bukkit`，由 `LoginRestrictionListener` 调用。 |
 | `twofactor.TwoFactorService` | 管理员强制关闭两步验证的入口（`disableByAdmin`）；玩家侧两步验证用例在 `application.TwoFactorApplicationService`。 |
 | `email.EmailService` / `EmailCodeStore` | 邮件发送与验证码生命周期。 |
 | `location.LocationService` | 位置编解码、离线位置保存和传送。 |

@@ -11,16 +11,10 @@ import cc.baka9.catseedlogin.bukkit.platform.EventPublisher;
 import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
-import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
-import cc.baka9.catseedlogin.bukkit.util.TwoFactorMessageUtil;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
-import cc.baka9.catseedlogin.common.model.TotpRecoveryCode;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
-import cc.baka9.catseedlogin.common.repository.TwoFactorRepository;
-import cc.baka9.catseedlogin.common.util.SecretCodec;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.bukkit.entity.Player;
@@ -32,18 +26,13 @@ public final class BukkitApplicationGateway
         RegisterApplicationService.Port,
         ChangePasswordApplicationService.Port,
         BindEmailApplicationService.Port,
-        ResetPasswordApplicationService.Port,
-        TwoFactorApplicationService.Port {
+        ResetPasswordApplicationService.Port {
   private final LoginPolicySettings loginSettings;
   private final EmailSettings emailSettings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
   private final TwoFactorService twoFactorService;
-  private final TwoFactorRepository twoFactorRepository;
-  private final TwoFactorLimiter twoFactorLimiter;
-  private final SecretCodec secretCodec;
-  private final TwoFactorMessageUtil twoFactorMessageUtil;
   private final AccountRepository accounts;
   private final LocationService locations;
   private final ProtocolBridge protocol;
@@ -58,10 +47,6 @@ public final class BukkitApplicationGateway
       LoginSessions sessions,
       TwoFactorState twoFactorState,
       TwoFactorService twoFactorService,
-      TwoFactorRepository twoFactorRepository,
-      TwoFactorLimiter twoFactorLimiter,
-      SecretCodec secretCodec,
-      TwoFactorMessageUtil twoFactorMessageUtil,
       AccountRepository accounts,
       LocationService locations,
       ProtocolBridge protocol,
@@ -74,10 +59,6 @@ public final class BukkitApplicationGateway
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
     this.twoFactorService = twoFactorService;
-    this.twoFactorRepository = twoFactorRepository;
-    this.twoFactorLimiter = twoFactorLimiter;
-    this.secretCodec = secretCodec;
-    this.twoFactorMessageUtil = twoFactorMessageUtil;
     this.accounts = accounts;
     this.locations = locations;
     this.protocol = protocol;
@@ -86,7 +67,7 @@ public final class BukkitApplicationGateway
     this.events = events;
   }
 
-  private static Player unwrap(ApplicationPlayer player) {
+  static Player unwrap(ApplicationPlayer player) {
     if (player instanceof BukkitApplicationPlayer) {
       return ((BukkitApplicationPlayer) player).getPlayer();
     }
@@ -253,125 +234,6 @@ public final class BukkitApplicationGateway
   @Override
   public void sendBlankInventory(ApplicationPlayer player) {
     protocol.sendBlankInventory(unwrap(player));
-  }
-
-  @Override
-  public boolean isFloodgatePlayer(ApplicationPlayer player) {
-    return sessions.isFloodgatePlayer(unwrap(player));
-  }
-
-  @Override
-  public String getPendingBind(String name) {
-    return twoFactorState.getPendingBind(name);
-  }
-
-  @Override
-  public void putPendingBind(String name, String secret) {
-    twoFactorState.putPendingBind(name, secret);
-  }
-
-  @Override
-  public void removePendingBind(String name) {
-    twoFactorState.removePendingBind(name);
-  }
-
-  @Override
-  public LoginPlayer getPendingLogin(String name) {
-    TwoFactorState.PendingLogin pending = twoFactorState.getPendingLogin(name);
-    return pending == null ? null : pending.getLoginPlayer();
-  }
-
-  @Override
-  public void removePendingLogin(String name) {
-    twoFactorState.removePendingLogin(name);
-  }
-
-  @Override
-  public void setRebindRequired(String name) {
-    twoFactorState.setRebindRequired(name);
-  }
-
-  @Override
-  public void removeRebindRequired(String name) {
-    twoFactorState.removeRebindRequired(name);
-  }
-
-  @Override
-  public void recordSuccess(UUID uniqueId) {
-    twoFactorLimiter.recordSuccess(uniqueId);
-  }
-
-  @Override
-  public boolean recordFailure(UUID uniqueId, int maxAttempts, long windowMillis) {
-    return twoFactorLimiter.recordFailure(uniqueId, maxAttempts, windowMillis);
-  }
-
-  @Override
-  public String encryptSecret(String secret) throws Exception {
-    return secretCodec.encrypt(secret);
-  }
-
-  @Override
-  public String decryptSecret(String encrypted) {
-    return secretCodec.decrypt(encrypted);
-  }
-
-  @Override
-  public void updateSecret(String name, String secret) {
-    twoFactorRepository.updateSecret(name, secret);
-  }
-
-  @Override
-  public void updateEnabled(String name, boolean enabled) {
-    twoFactorRepository.updateEnabled(name, enabled);
-  }
-
-  @Override
-  public void saveRecoveryCodes(String name, List<TotpRecoveryCode> codes) {
-    twoFactorRepository.saveRecoveryCodes(name, codes);
-  }
-
-  @Override
-  public TotpRecoveryCode findUnusedRecoveryCode(String name, String code) {
-    return twoFactorRepository.findUnusedRecoveryCode(name, code);
-  }
-
-  @Override
-  public void markRecoveryCodeUsed(String name, String codeHash) {
-    twoFactorRepository.markRecoveryCodeUsed(name, codeHash);
-  }
-
-  @Override
-  public void invalidateRecoveryCodes(String name) {
-    twoFactorRepository.invalidateRecoveryCodes(name);
-  }
-
-  @Override
-  public void runTaskLater(Runnable task, long delay) {
-    scheduler.runTaskLater(task, delay);
-  }
-
-  @Override
-  public void send(
-      ApplicationPlayer player, List<TwoFactorApplicationService.MessageLine> lines) {
-    if (player == null || lines == null || lines.isEmpty()) {
-      return;
-    }
-    List<TwoFactorMessageUtil.MessageLine> adapterLines = new ArrayList<>(lines.size());
-    for (TwoFactorApplicationService.MessageLine line : lines) {
-      adapterLines.add(
-          new TwoFactorMessageUtil.MessageLine(
-              line.getText(), line.getCopyText(), line.getHoverText()));
-    }
-    twoFactorMessageUtil.send(unwrap(player), adapterLines);
-  }
-
-  @Override
-  public void sendText(ApplicationPlayer player, String text) {
-    if (player == null) {
-      return;
-    }
-    twoFactorMessageUtil.sendText(unwrap(player), text);
   }
 
   @Override
