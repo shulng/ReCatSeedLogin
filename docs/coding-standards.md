@@ -25,7 +25,8 @@
 
 - 业务服务只依赖接口和值对象，不直接调用 `Bukkit.getServer()`、`Bukkit.getPlayerExact()` 等静态入口；需要在线玩家、消息、踢出、传送等能力时，通过平台抽象接口注入。
 - Bukkit 平台静态入口统一经 `bukkit.platform` 四个窄端口注入：`PlayerDirectory`、`EventPublisher`、`WorldGateway`、`FloodgateGateway`，唯一实现为组合根创建的 `BukkitPlatformAdapter`。除该适配器、`CatSeedLoginBootstrap` 的 ServicesManager 注册/注销与对外 `CatSeedLoginAPI` 外，业务代码不得直接出现 `Bukkit.get*()`、`getServer()`、`getPluginManager()`。
-- 玩家命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `BukkitApplicationPlayer` 是 application 层的平台适配边界）。
+- 玩家命令与管理玩家命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `BukkitApplicationPlayer` 是 application 层的平台适配边界）。
+- 管理配置子命令的布尔开关与数值设置采用共享描述表驱动，不重复手写解析/设置样板；命令名、校验与文案必须保持与描述表一致。
 - 数据库访问统一走 `DatabaseManager.withConnection(ConnectionWork)`：回调在 `DatabaseManager` 的连接锁内执行，不得保存 `Connection` 或嵌套调用；抛出 `SQLException` / `RuntimeException` 时当前连接会被关闭。禁止恢复 `ConnectionProvider` 或裸 `get()` 连接访问。
 - Bukkit 调度统一使用 `PluginScheduler` 接口（Paper 实现为 `PaperPluginScheduler`），业务类不得依赖 `CatScheduler` 静态方法。
 - 加密密钥使用 `SecretCodec` 实例，由组合根创建并注入；禁止恢复 `SecretCodec.init` 之类的静态入口。

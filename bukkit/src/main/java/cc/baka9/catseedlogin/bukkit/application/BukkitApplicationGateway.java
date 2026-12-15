@@ -12,6 +12,7 @@ import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
+import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import java.util.List;
@@ -20,7 +21,8 @@ import org.bukkit.entity.Player;
 
 /** 组合根：用现有 Bukkit 服务实现各用例的 Port。 */
 public final class BukkitApplicationGateway
-    implements LoginApplicationService.Port,
+    implements AdminPlayerApplicationService.Port,
+        LoginApplicationService.Port,
         RegisterApplicationService.Port,
         ChangePasswordApplicationService.Port,
         BindEmailApplicationService.Port,
@@ -30,6 +32,7 @@ public final class BukkitApplicationGateway
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
+  private final TwoFactorService twoFactorService;
   private final AccountRepository accounts;
   private final LocationService locations;
   private final ProtocolBridge protocol;
@@ -43,6 +46,7 @@ public final class BukkitApplicationGateway
       PlayerCache cache,
       LoginSessions sessions,
       TwoFactorState twoFactorState,
+      TwoFactorService twoFactorService,
       AccountRepository accounts,
       LocationService locations,
       ProtocolBridge protocol,
@@ -54,6 +58,7 @@ public final class BukkitApplicationGateway
     this.cache = cache;
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
+    this.twoFactorService = twoFactorService;
     this.accounts = accounts;
     this.locations = locations;
     this.protocol = protocol;
@@ -148,6 +153,11 @@ public final class BukkitApplicationGateway
   }
 
   @Override
+  public void deleteAccount(String name) {
+    accounts.delete(name);
+  }
+
+  @Override
   public void addLoginSession(LoginPlayer loginPlayer) {
     sessions.add(loginPlayer);
   }
@@ -183,6 +193,22 @@ public final class BukkitApplicationGateway
   public ApplicationPlayer findOnline(String name) {
     Player player = players.getPlayer(name);
     return player == null ? null : new BukkitApplicationPlayer(player);
+  }
+
+  @Override
+  public ApplicationPlayer findOnlineExact(String name) {
+    Player player = players.getPlayerExact(name);
+    return player == null ? null : new BukkitApplicationPlayer(player);
+  }
+
+  @Override
+  public boolean disableTwoFactorByAdmin(String name, LoginPlayer loginPlayer) {
+    return twoFactorService.disableByAdmin(name, loginPlayer);
+  }
+
+  @Override
+  public void kickPlayer(ApplicationPlayer player, String message) {
+    unwrap(player).kickPlayer(message);
   }
 
   @Override

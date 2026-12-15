@@ -3,6 +3,7 @@ package cc.baka9.catseedlogin.bukkit.bootstrap;
 import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
 import cc.baka9.catseedlogin.bukkit.CatSeedLoginAPI;
 import cc.baka9.catseedlogin.bukkit.Communication;
+import cc.baka9.catseedlogin.bukkit.application.AdminPlayerApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.BindEmailApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.BukkitApplicationGateway;
 import cc.baka9.catseedlogin.bukkit.application.ChangePasswordApplicationService;
@@ -143,6 +144,7 @@ public final class CatSeedLoginBootstrap {
               cache,
               sessions,
               twoFactorState,
+              twoFactorService,
               database.accounts(),
               locations,
               protocol,
@@ -158,6 +160,8 @@ public final class CatSeedLoginBootstrap {
           new BindEmailApplicationService(emailCodes, emailService::send, gateway);
       ResetPasswordApplicationService resetPasswordService =
           new ResetPasswordApplicationService(emailCodes, emailService::send, gateway);
+      AdminPlayerApplicationService adminPlayerService =
+          new AdminPlayerApplicationService(gateway);
 
       List<Listener> listeners =
           Arrays.asList(
@@ -171,17 +175,7 @@ public final class CatSeedLoginBootstrap {
           Arrays.asList(
               new AdminReloadCommand(
                   settings, settings, settings::reload, database, cache, communication, logger),
-              new AdminPlayerCommand(
-                  settings,
-                  cache,
-                  sessions,
-                  database.accounts(),
-                  twoFactorService,
-                  locations,
-                  protocol,
-                  scheduler,
-                  logger,
-                  platform),
+              new AdminPlayerCommand(adminPlayerService),
               new AdminWhitelistCommand(settings, configManager, settings::reload),
               new AdminSettingsCommand(settings, configManager, settings::reload));
 
