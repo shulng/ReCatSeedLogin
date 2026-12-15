@@ -1,6 +1,8 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
+import cc.baka9.catseedlogin.bukkit.application.ApplicationPlayer;
+import cc.baka9.catseedlogin.bukkit.application.BukkitApplicationPlayer;
+import cc.baka9.catseedlogin.bukkit.application.TwoFactorApplicationService;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.util.TabCompleteUtil;
 import java.util.Arrays;
@@ -13,14 +15,14 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
-/** 两步验证指令入口，仅负责解析参数并委托 {@link TwoFactorService}。 */
+/** 两步验证指令入口，仅负责解析参数并委托 {@link TwoFactorApplicationService}。 */
 public final class CommandTwoFactor implements CommandExecutor, TabCompleter {
   private static final List<String> SUB_COMMANDS =
       Arrays.asList("enable", "verify", "recover", "disable");
 
-  private final TwoFactorService service;
+  private final TwoFactorApplicationService service;
 
-  public CommandTwoFactor(TwoFactorService service) {
+  public CommandTwoFactor(TwoFactorApplicationService service) {
     this.service = service;
   }
 
@@ -30,7 +32,7 @@ public final class CommandTwoFactor implements CommandExecutor, TabCompleter {
       sender.sendMessage(MessageKey.TWO_FACTOR_PLAYER_ONLY.get());
       return true;
     }
-    Player player = (Player) sender;
+    ApplicationPlayer player = new BukkitApplicationPlayer((Player) sender);
     if (args.length == 0) {
       player.sendMessage(MessageKey.TWO_FACTOR_USAGE.get());
       return true;

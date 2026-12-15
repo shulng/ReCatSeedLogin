@@ -10,16 +10,14 @@ import java.util.Optional;
 
 /** 邮箱重置密码用例：发送重置验证码并用验证码改密。 */
 public final class ResetPasswordApplicationService {
-  private static final long EMAIL_CODE_DURATION = 1000 * 60 * 5;
-
   private final EmailCodeStore emailCodes;
-  private final EmailSender emailSender;
+  private final EmailCodeDelivery emailCodeDelivery;
   private final Port port;
 
   public ResetPasswordApplicationService(
       EmailCodeStore emailCodes, EmailSender emailSender, Port port) {
     this.emailCodes = emailCodes;
-    this.emailSender = emailSender;
+    this.emailCodeDelivery = new EmailCodeDelivery(emailSender, port::runAsync, port::runSync);
     this.port = port;
   }
 
@@ -93,30 +91,23 @@ public final class ResetPasswordApplicationService {
     }
     EmailCode emailCode =
         emailCodes.create(
-            name, loginPlayer.getEmail(), EMAIL_CODE_DURATION, EmailCode.Type.ResetPassword);
+            name, loginPlayer.getEmail(), EmailCodeDelivery.EMAIL_CODE_DURATION,
+            EmailCode.Type.ResetPassword);
     player.sendMessage(
         MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE
             .get()
             .replace("{email}", loginPlayer.getEmail()));
-    port.runAsync(
-        () -> {
-          try {
-            String content =
-                MessageKey.EMAIL_RESET_PASSWORD_CONTENT.get(
-                    emailCode.getCode(), name, emailCode.getDurability() / (1000 * 60));
-            emailSender.send(
-                emailCode.getEmail(), MessageKey.EMAIL_SUBJECT_RESET_PASSWORD.get(), content);
-            port.runSync(
-                () ->
-                    player.sendMessage(
-                        MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE
-                            .get()
-                            .replace("{email}", emailCode.getEmail())));
-          } catch (Exception e) {
-            port.runSync(() -> player.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
-            e.printStackTrace();
-          }
-        });
+    emailCodeDelivery.deliver(
+        emailCode,
+        name,
+        MessageKey.EMAIL_SUBJECT_RESET_PASSWORD,
+        MessageKey.EMAIL_RESET_PASSWORD_CONTENT,
+        () ->
+            player.sendMessage(
+                MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE
+                    .get()
+                    .replace("{email}", emailCode.getEmail())),
+        () -> player.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
     return true;
   }
 

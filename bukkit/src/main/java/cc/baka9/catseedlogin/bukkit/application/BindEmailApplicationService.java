@@ -11,16 +11,14 @@ import java.util.UUID;
 
 /** 绑定邮箱用例：发送验证码并校验后写入账号邮箱。 */
 public final class BindEmailApplicationService {
-  private static final long EMAIL_CODE_DURATION = 1000 * 60 * 5;
-
   private final EmailCodeStore emailCodes;
-  private final EmailSender emailSender;
+  private final EmailCodeDelivery emailCodeDelivery;
   private final Port port;
 
   public BindEmailApplicationService(
       EmailCodeStore emailCodes, EmailSender emailSender, Port port) {
     this.emailCodes = emailCodes;
-    this.emailSender = emailSender;
+    this.emailCodeDelivery = new EmailCodeDelivery(emailSender, port::runAsync, port::runSync);
     this.port = port;
   }
 
@@ -104,9 +102,20 @@ public final class BindEmailApplicationService {
       player.sendMessage(MessageKey.EMAIL_CODE_ALREADY_SENT.get(mail));
       return;
     }
-    EmailCode bindEmail = emailCodes.create(name, mail, EMAIL_CODE_DURATION, EmailCode.Type.Bind);
+    EmailCode bindEmail =
+        emailCodes.create(
+            name, mail, EmailCodeDelivery.EMAIL_CODE_DURATION, EmailCode.Type.Bind);
     player.sendMessage(MessageKey.SENDING_EMAIL_CODE.get());
-    sendEmailCode(player, name, mail, bindEmail);
+    emailCodeDelivery.deliver(
+        bindEmail,
+        name,
+        MessageKey.EMAIL_SUBJECT_BIND_EMAIL,
+        MessageKey.EMAIL_BIND_EMAIL_CONTENT,
+        () -> {
+          player.sendMessage(MessageKey.EMAIL_SENT_CHECK_INBOX.get(mail));
+          player.sendMessage(MessageKey.CHECK_SPAM_FOLDER.get());
+        },
+        () -> player.sendMessage(MessageKey.EMAIL_SEND_FAILED.get()));
   }
 
   private void handleVerify(ApplicationPlayer player, String name, String[] args) {
@@ -132,27 +141,6 @@ public final class BindEmailApplicationService {
     }
     player.sendMessage(MessageKey.BINDING_EMAIL.get());
     port.runAsync(() -> bindEmail(player, loginPlayer, bindEmail));
-  }
-
-  private void sendEmailCode(
-      ApplicationPlayer player, String name, String mail, EmailCode bindEmail) {
-    port.runAsync(
-        () -> {
-          try {
-            String content =
-                MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
-                    bindEmail.getCode(), name, bindEmail.getDurability() / (1000 * 60));
-            emailSender.send(mail, MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get(), content);
-            port.runSync(
-                () -> {
-                  player.sendMessage(MessageKey.EMAIL_SENT_CHECK_INBOX.get(mail));
-                  player.sendMessage(MessageKey.CHECK_SPAM_FOLDER.get());
-                });
-          } catch (Exception e) {
-            port.runSync(() -> player.sendMessage(MessageKey.EMAIL_SEND_FAILED.get()));
-            e.printStackTrace();
-          }
-        });
   }
 
   private void bindEmail(ApplicationPlayer player, LoginPlayer loginPlayer, EmailCode bindEmail) {

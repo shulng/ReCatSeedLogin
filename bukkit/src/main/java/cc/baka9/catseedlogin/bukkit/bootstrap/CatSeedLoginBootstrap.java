@@ -4,12 +4,15 @@ import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
 import cc.baka9.catseedlogin.bukkit.CatSeedLoginAPI;
 import cc.baka9.catseedlogin.bukkit.Communication;
 import cc.baka9.catseedlogin.bukkit.application.AdminPlayerApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.AdminReloadApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.AdminWhitelistApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.BindEmailApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.BukkitApplicationGateway;
 import cc.baka9.catseedlogin.bukkit.application.ChangePasswordApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.LoginApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.RegisterApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.ResetPasswordApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.TwoFactorApplicationService;
 import cc.baka9.catseedlogin.bukkit.command.CommandBindEmail;
 import cc.baka9.catseedlogin.bukkit.command.CommandCatSeedLogin;
 import cc.baka9.catseedlogin.bukkit.command.CommandChangePassword;
@@ -53,9 +56,11 @@ import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.bukkit.util.TwoFactorMessageUtil;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.util.SecretCodec;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.event.Listener;
@@ -115,17 +120,7 @@ public final class CatSeedLoginBootstrap {
               platform);
       TwoFactorMessageUtil messageUtil = new TwoFactorMessageUtil(platform);
       TwoFactorService twoFactorService =
-          new TwoFactorService(
-              settings,
-              cache,
-              sessions,
-              database.twoFactor(),
-              twoFactorState,
-              twoFactorLimiter,
-              scheduler,
-              secretCodec,
-              logger,
-              messageUtil);
+          new TwoFactorService(database.twoFactor(), cache, twoFactorState);
       ProtocolBridge protocol = new ProtocolBridge(plugin, settings, sessions);
       EmailCodeStore emailCodes = new EmailCodeStore();
       EmailService emailService = new EmailService(settings);
@@ -145,12 +140,18 @@ public final class CatSeedLoginBootstrap {
               sessions,
               twoFactorState,
               twoFactorService,
+              database.twoFactor(),
+              twoFactorLimiter,
+              secretCodec,
+              messageUtil,
               database.accounts(),
               locations,
               protocol,
               scheduler,
               platform,
               platform);
+      TwoFactorApplicationService twoFactorApplicationService =
+          new TwoFactorApplicationService(settings, gateway, logger);
       LoginApplicationService loginService =
           new LoginApplicationService(settings, settings, gateway, logger);
       RegisterApplicationService registerService = new RegisterApplicationService(gateway);
@@ -162,6 +163,12 @@ public final class CatSeedLoginBootstrap {
           new ResetPasswordApplicationService(emailCodes, emailService::send, gateway);
       AdminPlayerApplicationService adminPlayerService =
           new AdminPlayerApplicationService(gateway);
+      AdminReloadApplicationService adminReloadService =
+          new AdminReloadApplicationService(
+              new AdminReloadPort(settings, database, cache, communication), logger);
+      AdminWhitelistApplicationService adminWhitelistService =
+          new AdminWhitelistApplicationService(
+              new AdminWhitelistPort(settings, configManager));
 
       List<Listener> listeners =
           Arrays.asList(
@@ -173,10 +180,9 @@ public final class CatSeedLoginBootstrap {
 
       List<AdminSubCommand> adminCommands =
           Arrays.asList(
-              new AdminReloadCommand(
-                  settings, settings, settings::reload, database, cache, communication, logger),
+              new AdminReloadCommand(adminReloadService),
               new AdminPlayerCommand(adminPlayerService),
-              new AdminWhitelistCommand(settings, configManager, settings::reload),
+              new AdminWhitelistCommand(adminWhitelistService),
               new AdminSettingsCommand(settings, configManager, settings::reload));
 
       CommandCatSeedLogin rootCommand =
@@ -190,7 +196,8 @@ public final class CatSeedLoginBootstrap {
               new CommandRegistration("bindemail", new CommandBindEmail(bindEmailService), null),
               new CommandRegistration(
                   "resetpassword", new CommandResetPassword(resetPasswordService), null),
-              new CommandRegistration("2fa", new CommandTwoFactor(twoFactorService), null),
+              new CommandRegistration(
+                  "2fa", new CommandTwoFactor(twoFactorApplicationService), null),
               new CommandRegistration("catseedlogin", rootCommand, rootCommand));
 
       moduleManager = new BukkitModuleManager(logger);
@@ -228,5 +235,79 @@ public final class CatSeedLoginBootstrap {
   public void disable() {
     plugin.getServer().getServicesManager().unregisterAll(plugin);
     if (moduleManager != null) moduleManager.disableAll();
+  }
+
+  private static final class AdminReloadPort implements AdminReloadApplicationService.Port {
+    private final Settings settings;
+    private final DatabaseManager database;
+    private final PlayerCache cache;
+    private final Communication communication;
+
+    AdminReloadPort(
+        Settings settings,
+        DatabaseManager database,
+        PlayerCache cache,
+        Communication communication) {
+      this.settings = settings;
+      this.database = database;
+      this.cache = cache;
+      this.communication = communication;
+    }
+
+    @Override
+    public void reloadConfiguration() {
+      settings.reload();
+    }
+
+    @Override
+    public void reloadDatabase() throws Exception {
+      database.reload(settings);
+    }
+
+    @Override
+    public void reloadCache() {
+      cache.reloadSync();
+    }
+
+    @Override
+    public void stopCommunication() {
+      communication.stop();
+    }
+
+    @Override
+    public void startCommunication() {
+      communication.startAsync();
+    }
+
+    @Override
+    public boolean isProxyEnabled() {
+      return settings.isProxyEnabled();
+    }
+  }
+
+  private static final class AdminWhitelistPort
+      implements AdminWhitelistApplicationService.Port {
+    private final Settings settings;
+    private final BukkitConfigManager configManager;
+
+    AdminWhitelistPort(Settings settings, BukkitConfigManager configManager) {
+      this.settings = settings;
+      this.configManager = configManager;
+    }
+
+    @Override
+    public List<Pattern> getCommandWhiteList() {
+      return settings.getCommandWhiteList();
+    }
+
+    @Override
+    public void setCommandWhiteList(List<String> patterns) {
+      configManager.set(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST, patterns);
+    }
+
+    @Override
+    public void reload() {
+      settings.reload();
+    }
   }
 }
