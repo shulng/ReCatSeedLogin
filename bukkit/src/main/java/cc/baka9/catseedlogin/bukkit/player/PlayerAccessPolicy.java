@@ -1,6 +1,8 @@
 package cc.baka9.catseedlogin.bukkit.player;
 
 import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
+import cc.baka9.catseedlogin.bukkit.platform.FloodgateGateway;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.net.InetAddress;
@@ -8,19 +10,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.geysermc.floodgate.api.FloodgateApi;
 
 /** 登录旁路判定：基岩版、同 IP 历史、本地回环。 */
 public final class PlayerAccessPolicy {
   private final LoginPolicySettings settings;
   private final PlayerCache cache;
+  private final PlayerDirectory players;
+  private final FloodgateGateway floodgate;
   private final Map<String, Long> exitTimes = new ConcurrentHashMap<>();
 
-  public PlayerAccessPolicy(LoginPolicySettings settings, PlayerCache cache) {
+  public PlayerAccessPolicy(
+      LoginPolicySettings settings,
+      PlayerCache cache,
+      PlayerDirectory players,
+      FloodgateGateway floodgate) {
     this.settings = settings;
     this.cache = cache;
+    this.players = players;
+    this.floodgate = floodgate;
   }
 
   /** 记录玩家退服时刻，供同 IP 历史旁路的时间窗口判定使用。 */
@@ -31,28 +39,27 @@ public final class PlayerAccessPolicy {
   }
 
   public boolean canBypassLogin(String name) {
-    Player player = Bukkit.getPlayerExact(name);
+    Player player = players.getPlayerExact(name);
     return (settings.isBedrockLoginBypass() && isFloodgatePlayer(name))
         || (settings.isLoginWithSameIp() && player != null && hasRecentStoredIp(player))
         || (settings.isLoopbackLoginBypass() && isLoopbackPlayer(name));
   }
 
   public boolean isFloodgatePlayer(String name) {
-    Player player = Bukkit.getPlayerExact(name);
+    Player player = players.getPlayerExact(name);
     return player != null && isFloodgatePlayer(player);
   }
 
   public boolean isFloodgatePlayer(Player player) {
     try {
-      return Bukkit.getPluginManager().getPlugin("floodgate") != null
-          && FloodgateApi.getInstance().isFloodgatePlayer(player.getUniqueId());
+      return floodgate.isAvailable() && floodgate.isFloodgatePlayer(player.getUniqueId());
     } catch (Exception e) {
       return false;
     }
   }
 
   public boolean isLoopbackPlayer(String name) {
-    Player player = Bukkit.getPlayerExact(name);
+    Player player = players.getPlayerExact(name);
     return player != null && isLoopbackPlayer(player);
   }
 

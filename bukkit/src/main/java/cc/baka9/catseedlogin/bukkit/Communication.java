@@ -3,6 +3,7 @@ package cc.baka9.catseedlogin.bukkit;
 import cc.baka9.catseedlogin.bukkit.config.ProxySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.communication.BaseCommunication;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
@@ -14,7 +15,6 @@ import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.logging.Logger;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /** 与 BungeeCord/Velocity 端通信的 Socket 服务。 */
@@ -24,6 +24,7 @@ public final class Communication extends BaseCommunication {
   private final LoginSessions sessions;
   private final PluginScheduler scheduler;
   private final Logger logger;
+  private final PlayerDirectory players;
   private volatile ServerSocket serverSocket;
 
   /** false 表示已请求停止；用于阻止 stop 之后才执行的 start 任务重新绑定端口。 */
@@ -34,12 +35,14 @@ public final class Communication extends BaseCommunication {
       PlayerCache cache,
       LoginSessions sessions,
       PluginScheduler scheduler,
-      Logger logger) {
+      Logger logger,
+      PlayerDirectory players) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.scheduler = scheduler;
     this.logger = logger;
+    this.players = players;
   }
 
   public void startAsync() {
@@ -110,7 +113,7 @@ public final class Communication extends BaseCommunication {
       LoginPlayer loginPlayer = cache.getIgnoreCase(playerName);
       if (loginPlayer == null) return;
       sessions.add(loginPlayer);
-      Player player = Bukkit.getPlayerExact(playerName);
+      Player player = players.getPlayerExact(playerName);
       if (player != null) scheduler.updateInventory(player);
     });
   }

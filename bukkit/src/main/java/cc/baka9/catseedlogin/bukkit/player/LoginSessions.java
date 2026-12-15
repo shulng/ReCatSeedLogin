@@ -3,6 +3,7 @@ package cc.baka9.catseedlogin.bukkit.player;
 import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
+import cc.baka9.catseedlogin.bukkit.platform.EventPublisher;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -13,7 +14,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /** 在线登录会话。所有「玩家是否已登录」的判断都集中在这里。 */
@@ -29,6 +29,7 @@ public final class LoginSessions {
   private final PluginScheduler scheduler;
   private final Set<String> loginPlayers = ConcurrentHashMap.newKeySet();
   private final java.util.logging.Logger logger;
+  private final EventPublisher events;
 
   public LoginSessions(
       LoginPolicySettings settings,
@@ -38,7 +39,8 @@ public final class LoginSessions {
       TwoFactorState twoFactorState,
       PlayerAccessPolicy accessPolicy,
       PluginScheduler scheduler,
-      java.util.logging.Logger logger) {
+      java.util.logging.Logger logger,
+      EventPublisher events) {
     this.settings = settings;
     this.cache = cache;
     this.accounts = accounts;
@@ -47,6 +49,7 @@ public final class LoginSessions {
     this.accessPolicy = accessPolicy;
     this.scheduler = scheduler;
     this.logger = logger;
+    this.events = events;
   }
 
   public void add(LoginPlayer player) {
@@ -133,7 +136,7 @@ public final class LoginSessions {
     CatSeedPlayerLoginEvent event =
         new CatSeedPlayerLoginEvent(
             player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS);
-    Bukkit.getServer().getPluginManager().callEvent(event);
+    events.callEvent(event);
     player.sendMessage(MessageKey.LOGIN_SUCCESS.get());
     scheduler.updateInventory(player);
     recordCurrentIp(player, loginPlayer);

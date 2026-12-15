@@ -3,24 +3,33 @@ package cc.baka9.catseedlogin.bukkit.listener;
 import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.FloodgateGateway;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
-import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
-import org.geysermc.floodgate.api.FloodgateApi;
 
 /** 登录前的名称格式、账号状态与同 IP 数量检查。 */
 public final class PreLoginListener implements Listener {
   private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
+  private final PlayerDirectory players;
+  private final FloodgateGateway floodgate;
 
-  public PreLoginListener(LoginPolicySettings settings, PlayerCache cache, LoginSessions sessions) {
+  public PreLoginListener(
+      LoginPolicySettings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      PlayerDirectory players,
+      FloodgateGateway floodgate) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
+    this.players = players;
+    this.floodgate = floodgate;
   }
 
   @EventHandler
@@ -67,7 +76,7 @@ public final class PreLoginListener implements Listener {
     }
     String hostAddress = event.getAddress().getHostAddress();
     long count =
-        Bukkit.getOnlinePlayers().stream()
+        players.getOnlinePlayers().stream()
             .filter(player -> {
               try {
                 return player.getAddress() != null
@@ -83,14 +92,13 @@ public final class PreLoginListener implements Listener {
   }
 
   private boolean checkFloodgatePrefixProtect(AsyncPlayerPreLoginEvent event, String name) {
-    if (!settings.isFloodgatePrefixProtect()
-        || Bukkit.getPluginManager().getPlugin("floodgate") == null) {
+    if (!settings.isFloodgatePrefixProtect() || !floodgate.isAvailable()) {
       return false;
     }
     try {
-      String prefix = FloodgateApi.getInstance().getPlayerPrefix();
+      String prefix = floodgate.getPlayerPrefix();
       if (name.toLowerCase().startsWith(prefix.toLowerCase())
-          && !FloodgateApi.getInstance().isFloodgatePlayer(event.getUniqueId())) {
+          && !floodgate.isFloodgatePlayer(event.getUniqueId())) {
         event.disallow(
             AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
             MessageKey.ILLEGAL_BEDROCK_NAME.get(prefix));

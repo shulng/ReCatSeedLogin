@@ -28,6 +28,7 @@ public final class TwoFactorService {
   private final PluginScheduler scheduler;
   private final SecretCodec secretCodec;
   private final Logger logger;
+  private final TwoFactorMessageUtil messageUtil;
 
   public TwoFactorService(
       TwoFactorSettings settings,
@@ -38,7 +39,8 @@ public final class TwoFactorService {
       TwoFactorLimiter limiter,
       PluginScheduler scheduler,
       SecretCodec secretCodec,
-      Logger logger) {
+      Logger logger,
+      TwoFactorMessageUtil messageUtil) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -48,6 +50,7 @@ public final class TwoFactorService {
     this.scheduler = scheduler;
     this.secretCodec = secretCodec;
     this.logger = logger;
+    this.messageUtil = messageUtil;
   }
 
   public boolean requiresTwoFactor(LoginPlayer player) {
@@ -244,22 +247,22 @@ public final class TwoFactorService {
 
   private void sendSecret(Player player, String secret) {
     String uri = TotpUtil.buildOtpAuthUri(settings.getTwoFactorIssuer(), player.getName(), secret);
-    TwoFactorMessageUtil.sendText(player, MessageKey.TWO_FACTOR_SECRET_SENT.get());
-    TwoFactorMessageUtil.send(
+    messageUtil.sendText(player, MessageKey.TWO_FACTOR_SECRET_SENT.get());
+    messageUtil.send(
         player,
         Collections.singletonList(
             new TwoFactorMessageUtil.MessageLine(
                 MessageKey.TWO_FACTOR_SECRET_LABEL.get(secret),
                 secret,
                 MessageKey.TWO_FACTOR_SECRET_HOVER.get())));
-    TwoFactorMessageUtil.send(
+    messageUtil.send(
         player,
         Collections.singletonList(
             new TwoFactorMessageUtil.MessageLine(
                 MessageKey.TWO_FACTOR_URI_LABEL.get(uri),
                 uri,
                 MessageKey.TWO_FACTOR_URI_HOVER.get())));
-    TwoFactorMessageUtil.sendText(player, MessageKey.TWO_FACTOR_VERIFY_PROMPT.get());
+    messageUtil.sendText(player, MessageKey.TWO_FACTOR_VERIFY_PROMPT.get());
   }
 
   private void showRecoveryCodes(Player player, List<String> codes) {
@@ -272,7 +275,7 @@ public final class TwoFactorService {
       if (all.length() > 0) all.append('\n');
       all.append(code);
     }
-    TwoFactorMessageUtil.send(
+    messageUtil.send(
         player,
         Collections.singletonList(
             new TwoFactorMessageUtil.MessageLine(
@@ -283,7 +286,7 @@ public final class TwoFactorService {
       final String code = codes.get(i);
       scheduler.runTaskLater(
           () ->
-              TwoFactorMessageUtil.send(
+              messageUtil.send(
                   player,
                   Collections.singletonList(
                       new TwoFactorMessageUtil.MessageLine(

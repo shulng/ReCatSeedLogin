@@ -7,6 +7,8 @@ import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.EventPublisher;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
@@ -14,7 +16,6 @@ import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import java.util.List;
 import java.util.UUID;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /** 组合根：用现有 Bukkit 服务实现各用例的 Port。 */
@@ -33,6 +34,8 @@ public final class BukkitApplicationGateway
   private final LocationService locations;
   private final ProtocolBridge protocol;
   private final PluginScheduler scheduler;
+  private final PlayerDirectory players;
+  private final EventPublisher events;
 
   public BukkitApplicationGateway(
       LoginPolicySettings loginSettings,
@@ -43,7 +46,9 @@ public final class BukkitApplicationGateway
       AccountRepository accounts,
       LocationService locations,
       ProtocolBridge protocol,
-      PluginScheduler scheduler) {
+      PluginScheduler scheduler,
+      PlayerDirectory players,
+      EventPublisher events) {
     this.loginSettings = loginSettings;
     this.emailSettings = emailSettings;
     this.cache = cache;
@@ -53,6 +58,8 @@ public final class BukkitApplicationGateway
     this.locations = locations;
     this.protocol = protocol;
     this.scheduler = scheduler;
+    this.players = players;
+    this.events = events;
   }
 
   private static Player unwrap(ApplicationPlayer player) {
@@ -97,7 +104,7 @@ public final class BukkitApplicationGateway
     CatSeedPlayerLoginEvent event =
         new CatSeedPlayerLoginEvent(
             unwrap(player), email, CatSeedPlayerLoginEvent.Result.FAIL);
-    Bukkit.getServer().getPluginManager().callEvent(event);
+    events.callEvent(event);
   }
 
   @Override
@@ -152,8 +159,8 @@ public final class BukkitApplicationGateway
 
   @Override
   public void fireRegisterEvent(String name) {
-    CatSeedPlayerRegisterEvent event = new CatSeedPlayerRegisterEvent(Bukkit.getPlayer(name));
-    Bukkit.getServer().getPluginManager().callEvent(event);
+    CatSeedPlayerRegisterEvent event = new CatSeedPlayerRegisterEvent(players.getPlayer(name));
+    events.callEvent(event);
   }
 
   @Override
@@ -168,13 +175,13 @@ public final class BukkitApplicationGateway
 
   @Override
   public ApplicationPlayer findOnline(UUID uniqueId) {
-    Player player = Bukkit.getPlayer(uniqueId);
+    Player player = players.getPlayer(uniqueId);
     return player == null ? null : new BukkitApplicationPlayer(player);
   }
 
   @Override
   public ApplicationPlayer findOnline(String name) {
-    Player player = Bukkit.getPlayer(name);
+    Player player = players.getPlayer(name);
     return player == null ? null : new BukkitApplicationPlayer(player);
   }
 

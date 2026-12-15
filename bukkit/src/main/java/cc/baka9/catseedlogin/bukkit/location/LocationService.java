@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.location;
 
 import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
+import cc.baka9.catseedlogin.bukkit.platform.WorldGateway;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.repository.LocationRepository;
 import java.util.Optional;
@@ -14,16 +15,19 @@ public final class LocationService {
   private final LocationRepository locations;
   private final PluginScheduler scheduler;
   private final Logger logger;
+  private final LocationCodec codec;
 
   public LocationService(
       LoginPolicySettings settings,
       LocationRepository locations,
       PluginScheduler scheduler,
-      Logger logger) {
+      Logger logger,
+      WorldGateway worldGateway) {
     this.settings = settings;
     this.locations = locations;
     this.scheduler = scheduler;
     this.logger = logger;
+    this.codec = new LocationCodec(worldGateway);
   }
 
   public Optional<Location> getOfflineLocation(Player player) {
@@ -32,7 +36,7 @@ public final class LocationService {
     }
     try {
       return Optional.ofNullable(
-          LocationCodec.decode(locations.findLocation(player.getName()), logger));
+          codec.decode(locations.findLocation(player.getName()), logger));
     } catch (RuntimeException e) {
       logger.warning("读取离线位置失败: " + player.getName() + " - " + e.getMessage());
       return Optional.empty();
@@ -40,7 +44,7 @@ public final class LocationService {
   }
 
   public void saveAsync(Player player) {
-    String location = LocationCodec.encode(player.getLocation());
+    String location = codec.encode(player.getLocation());
     if (location == null) {
       return;
     }
@@ -55,7 +59,7 @@ public final class LocationService {
   }
 
   public void saveSync(Player player) {
-    String location = LocationCodec.encode(player.getLocation());
+    String location = codec.encode(player.getLocation());
     if (location != null) {
       try {
         locations.updateLocation(player.getName(), location);
@@ -83,6 +87,6 @@ public final class LocationService {
 
   public Location spawnLocation() {
     Location configured = settings.getSpawnLocation();
-    return configured != null ? configured : LocationCodec.defaultSpawn(logger);
+    return configured != null ? configured : codec.defaultSpawn(logger);
   }
 }

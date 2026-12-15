@@ -1,7 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
 import cc.baka9.catseedlogin.bukkit.config.BukkitConfigManager;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.ArrayList;
@@ -11,12 +11,15 @@ import org.bukkit.command.CommandSender;
 
 /** 登录前命令白名单管理子命令。 */
 public final class AdminWhitelistCommand implements AdminSubCommand {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final BukkitConfigManager configManager;
+  private final Runnable reloadAction;
 
-  public AdminWhitelistCommand(Settings settings) {
+  public AdminWhitelistCommand(
+      LoginPolicySettings settings, BukkitConfigManager configManager, Runnable reloadAction) {
     this.settings = settings;
-    this.configManager = settings.getConfigManager();
+    this.configManager = configManager;
+    this.reloadAction = reloadAction;
   }
 
   @Override
@@ -47,7 +50,7 @@ public final class AdminWhitelistCommand implements AdminSubCommand {
       List<String> patterns = currentPatterns();
       patterns.add(regex);
       configManager.set(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST, patterns);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED.get(regex));
     }
     return true;
@@ -62,7 +65,7 @@ public final class AdminWhitelistCommand implements AdminSubCommand {
       List<String> patterns = currentPatterns();
       patterns.removeIf(pattern -> pattern.equals(regex));
       configManager.set(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST, patterns);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_REMOVED.get(regex));
     } else {
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS.get(regex));

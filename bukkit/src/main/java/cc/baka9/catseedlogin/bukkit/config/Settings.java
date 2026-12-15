@@ -44,10 +44,6 @@ public final class Settings
     return value == null ? null : value.clone();
   }
 
-  public BukkitConfigManager getConfigManager() {
-    return configManager;
-  }
-
   @Override
   public int getIpRegisterCountLimit() {
     return snapshot.ipRegisterCountLimit;

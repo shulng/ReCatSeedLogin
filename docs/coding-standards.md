@@ -7,9 +7,9 @@
 - `common` 是纯 Java 模块，禁止出现 `org.bukkit`、`net.md_5.bungee`、`com.velocitypowered` 等平台类型。需要平台能力时，在 `common` 定义接口，在平台模块实现。
 - `bukkit`、`bungee`、`velocity` 只依赖 `common`，三个平台模块之间不得互相依赖。
 - 依赖方向固定为：组合根 → 模块/监听器/命令 → 业务服务 → 仓储接口 → JDBC 实现。下层不得反向引用上层。
-- 组合根（Bukkit 的 `CatSeedLogin`、Bungee/Velocity 的 `PluginMain`）是唯一创建并连接对象的地方。不要在业务类中调用 `getInstance()`、静态单例或自行 `new` 协作者。
+- 组合根（Bukkit 的 `CatSeedLoginBootstrap`，`CatSeedLogin` 只保留生命周期委托；Bungee/Velocity 的 `PluginMain`）是唯一创建并连接对象的地方。不要在业务类中调用 `getInstance()`、静态单例或自行 `new` 协作者。
 - 构造函数显式列出依赖；可选依赖用重载构造函数或参数对象表达，禁止在字段初始化时隐式创建另一层服务。
-- 进程级基础设施（如调度器、加密器）同样通过构造注入。只有语言资源这类无状态常量允许静态访问。
+- 进程级基础设施（如调度器、加密器）同样通过构造注入。静态访问仅限语言资源这类无状态常量与 `platform.BukkitPlatformAdapter` 的 Bukkit 适配调用。
 
 ## 2. 配置
 
@@ -24,7 +24,8 @@
 ## 3. 服务与平台边界
 
 - 业务服务只依赖接口和值对象，不直接调用 `Bukkit.getServer()`、`Bukkit.getPlayerExact()` 等静态入口；需要在线玩家、消息、踢出、传送等能力时，通过平台抽象接口注入。
-- 玩家命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `BukkitApplicationPlayer` 是唯一的平台适配层）。
+- Bukkit 平台静态入口统一经 `bukkit.platform` 四个窄端口注入：`PlayerDirectory`、`EventPublisher`、`WorldGateway`、`FloodgateGateway`，唯一实现为组合根创建的 `BukkitPlatformAdapter`。除该适配器、`CatSeedLoginBootstrap` 的 ServicesManager 注册/注销与对外 `CatSeedLoginAPI` 外，业务代码不得直接出现 `Bukkit.get*()`、`getServer()`、`getPluginManager()`。
+- 玩家命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `BukkitApplicationPlayer` 是 application 层的平台适配边界）。
 - 数据库访问统一走 `DatabaseManager.withConnection(ConnectionWork)`：回调在 `DatabaseManager` 的连接锁内执行，不得保存 `Connection` 或嵌套调用；抛出 `SQLException` / `RuntimeException` 时当前连接会被关闭。禁止恢复 `ConnectionProvider` 或裸 `get()` 连接访问。
 - Bukkit 调度统一使用 `PluginScheduler` 接口（Paper 实现为 `PaperPluginScheduler`），业务类不得依赖 `CatScheduler` 静态方法。
 - 加密密钥使用 `SecretCodec` 实例，由组合根创建并注入；禁止恢复 `SecretCodec.init` 之类的静态入口。
@@ -39,6 +40,7 @@
 - 模块启动失败时由 `BukkitModuleManager` 逆序回滚；新模块必须保证部分初始化后可以安全关闭。
 - `BukkitModuleManager.getAttempts()` 记录每轮 enable 的模块级尝试；回滚时的次生异常用 `addSuppressed` 保留，日志必须带模块名。
 - 监听器与命令的注册、注销集中在对应模块，不在业务服务中散落注册逻辑。
+- 组合根装配与生命周期编排在 `bootstrap.CatSeedLoginBootstrap`；`CatSeedLogin` 只保留 `onEnable`/`onDisable` 委托。
 
 ## 5. 命令与消息
 
@@ -64,7 +66,7 @@
 
 - [ ] 新依赖是否指向正确的层，是否出现平台类型泄漏到 `common`？
 - [ ] 配置项是否只在 `ConfigKeys` 定义一次，模板与默认值是否同步？
-- [ ] 是否新增了静态单例或 `getInstance()` 调用？
+- [ ] 是否新增了静态单例或 `getInstance()` 调用？是否绕过 `platform/*` 四个端口直接调用 Bukkit 静态入口？
 - [ ] 监听器/命令是否只做适配，业务逻辑是否在服务层？
 - [ ] 用户可见文本是否全部走 `MessageKey`？
 - [ ] 是否补充了对应测试，`./gradlew build` 是否通过？

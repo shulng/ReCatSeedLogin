@@ -19,7 +19,7 @@ CatSeedLogin (root shadowJar)
 ## 2. Bukkit 依赖方向
 
 ```
-CatSeedLogin（组合根，唯一创建和连接对象的地方）
+CatSeedLogin → CatSeedLoginBootstrap（组合根，唯一创建和连接对象的地方）
     ↓
 module/*（生命周期：Database、Integration、Listener、Command、Runtime）
     ↓
@@ -32,14 +32,17 @@ player / twofactor / email / location / protocol / task（业务服务）
 repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseConnection
 ```
 
+`platform/*`（`PlayerDirectory` / `EventPublisher` / `WorldGateway` / `FloodgateGateway`）由组合根创建的唯一 `BukkitPlatformAdapter` 实现，通过构造器注入到业务服务与入口。
+
 规则：
 
 1. 下层不知道上层存在。仓储不引用服务，服务不引用命令或监听器。
 2. 平台入口只依赖它真正使用的服务，不通过全局 `getInstance()` 取对象。
 3. 构造器显式声明依赖。需要默认值时在组合根创建，不在服务内部 new 全局对象。
-4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。只有 `I18n`/`MessageKey` 的只读消息资源允许静态访问。
+4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。静态访问只允许 `I18n`/`MessageKey` 的只读消息资源和 `platform.BukkitPlatformAdapter` 的 Bukkit 适配调用；组合根 `CatSeedLoginBootstrap` 只做 ServicesManager 注册/注销，`CatSeedLoginAPI` 是对外查询入口。
 5. `Settings` 是组合根持有的配置实现；消费方按用途声明 `LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings` 或 `DatabaseSettings` 只读接口，不把整个 `Settings` 当作通用依赖。
 6. 5 个玩家命令只做参数、权限与 `CommandSender` 适配，业务用例在 `application` 的 `*ApplicationService`；应用服务只依赖自身 Port 接口与值对象，不 import `org.bukkit`。
+7. Bukkit 平台静态入口（玩家、事件、世界、Floodgate）统一从 `platform/*` 四个窄端口注入；除 `BukkitPlatformAdapter`、组合根的服务注册/注销和对外 `CatSeedLoginAPI` 外，不得直接出现 `Bukkit.get*()` / `getServer()` / `getPluginManager()`。
 
 ## 3. 核心服务
 
@@ -49,6 +52,8 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `config.Settings` | 运行时配置只读视图。`reload()` 原子替换不可变 `SettingsSnapshot`，getter 只读快照；同时实现五个领域只读接口，消费方只依赖自己的接口。写配置走 `ConfigManager.set` + `reload()`。 |
 | `config.SettingsSnapshot` | `Settings` 的不可变快照：47 个 final 字段，`reload()` 时整包原子替换。 |
 | `config.DatabaseConfig` | 数据库连接参数的不可变快照。 |
+| `bootstrap.CatSeedLoginBootstrap` | 组合根装配器：创建 Bukkit 全对象图、按序启停模块并集中处理失败清理；`CatSeedLogin` 只保留生命周期委托。 |
+| `platform.PlayerDirectory` / `EventPublisher` / `WorldGateway` / `FloodgateGateway` | Bukkit 平台能力窄端口：在线玩家目录、事件调用与注册、世界读取、Floodgate 兼容；`BukkitPlatformAdapter` 是唯一实现。 |
 | `database.DatabaseManager` | 选择 MySQL/SQLite、创建连接、初始化 schema，并暴露三个仓储；`withConnection(ConnectionWork)` 在连接锁内执行回调和连接失效管理。 |
 | `database.DatabaseConnection` | 连接生命周期与 JDBC 细节；`MySQL`/`SQLite` 只提供各自实现。 |
 | `database.JdbcAccountRepository` | 账号表读写。 |
@@ -67,7 +72,7 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 
 ## 4. 模块生命周期
 
-`CatSeedLogin` 只做三件事：读取配置、创建服务、按顺序注册模块。
+`CatSeedLogin` 只把生命周期转交 `CatSeedLoginBootstrap`；组合根装配器负责读取配置、创建服务、按顺序注册模块。
 
 `BukkitModuleManager` 按注册顺序 `enable()`，关闭时逆序 `disable()`。某个模块启动失败时，已经启动的模块会按逆序回滚，每个模块最多关闭一次。`getAttempts()` 记录每轮 enable 的模块级尝试与结果；回滚时的次生异常以 suppressed 保留，日志带模块名。
 
@@ -100,7 +105,7 @@ Bungee 与 Velocity 使用同一套共享抽象：
 1. 业务逻辑放进 `player`、`twofactor` 等现有服务，或新建单一职责服务。
 2. 若需要数据库，先在 `common.repository` 定义接口，再在 `database` 实现 JDBC 版本。
 3. 平台入口放 `listener` 或 `command`，构造器注入所需服务。
-4. 在 `CatSeedLogin` 创建对象并通过对应模块注册。
+4. 在 `CatSeedLoginBootstrap` 创建对象并通过对应模块注册。
 5. 为纯逻辑补 `common/src/test` 下的 JUnit 测试，再跑 `./gradlew build`。
 
 ## 7. 构建与测试

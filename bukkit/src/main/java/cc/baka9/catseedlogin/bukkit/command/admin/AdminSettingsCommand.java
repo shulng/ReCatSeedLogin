@@ -1,7 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
 import cc.baka9.catseedlogin.bukkit.config.BukkitConfigManager;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.common.config.ConfigKey;
 import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -11,12 +11,15 @@ import org.bukkit.entity.Player;
 
 /** 配置项管理子命令：布尔开关、数字限制与登录出生点。 */
 public final class AdminSettingsCommand implements AdminSubCommand {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final BukkitConfigManager configManager;
+  private final Runnable reloadAction;
 
-  public AdminSettingsCommand(Settings settings) {
+  public AdminSettingsCommand(
+      LoginPolicySettings settings, BukkitConfigManager configManager, Runnable reloadAction) {
     this.settings = settings;
-    this.configManager = settings.getConfigManager();
+    this.configManager = configManager;
+    this.reloadAction = reloadAction;
   }
 
   @Override
@@ -154,7 +157,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
     try {
       int value = Integer.parseInt(args[1]);
       configManager.set(ConfigKeys.BEFORE_LOGIN_AUTO_KICK, value);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(
           value > 0
               ? MessageKey.ADMIN_AUTO_KICK_SET.get(value)
@@ -170,7 +173,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
     try {
       long value = Long.parseLong(args[1]);
       configManager.set(ConfigKeys.LOGIN_REENTER_INTERVAL, value);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(MessageKey.ADMIN_REENTER_INTERVAL_SET.get(value));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
@@ -185,7 +188,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
       int maxLength = Integer.parseInt(args[2]);
       configManager.set(ConfigKeys.MIN_NAME_LENGTH, minLength);
       configManager.set(ConfigKeys.MAX_NAME_LENGTH, maxLength);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(MessageKey.ADMIN_ID_LENGTH_SET.get(minLength, maxLength));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
@@ -198,7 +201,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
     try {
       int value = Integer.parseInt(args[1]);
       configManager.set(ConfigKeys.LOGIN_IP_COUNT_LIMIT, value);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(MessageKey.ADMIN_IP_LOGIN_LIMIT_SET.get(value));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
@@ -211,7 +214,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
     try {
       int value = Integer.parseInt(args[1]);
       configManager.set(ConfigKeys.LOGIN_IP_REGISTER_LIMIT, value);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(MessageKey.ADMIN_IP_REG_LIMIT_SET.get(value));
     } catch (NumberFormatException e) {
       sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
@@ -226,7 +229,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
       return true;
     }
     configManager.setSpawnLocation(((Player) sender).getLocation());
-    settings.reload();
+    reloadAction.run();
     sender.sendMessage(MessageKey.SPAWN_LOCATION_SET_MSG.get());
     return true;
   }
@@ -236,7 +239,7 @@ public final class AdminSettingsCommand implements AdminSubCommand {
     try {
       boolean value = !setting.getter.getAsBoolean();
       configManager.set(setting.key, value);
-      settings.reload();
+      reloadAction.run();
       sender.sendMessage(
           value
               ? MessageKey.ADMIN_TOGGLE_ON.get(setting.label)

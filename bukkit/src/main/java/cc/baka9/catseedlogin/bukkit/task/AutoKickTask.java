@@ -4,11 +4,11 @@ import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /** 未登录自动踢出。两步验证等待时间与普通登录超时分开计算。 */
@@ -18,6 +18,7 @@ public final class AutoKickTask implements Runnable {
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
+  private final PlayerDirectory players;
   private final Map<String, Long> joinTimes = new ConcurrentHashMap<>();
 
   public AutoKickTask(
@@ -25,12 +26,14 @@ public final class AutoKickTask implements Runnable {
       TwoFactorSettings twoFactorSettings,
       PlayerCache cache,
       LoginSessions sessions,
-      TwoFactorState twoFactorState) {
+      TwoFactorState twoFactorState,
+      PlayerDirectory players) {
     this.loginSettings = loginSettings;
     this.twoFactorSettings = twoFactorSettings;
     this.cache = cache;
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
+    this.players = players;
   }
 
   @Override
@@ -38,7 +41,7 @@ public final class AutoKickTask implements Runnable {
     int autoKick = loginSettings.getAutoKick();
     if (!cache.isLoaded() || autoKick < 1) return;
     long now = System.currentTimeMillis();
-    for (Player player : Bukkit.getOnlinePlayers()) {
+    for (Player player : players.getOnlinePlayers()) {
       try {
         checkPlayer(player, autoKick, now);
       } catch (Exception e) {

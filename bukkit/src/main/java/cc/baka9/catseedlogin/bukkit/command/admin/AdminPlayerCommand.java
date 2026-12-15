@@ -4,6 +4,7 @@ import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
@@ -13,7 +14,6 @@ import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.util.logging.Logger;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -28,6 +28,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   private final ProtocolBridge protocol;
   private final PluginScheduler scheduler;
   private final Logger logger;
+  private final PlayerDirectory players;
 
   public AdminPlayerCommand(
       LoginPolicySettings settings,
@@ -38,7 +39,8 @@ public final class AdminPlayerCommand implements AdminSubCommand {
       LocationService locations,
       ProtocolBridge protocol,
       PluginScheduler scheduler,
-      Logger logger) {
+      Logger logger,
+      PlayerDirectory players) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -48,6 +50,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
     this.protocol = protocol;
     this.scheduler = scheduler;
     this.logger = logger;
+    this.players = players;
   }
 
   @Override
@@ -72,7 +75,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
         sessions.remove(loginPlayer);
         sender.sendMessage(MessageKey.ACCOUNT_DELETED.get(loginPlayer.getName()));
         scheduler.runTask(() -> {
-          Player player = Bukkit.getPlayerExact(loginPlayer.getName());
+          Player player = players.getPlayerExact(loginPlayer.getName());
           if (player != null && player.isOnline()) {
             player.kickPlayer(MessageKey.ACCOUNT_DELETED_KICK.get());
           }
@@ -100,7 +103,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
       return true;
     }
     sender.sendMessage(MessageKey.ADMIN_2FA_DISABLED.get(name));
-    Player target = Bukkit.getPlayerExact(name);
+    Player target = players.getPlayerExact(name);
     if (target != null && target.isOnline()) {
       target.sendMessage(MessageKey.TWO_FACTOR_DISABLED_BY_ADMIN.get());
     }
@@ -159,7 +162,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   }
 
   private void notifyPlayerPasswordChanged(LoginPlayer loginPlayer) {
-    Player player = Bukkit.getPlayer(loginPlayer.getName());
+    Player player = players.getPlayer(loginPlayer.getName());
     if (player == null || !player.isOnline()) {
       return;
     }
