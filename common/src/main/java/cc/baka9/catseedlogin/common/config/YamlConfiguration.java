@@ -80,8 +80,34 @@ public class YamlConfiguration {
     }
   }
 
+  /** 返回配置树的只读快照；调用方无法通过返回的 Map 修改内部数据。 */
   public Map<String, Object> getDataMap() {
+    @SuppressWarnings("unchecked")
+    Map<String, Object> snapshot = (Map<String, Object>) immutableValue(data);
+    return snapshot;
+  }
+
+  /** 同包配置管理代码使用的内部可变视图；外部调用方应使用 {@link #getDataMap()}。 */
+  Map<String, Object> internalData() {
     return data;
+  }
+
+  private static Object immutableValue(Object value) {
+    if (value instanceof Map) {
+      Map<String, Object> copy = new LinkedHashMap<>();
+      for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+        copy.put(String.valueOf(entry.getKey()), immutableValue(entry.getValue()));
+      }
+      return Collections.unmodifiableMap(copy);
+    }
+    if (value instanceof List) {
+      List<Object> copy = new ArrayList<>();
+      for (Object item : (List<?>) value) {
+        copy.add(immutableValue(item));
+      }
+      return Collections.unmodifiableList(copy);
+    }
+    return value;
   }
 
   @SuppressWarnings("unchecked")

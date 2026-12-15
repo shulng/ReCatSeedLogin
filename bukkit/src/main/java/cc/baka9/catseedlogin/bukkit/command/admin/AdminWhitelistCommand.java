@@ -1,16 +1,22 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
+import cc.baka9.catseedlogin.bukkit.config.BukkitConfigManager;
 import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.bukkit.command.CommandSender;
 
 /** 登录前命令白名单管理子命令。 */
 public final class AdminWhitelistCommand implements AdminSubCommand {
   private final Settings settings;
+  private final BukkitConfigManager configManager;
 
   public AdminWhitelistCommand(Settings settings) {
     this.settings = settings;
+    this.configManager = settings.getConfigManager();
   }
 
   @Override
@@ -34,12 +40,14 @@ public final class AdminWhitelistCommand implements AdminSubCommand {
       return false;
     }
     String regex = joinArgs(args, 1);
-    Pattern pattern = Pattern.compile(regex);
+    Pattern.compile(regex);
     if (containsRegex(regex)) {
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_ALREADY_EXISTS.get(regex));
     } else {
-      settings.getCommandWhiteList().add(pattern);
-      settings.save();
+      List<String> patterns = currentPatterns();
+      patterns.add(regex);
+      configManager.set(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST, patterns);
+      settings.reload();
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED.get(regex));
     }
     return true;
@@ -51,13 +59,23 @@ public final class AdminWhitelistCommand implements AdminSubCommand {
     }
     String regex = joinArgs(args, 1);
     if (containsRegex(regex)) {
-      settings.getCommandWhiteList().removeIf(pattern -> pattern.toString().equals(regex));
-      settings.save();
+      List<String> patterns = currentPatterns();
+      patterns.removeIf(pattern -> pattern.equals(regex));
+      configManager.set(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST, patterns);
+      settings.reload();
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_REMOVED.get(regex));
     } else {
       sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS.get(regex));
     }
     return true;
+  }
+
+  private List<String> currentPatterns() {
+    List<String> patterns = new ArrayList<>();
+    for (Pattern pattern : settings.getCommandWhiteList()) {
+      patterns.add(pattern.toString());
+    }
+    return patterns;
   }
 
   private static String joinArgs(String[] args, int from) {

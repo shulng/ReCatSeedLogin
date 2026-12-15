@@ -1,5 +1,11 @@
 package cc.baka9.catseedlogin.bukkit;
 
+import cc.baka9.catseedlogin.bukkit.application.BindEmailApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.BukkitApplicationGateway;
+import cc.baka9.catseedlogin.bukkit.application.ChangePasswordApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.LoginApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.RegisterApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.ResetPasswordApplicationService;
 import cc.baka9.catseedlogin.bukkit.command.CommandBindEmail;
 import cc.baka9.catseedlogin.bukkit.command.CommandCatSeedLogin;
 import cc.baka9.catseedlogin.bukkit.command.CommandChangePassword;
@@ -117,6 +123,26 @@ public class CatSeedLogin extends JavaPlugin {
       TaskRegistry taskRegistry = new TaskRegistry(autoKickTask, reminderTask, scheduler);
       Communication communication =
           new Communication(settings, cache, sessions, scheduler, getLogger());
+      BukkitApplicationGateway gateway =
+          new BukkitApplicationGateway(
+              settings,
+              settings,
+              cache,
+              sessions,
+              twoFactorState,
+              database.accounts(),
+              locations,
+              protocol,
+              scheduler);
+      LoginApplicationService loginService =
+          new LoginApplicationService(settings, settings, gateway, getLogger());
+      RegisterApplicationService registerService = new RegisterApplicationService(gateway);
+      ChangePasswordApplicationService changePasswordService =
+          new ChangePasswordApplicationService(gateway);
+      BindEmailApplicationService bindEmailService =
+          new BindEmailApplicationService(emailCodes, emailService::send, gateway);
+      ResetPasswordApplicationService resetPasswordService =
+          new ResetPasswordApplicationService(emailCodes, emailService::send, gateway);
 
       List<Listener> listeners =
           Arrays.asList(
@@ -145,60 +171,13 @@ public class CatSeedLogin extends JavaPlugin {
       CommandCatSeedLogin rootCommand = new CommandCatSeedLogin(adminCommands, settings, cache);
       List<CommandRegistration> registrations =
           Arrays.asList(
+              new CommandRegistration("login", new CommandLogin(loginService), null),
+              new CommandRegistration("register", new CommandRegister(registerService), null),
               new CommandRegistration(
-                  "login",
-                  new CommandLogin(
-                      settings,
-                      settings,
-                      settings,
-                      cache,
-                      sessions,
-                      twoFactorState,
-                      database.accounts(),
-                      scheduler,
-                      getLogger()),
-                  null),
+                  "changepassword", new CommandChangePassword(changePasswordService), null),
+              new CommandRegistration("bindemail", new CommandBindEmail(bindEmailService), null),
               new CommandRegistration(
-                  "register",
-                  new CommandRegister(settings, cache, sessions, database.accounts(), scheduler),
-                  null),
-              new CommandRegistration(
-                  "changepassword",
-                  new CommandChangePassword(
-                      settings,
-                      cache,
-                      sessions,
-                      database.accounts(),
-                      locations,
-                      protocol,
-                      scheduler),
-                  null),
-              new CommandRegistration(
-                  "bindemail",
-                  new CommandBindEmail(
-                      settings,
-                      settings,
-                      cache,
-                      sessions,
-                      emailCodes,
-                      emailService,
-                      database.accounts(),
-                      scheduler),
-                  null),
-              new CommandRegistration(
-                  "resetpassword",
-                  new CommandResetPassword(
-                      settings,
-                      settings,
-                      cache,
-                      sessions,
-                      emailCodes,
-                      emailService,
-                      database.accounts(),
-                      locations,
-                      protocol,
-                      scheduler),
-                  null),
+                  "resetpassword", new CommandResetPassword(resetPasswordService), null),
               new CommandRegistration("2fa", new CommandTwoFactor(twoFactorService), null),
               new CommandRegistration("catseedlogin", rootCommand, rootCommand));
 

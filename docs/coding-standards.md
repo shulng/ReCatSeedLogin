@@ -16,14 +16,16 @@
 - 所有配置项必须在 `common/config/ConfigKeys` 注册为 `ConfigKey<T>`，路径引用 `ConfigConstants.Path`，默认值引用 `ConfigConstants.DEFAULT_*` 或就地声明。
 - 读取配置使用 `configManager.get(ConfigKey)`，写入使用 `set(ConfigKey, value)`（立即落盘）或 `setRaw(ConfigKey, value)`（批量修改后统一保存）。
 - 禁止在业务代码中硬编码 YAML 路径字符串；新增配置项时同步更新 `common/src/main/resources/config.yml` 并补测试。
-- `BaseConfigManager` 中保留的具名 getter 仅为兼容旧调用方，新代码不得继续增加此类方法。
-- Bukkit 的 `Settings` 是面向运行时的类型化视图，负责把配置值加载为字段；其 setter 修改后必须调用 `save()` 才会持久化。其他平台直接使用 `ConfigManager`。
+- `BaseConfigManager` 只保留 `ConfigKey` 类型的 `get` / `set` / `setRaw`；legacy 具名 getter 已删除，不得再新增。
+- Bukkit 的 `Settings` 是只读运行时视图，内部持不可变 `SettingsSnapshot`，`reload()` 原子切换。禁止添加 setter 或可变镜像字段；写配置走 `configManager.set(ConfigKey, value)` 后再 `settings.reload()`。其他平台直接使用 `ConfigManager`。
 - Bukkit 配置的消费方只声明自己用到的只读接口（`LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings`、`DatabaseSettings`），不得把整个 `Settings` 作为构造参数或字段类型；`Settings` 作为实现只在组合根传入。
 - 配置模板头部版本号必须与 `gradle.properties` 的 `releaseVersion` 保持一致，发版时一并检查。
 
 ## 3. 服务与平台边界
 
 - 业务服务只依赖接口和值对象，不直接调用 `Bukkit.getServer()`、`Bukkit.getPlayerExact()` 等静态入口；需要在线玩家、消息、踢出、传送等能力时，通过平台抽象接口注入。
+- 玩家命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `BukkitApplicationPlayer` 是唯一的平台适配层）。
+- 数据库访问统一走 `DatabaseManager.withConnection(ConnectionWork)`：回调在 `DatabaseManager` 的连接锁内执行，不得保存 `Connection` 或嵌套调用；抛出 `SQLException` / `RuntimeException` 时当前连接会被关闭。禁止恢复 `ConnectionProvider` 或裸 `get()` 连接访问。
 - Bukkit 调度统一使用 `PluginScheduler` 接口（Paper 实现为 `PaperPluginScheduler`），业务类不得依赖 `CatScheduler` 静态方法。
 - 加密密钥使用 `SecretCodec` 实例，由组合根创建并注入；禁止恢复 `SecretCodec.init` 之类的静态入口。
 - 代理端共享流程放在 `common/proxy`：`ProxyLoginGate` 负责登录门禁，平台监听器只做事件类型转换；聊天命令拦截、服务器切换、keep-alive、断开清理不得在 Bungee 与 Velocity 各写一份。
@@ -47,6 +49,7 @@
 ## 6. 测试
 
 - 纯逻辑（配置键、会话注册表、通信签名、命令补全等）必须在 `common/src/test` 下有 JUnit 5 测试。
+- 平台侧纯逻辑可在 `bukkit/src/test` 写 JUnit 5 测试（`./gradlew :bukkit:test`）；提交前仍运行 `./gradlew build`。
 - 平台相关逻辑优先抽到 `common` 的接口后测试；无法抽离时至少保证编译与启动路径可验证。
 - 提交前运行 `./gradlew build`；只改 common 时可先跑 `./gradlew :common:test`。
 

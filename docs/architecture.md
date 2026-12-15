@@ -25,6 +25,8 @@ module/*（生命周期：Database、Integration、Listener、Command、Runtime�
     ↓
 listener/* / command/*（平台入口，只做参数转换与转发）
     ↓
+application/*（玩家命令用例：登录、注册、改密、绑定邮箱、重置密码）
+    ↓
 player / twofactor / email / location / protocol / task（业务服务）
     ↓
 repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseConnection
@@ -37,20 +39,23 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 3. 构造器显式声明依赖。需要默认值时在组合根创建，不在服务内部 new 全局对象。
 4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。只有 `I18n`/`MessageKey` 的只读消息资源允许静态访问。
 5. `Settings` 是组合根持有的配置实现；消费方按用途声明 `LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings` 或 `DatabaseSettings` 只读接口，不把整个 `Settings` 当作通用依赖。
+6. 5 个玩家命令只做参数、权限与 `CommandSender` 适配，业务用例在 `application` 的 `*ApplicationService`；应用服务只依赖自身 Port 接口与值对象，不 import `org.bukkit`。
 
 ## 3. 核心服务
 
 | 包 | 职责 |
 |---|---|
 | `config.ConfigKey` / `config.ConfigKeys` | 类型化配置键与默认值的单一事实源；路径、类型、默认值集中定义。 |
-| `config.Settings` | 运行时配置模型。基于 `ConfigKeys` 加载/保存，命令通过 setter 修改后再保存；同时实现五个领域只读接口，消费方只依赖自己的接口。 |
+| `config.Settings` | 运行时配置只读视图。`reload()` 原子替换不可变 `SettingsSnapshot`，getter 只读快照；同时实现五个领域只读接口，消费方只依赖自己的接口。写配置走 `ConfigManager.set` + `reload()`。 |
+| `config.SettingsSnapshot` | `Settings` 的不可变快照：47 个 final 字段，`reload()` 时整包原子替换。 |
 | `config.DatabaseConfig` | 数据库连接参数的不可变快照。 |
-| `database.DatabaseManager` | 选择 MySQL/SQLite、创建连接、初始化 schema，并暴露三个仓储。 |
+| `database.DatabaseManager` | 选择 MySQL/SQLite、创建连接、初始化 schema，并暴露三个仓储；`withConnection(ConnectionWork)` 在连接锁内执行回调和连接失效管理。 |
 | `database.DatabaseConnection` | 连接生命周期与 JDBC 细节；`MySQL`/`SQLite` 只提供各自实现。 |
 | `database.JdbcAccountRepository` | 账号表读写。 |
 | `database.JdbcLocationRepository` | 玩家离线位置读写。 |
 | `database.JdbcTwoFactorRepository` | TOTP 密钥与恢复码读写。 |
 | `player.PlayerCache` | 账号缓存；异步加载、按名刷新，不直接访问静态 SQL。 |
+| `application.*ApplicationService` | 玩家命令的用例服务（登录、注册、改密、绑定邮箱、重置密码）；通过 Port/Gateway 调平台与领域服务，不依赖 `org.bukkit`。 |
 | `player.LoginSessions` | 在线登录会话与登录完成事件；通过 `isBedrockLoginBypass`/`isLoopbackLoginBypass`/`isLoginWithSameIpBypass` 暴露登录旁路入口。 |
 | `player.PlayerAccessPolicy` | 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口。 |
 | `twofactor.TwoFactorService` | 两步验证的绑定、验证、恢复、关闭业务。 |

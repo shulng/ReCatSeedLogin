@@ -2,6 +2,7 @@ package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.communication.BaseCommunication;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 
 public class BungeeCommunication extends BaseCommunication {
 
@@ -15,12 +16,12 @@ public class BungeeCommunication extends BaseCommunication {
 
   @Override
   protected String getProxyHost() {
-    return configManager.getProxyHost();
+    return configManager.get(ConfigKeys.PROXY_HOST);
   }
 
   @Override
   protected int getProxyPort() {
-    return configManager.getProxyPort();
+    return configManager.get(ConfigKeys.PROXY_PORT);
   }
 
   @Override
@@ -36,6 +37,6 @@ public class BungeeCommunication extends BaseCommunication {
 
   @Override
   protected String getAuthKey() {
-    return configManager.getAuthKey();
+    return configManager.get(ConfigKeys.PROXY_AUTH_KEY);
   }
 }

@@ -1,9 +1,12 @@
 package cc.baka9.catseedlogin.velocity;
 
+import cc.baka9.catseedlogin.common.config.ConfigConstants;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.proxy.ProxyPlatform;
 import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -26,12 +29,13 @@ public final class VelocityProxyAdapter implements ProxyPlatform {
 
   @Override
   public String getLoginServerName() {
-    return configManager.getLoginServerName();
+    return configManager.get(ConfigKeys.PROXY_LOGIN_SERVER_NAME);
   }
 
   @Override
   public List<Pattern> getCommandWhiteList() {
-    return configManager.getCommandWhiteList();
+    return Collections.unmodifiableList(
+        ConfigConstants.compilePatterns(configManager.get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST)));
   }
 
   @Override
@@ -80,12 +84,12 @@ public final class VelocityProxyAdapter implements ProxyPlatform {
 
   @Override
   public String getProxyAddress() {
-    return configManager.getProxyHost() + ":" + configManager.getProxyPort();
+    return configManager.get(ConfigKeys.PROXY_HOST) + ":" + configManager.get(ConfigKeys.PROXY_PORT);
   }
 
   @Override
   public boolean isLoginServerOnline() {
-    return proxyServer.getServer(configManager.getLoginServerName()).isPresent();
+    return proxyServer.getServer(configManager.get(ConfigKeys.PROXY_LOGIN_SERVER_NAME)).isPresent();
   }
 
   private Player findPlayer(String playerName) {

@@ -1,7 +1,10 @@
 package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
+import cc.baka9.catseedlogin.common.config.ConfigConstants;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.proxy.ProxyPlatform;
+import java.util.Collections;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
@@ -24,12 +27,13 @@ public final class BungeeProxyAdapter implements ProxyPlatform {
 
   @Override
   public String getLoginServerName() {
-    return configManager.getLoginServerName();
+    return configManager.get(ConfigKeys.PROXY_LOGIN_SERVER_NAME);
   }
 
   @Override
   public List<Pattern> getCommandWhiteList() {
-    return configManager.getCommandWhiteList();
+    return Collections.unmodifiableList(
+        ConfigConstants.compilePatterns(configManager.get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST)));
   }
 
   @Override
@@ -79,12 +83,12 @@ public final class BungeeProxyAdapter implements ProxyPlatform {
 
   @Override
   public String getProxyAddress() {
-    return configManager.getProxyHost() + ":" + configManager.getProxyPort();
+    return configManager.get(ConfigKeys.PROXY_HOST) + ":" + configManager.get(ConfigKeys.PROXY_PORT);
   }
 
   @Override
   public boolean isLoginServerOnline() {
-    return proxyServer.getServerInfo(configManager.getLoginServerName()) != null;
+    return proxyServer.getServerInfo(configManager.get(ConfigKeys.PROXY_LOGIN_SERVER_NAME)) != null;
   }
 
   private ProxiedPlayer findPlayer(String playerName) {

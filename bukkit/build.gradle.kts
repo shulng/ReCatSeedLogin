@@ -10,4 +10,10 @@ dependencies {
     implementation(libs.javax.mail)
     implementation(libs.commons.email)
     implementation(libs.morepaperlib)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
