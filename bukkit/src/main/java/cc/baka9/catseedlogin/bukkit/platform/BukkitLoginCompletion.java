@@ -7,6 +7,7 @@ import cc.baka9.catseedlogin.bukkit.player.PlayerIpHistory;
 import cc.baka9.catseedlogin.bukkit.player.PlayerSnapshot;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import org.bukkit.entity.Player;
 
@@ -17,18 +18,21 @@ public final class BukkitLoginCompletion {
   private final PluginScheduler scheduler;
   private final PlayerIpHistory ipHistory;
   private final LocationService locations;
+  private final MessageResolver messageResolver;
 
   public BukkitLoginCompletion(
       LoginSessions sessions,
       EventPublisher events,
       PluginScheduler scheduler,
       PlayerIpHistory ipHistory,
-      LocationService locations) {
+      LocationService locations,
+      MessageResolver messageResolver) {
     this.sessions = sessions;
     this.events = events;
     this.scheduler = scheduler;
     this.ipHistory = ipHistory;
     this.locations = locations;
+    this.messageResolver = messageResolver;
   }
 
   public void completeLogin(Player player, LoginPlayer account) {
@@ -37,7 +41,7 @@ public final class BukkitLoginCompletion {
     events.callEvent(
         new CatSeedPlayerLoginEvent(
             player, account.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS));
-    player.sendMessage(MessageKey.LOGIN_SUCCESS.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_SUCCESS));
     scheduler.updateInventory(player);
     ipHistory.record(snapshot, account);
     locations.restoreAfterLogin(player);

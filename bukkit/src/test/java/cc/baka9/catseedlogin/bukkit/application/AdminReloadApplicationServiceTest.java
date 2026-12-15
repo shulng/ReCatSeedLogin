@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,15 +20,20 @@ class AdminReloadApplicationServiceTest {
     RecordingLogger logger = new RecordingLogger();
     List<String> messages = new ArrayList<>();
 
-    boolean result = new AdminReloadApplicationService(port, logger).reload(messages::add);
+    boolean result =
+        new AdminReloadApplicationService(port, logger, TestMessages::resolve)
+            .reload(messages::add);
 
     assertTrue(result);
     assertEquals(
         Arrays.asList(
-            "reloadConfiguration", "reloadDatabase", "reloadCache", "stopCommunication",
+            "reloadConfiguration",
+            "reloadDatabase",
+            "reloadCache",
+            "stopCommunication",
             "startCommunication"),
         port.calls);
-    assertEquals(Arrays.asList(MessageKey.CONFIG_RELOADED_MSG.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.CONFIG_RELOADED_MSG)), messages);
     assertTrue(logger.warnings.isEmpty());
   }
 
@@ -37,13 +43,13 @@ class AdminReloadApplicationServiceTest {
     List<String> messages = new ArrayList<>();
 
     assertTrue(
-        new AdminReloadApplicationService(port, new RecordingLogger()).reload(messages::add));
+        new AdminReloadApplicationService(port, new RecordingLogger(), TestMessages::resolve)
+            .reload(messages::add));
 
     assertEquals(
-        Arrays.asList(
-            "reloadConfiguration", "reloadDatabase", "reloadCache", "stopCommunication"),
+        Arrays.asList("reloadConfiguration", "reloadDatabase", "reloadCache", "stopCommunication"),
         port.calls);
-    assertEquals(Arrays.asList(MessageKey.CONFIG_RELOADED_MSG.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.CONFIG_RELOADED_MSG)), messages);
   }
 
   @Test
@@ -54,14 +60,16 @@ class AdminReloadApplicationServiceTest {
     RecordingLogger logger = new RecordingLogger();
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminReloadApplicationService(port, logger).reload(messages::add));
+    assertTrue(
+        new AdminReloadApplicationService(port, logger, TestMessages::resolve)
+            .reload(messages::add));
 
     assertEquals(
         Arrays.asList(
             "reloadConfiguration", "reloadDatabase", "stopCommunication", "startCommunication"),
         port.calls);
     assertEquals(Arrays.asList("加载数据库时出错"), logger.warnings);
-    assertEquals(Arrays.asList(MessageKey.CONFIG_RELOADED_MSG.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.CONFIG_RELOADED_MSG)), messages);
   }
 
   @Test
@@ -72,15 +80,20 @@ class AdminReloadApplicationServiceTest {
     RecordingLogger logger = new RecordingLogger();
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminReloadApplicationService(port, logger).reload(messages::add));
+    assertTrue(
+        new AdminReloadApplicationService(port, logger, TestMessages::resolve)
+            .reload(messages::add));
 
     assertEquals(
         Arrays.asList(
-            "reloadConfiguration", "reloadDatabase", "reloadCache", "stopCommunication",
+            "reloadConfiguration",
+            "reloadDatabase",
+            "reloadCache",
+            "stopCommunication",
             "startCommunication"),
         port.calls);
     assertEquals(Arrays.asList("加载数据库时出错"), logger.warnings);
-    assertEquals(Arrays.asList(MessageKey.CONFIG_RELOADED_MSG.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.CONFIG_RELOADED_MSG)), messages);
   }
 
   @Test
@@ -91,15 +104,20 @@ class AdminReloadApplicationServiceTest {
     RecordingLogger logger = new RecordingLogger();
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminReloadApplicationService(port, logger).reload(messages::add));
+    assertTrue(
+        new AdminReloadApplicationService(port, logger, TestMessages::resolve)
+            .reload(messages::add));
 
     assertEquals(
         Arrays.asList(
-            "reloadConfiguration", "reloadDatabase", "reloadCache", "stopCommunication",
+            "reloadConfiguration",
+            "reloadDatabase",
+            "reloadCache",
+            "stopCommunication",
             "startCommunication"),
         port.calls);
     assertEquals(Arrays.asList("停止通信服务时出错"), logger.warnings);
-    assertEquals(Arrays.asList(MessageKey.CONFIG_RELOADED_MSG.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.CONFIG_RELOADED_MSG)), messages);
   }
 
   @Test
@@ -110,10 +128,12 @@ class AdminReloadApplicationServiceTest {
     RecordingLogger logger = new RecordingLogger();
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminReloadApplicationService(port, logger).reload(messages::add));
+    assertTrue(
+        new AdminReloadApplicationService(port, logger, TestMessages::resolve)
+            .reload(messages::add));
 
     assertEquals(Arrays.asList("启动通信服务时出错"), logger.warnings);
-    assertEquals(Arrays.asList(MessageKey.CONFIG_RELOADED_MSG.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.CONFIG_RELOADED_MSG)), messages);
   }
 
   @Test
@@ -126,7 +146,8 @@ class AdminReloadApplicationServiceTest {
         assertThrows(
             RuntimeException.class,
             () ->
-                new AdminReloadApplicationService(port, new RecordingLogger())
+                new AdminReloadApplicationService(
+                        port, new RecordingLogger(), TestMessages::resolve)
                     .reload(messages::add));
 
     assertEquals("configuration failed", error.getMessage());

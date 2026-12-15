@@ -2,6 +2,7 @@ package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import java.util.concurrent.Executor;
 
 /** 邮箱验证码的共享有效期与发送编排。 */
@@ -12,12 +13,17 @@ public final class EmailCodeDelivery {
   private final EmailSender emailSender;
   private final Executor asyncExecutor;
   private final Executor syncExecutor;
+  private final MessageResolver messageResolver;
 
   public EmailCodeDelivery(
-      EmailSender emailSender, Executor asyncExecutor, Executor syncExecutor) {
+      EmailSender emailSender,
+      Executor asyncExecutor,
+      Executor syncExecutor,
+      MessageResolver messageResolver) {
     this.emailSender = emailSender;
     this.asyncExecutor = asyncExecutor;
     this.syncExecutor = syncExecutor;
+    this.messageResolver = messageResolver;
   }
 
   /**
@@ -41,8 +47,9 @@ public final class EmailCodeDelivery {
         () -> {
           try {
             String content =
-                contentKey.get(code.getCode(), name, code.getDurability() / (1000 * 60));
-            emailSender.send(code.getEmail(), subjectKey.get(), content);
+                messageResolver.resolve(
+                    contentKey, code.getCode(), name, code.getDurability() / (1000 * 60));
+            emailSender.send(code.getEmail(), messageResolver.resolve(subjectKey), content);
             syncExecutor.execute(onSent);
           } catch (Exception e) {
             syncExecutor.execute(onFailed);

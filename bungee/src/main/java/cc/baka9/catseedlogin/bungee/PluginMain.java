@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.common.communication.SocketProxyCommunication;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
 import cc.baka9.catseedlogin.common.proxy.ProxyConfigManager;
@@ -22,15 +23,22 @@ public class PluginMain extends Plugin implements ProxyTaskScheduler {
     configManager.reload();
 
     Supplier<ProxyConfiguration> configuration = configManager::snapshot;
+    MessageResolver messageResolver = configManager.getI18n();
     LoginSessionRegistry sessions = new LoginSessionRegistry();
     BungeeProxyAdapter platform = new BungeeProxyAdapter(getProxy(), getLogger());
-    SocketProxyCommunication communication = new SocketProxyCommunication(configuration, platform);
+    SocketProxyCommunication communication =
+        new SocketProxyCommunication(configuration, platform, messageResolver);
     ProxyLoginGate loginGate =
-        new ProxyLoginGate(sessions, communication, this, platform, configuration);
-    Listeners listeners = new Listeners(getProxy(), loginGate);
+        new ProxyLoginGate(sessions, communication, this, platform, configuration, messageResolver);
+    Listeners listeners = new Listeners(getProxy(), loginGate, messageResolver);
     ProxyAdminCommand adminCommand =
         new ProxyAdminCommand(
-            COMMAND_ALIAS, sessions, platform, configuration, configManager::reload);
+            COMMAND_ALIAS,
+            sessions,
+            platform,
+            configuration,
+            configManager::reload,
+            messageResolver);
 
     getProxy().getPluginManager().registerListener(this, listeners);
     getProxy()

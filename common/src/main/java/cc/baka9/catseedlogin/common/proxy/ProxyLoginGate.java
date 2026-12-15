@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.common.proxy;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
@@ -42,18 +43,21 @@ public final class ProxyLoginGate {
   private final ProxyTaskScheduler scheduler;
   private final ProxyPlatform platform;
   private final Supplier<ProxyConfiguration> configuration;
+  private final MessageResolver messageResolver;
 
   public ProxyLoginGate(
       LoginSessionRegistry sessions,
       ProxyCommunication communication,
       ProxyTaskScheduler scheduler,
       ProxyPlatform platform,
-      Supplier<ProxyConfiguration> configuration) {
+      Supplier<ProxyConfiguration> configuration,
+      MessageResolver messageResolver) {
     this.sessions = sessions;
     this.communication = communication;
     this.scheduler = scheduler;
     this.platform = platform;
     this.configuration = configuration;
+    this.messageResolver = messageResolver;
   }
 
   /** 玩家是否已经通过代理端登录门禁。 */
@@ -186,13 +190,13 @@ public final class ProxyLoginGate {
   /** 登录服务器未注册时的兜底处理：记录配置错误并踢出玩家，避免其停留在未登录状态。 */
   private void handleMissingLoginServer(String playerName, String loginServerName) {
     platform.warn("Login server is not registered on this proxy: " + loginServerName);
-    platform.kick(playerName, MessageKey.CHECK_PROXY_CONFIG.get());
+    platform.kick(playerName, messageResolver.resolve(MessageKey.CHECK_PROXY_CONFIG));
   }
 
   private void loginAndDispatch(String playerName, String command) {
     AuthResult result = authenticate(playerName);
     if (result == AuthResult.FAILED) {
-      platform.sendMessage(playerName, MessageKey.ERROR_PLEASE_RETRY.get());
+      platform.sendMessage(playerName, messageResolver.resolve(MessageKey.ERROR_PLEASE_RETRY));
       return;
     }
     if (result == AuthResult.REJECTED) {

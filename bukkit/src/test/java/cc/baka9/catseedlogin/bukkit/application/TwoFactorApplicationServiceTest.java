@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.model.MessageLine;
@@ -34,7 +35,8 @@ class TwoFactorApplicationServiceTest {
   }
 
   private static TwoFactorApplicationService service(FakeSettings settings, FakePort port) {
-    return new TwoFactorApplicationService(settings, port, Logger.getLogger("two-factor-test"));
+    return new TwoFactorApplicationService(
+        settings, port, Logger.getLogger("two-factor-test"), TestMessages::resolve);
   }
 
   private static LoginPlayer enabledAccount() {
@@ -67,7 +69,9 @@ class TwoFactorApplicationServiceTest {
 
     assertTrue(service(settings, new FakePort()).enable(player));
 
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_DISABLED_GLOBAL.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_DISABLED_GLOBAL)),
+        player.messages);
   }
 
   @Test
@@ -76,12 +80,14 @@ class TwoFactorApplicationServiceTest {
     FakePort port = new FakePort();
     port.login = false;
     assertTrue(service(port).enable(player));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_NEED_LOGIN.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_NEED_LOGIN)), player.messages);
 
     FakeApplicationPlayer player2 = new FakeApplicationPlayer(NAME);
     FakePort port2 = new FakePort();
     assertTrue(service(port2).enable(player2));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_NEED_LOGIN.get()), player2.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_NEED_LOGIN)), player2.messages);
   }
 
   @Test
@@ -92,7 +98,9 @@ class TwoFactorApplicationServiceTest {
 
     assertTrue(service(port).enable(player));
 
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_ALREADY_ENABLED.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_ALREADY_ENABLED)),
+        player.messages);
     assertEquals(0, port.putBindCalls);
   }
 
@@ -110,18 +118,21 @@ class TwoFactorApplicationServiceTest {
     assertEquals(port.pendingBind, port.putBindSecret);
     assertEquals(
         Arrays.asList(
-            MessageKey.TWO_FACTOR_SECRET_SENT.get(), MessageKey.TWO_FACTOR_VERIFY_PROMPT.get()),
+            TestMessages.resolve(MessageKey.TWO_FACTOR_SECRET_SENT),
+            TestMessages.resolve(MessageKey.TWO_FACTOR_VERIFY_PROMPT)),
         port.sentTexts);
     assertEquals(2, port.sentLines.size());
     assertEquals(
-        MessageKey.TWO_FACTOR_SECRET_LABEL.get(port.pendingBind),
+        TestMessages.resolve(MessageKey.TWO_FACTOR_SECRET_LABEL, port.pendingBind),
         port.sentLines.get(0).getText());
     assertEquals(port.pendingBind, port.sentLines.get(0).getCopyText());
-    assertEquals(MessageKey.TWO_FACTOR_SECRET_HOVER.get(), port.sentLines.get(0).getHoverText());
     assertEquals(
-        MessageKey.TWO_FACTOR_URI_LABEL.get(
-            TotpUtil.buildOtpAuthUri(
-                port.settingsIssuer, NAME, port.pendingBind)),
+        TestMessages.resolve(MessageKey.TWO_FACTOR_SECRET_HOVER),
+        port.sentLines.get(0).getHoverText());
+    assertEquals(
+        TestMessages.resolve(
+            MessageKey.TWO_FACTOR_URI_LABEL,
+            TotpUtil.buildOtpAuthUri(port.settingsIssuer, NAME, port.pendingBind)),
         port.sentLines.get(1).getText());
     assertEquals(0, port.secretUpdates.size());
   }
@@ -142,8 +153,8 @@ class TwoFactorApplicationServiceTest {
     assertEquals(Arrays.asList(true), port.enabledUpdates);
     assertEquals(Arrays.asList(NAME), port.refreshed);
     assertEquals(Arrays.asList(NAME), port.removedRebindNames);
-    assertTrue(player.messages.contains(MessageKey.TWO_FACTOR_ENABLED.get()));
-    assertTrue(player.messages.contains(MessageKey.TWO_FACTOR_RECOVERY_WARN.get()));
+    assertTrue(player.messages.contains(TestMessages.resolve(MessageKey.TWO_FACTOR_ENABLED)));
+    assertTrue(player.messages.contains(TestMessages.resolve(MessageKey.TWO_FACTOR_RECOVERY_WARN)));
     assertEquals(1, port.savedRecoveryCodes.size());
     assertEquals(2, port.savedRecoveryCodes.get(0).size());
     assertEquals(Arrays.asList(3L, 6L), port.laterDelays);
@@ -165,7 +176,8 @@ class TwoFactorApplicationServiceTest {
     assertEquals(player.getUniqueId(), port.lastFailureUuid);
     assertEquals(3, port.lastMaxAttempts);
     assertEquals(60_000L, port.lastWindowMillis);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_INVALID_CODE.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_INVALID_CODE)), player.messages);
     assertEquals(SECRET, port.pendingBind);
     assertEquals(0, port.secretUpdates.size());
   }
@@ -179,9 +191,11 @@ class TwoFactorApplicationServiceTest {
 
     assertTrue(service(port).verify(player, "not-a-code"));
 
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_MAX_ATTEMPTS.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_MAX_ATTEMPTS)), player.messages);
     assertSame(player, port.kickedPlayers.get(0));
-    assertEquals(MessageKey.TWO_FACTOR_MAX_ATTEMPTS.get(), port.kickMessages.get(0));
+    assertEquals(
+        TestMessages.resolve(MessageKey.TWO_FACTOR_MAX_ATTEMPTS), port.kickMessages.get(0));
   }
 
   @Test
@@ -211,7 +225,8 @@ class TwoFactorApplicationServiceTest {
     assertTrue(service(port).verify(player, "123456"));
 
     assertEquals(Arrays.asList(NAME), port.removedPendingLogins);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_SECRET_BROKEN.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_SECRET_BROKEN)), player.messages);
     assertEquals(0, port.recordFailureCalls);
   }
 
@@ -219,7 +234,8 @@ class TwoFactorApplicationServiceTest {
   void verifyWithoutPendingStateRejects() {
     FakeApplicationPlayer player = new FakeApplicationPlayer(NAME);
     assertTrue(service(new FakePort()).verify(player, "123456"));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_NO_PENDING.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_NO_PENDING)), player.messages);
   }
 
   @Test
@@ -251,14 +267,18 @@ class TwoFactorApplicationServiceTest {
     assertEquals(Arrays.asList(NAME), port.removedPendingLogins);
     assertEquals(Arrays.asList(NAME), port.setRebindNames);
     assertSame(pending, port.completedLogin);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_RECOVER_SUCCESS.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_RECOVER_SUCCESS)),
+        player.messages);
   }
 
   @Test
   void recoverWithoutPendingLoginRejects() {
     FakeApplicationPlayer player = new FakeApplicationPlayer(NAME);
     assertTrue(service(new FakePort()).recover(player, "code-1"));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_RECOVER_NOT_PENDING.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_RECOVER_NOT_PENDING)),
+        player.messages);
   }
 
   @Test
@@ -270,7 +290,8 @@ class TwoFactorApplicationServiceTest {
     assertTrue(service(port).recover(player, "code-1"));
 
     assertEquals(1, port.recordFailureCalls);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_INVALID_CODE.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_INVALID_CODE)), player.messages);
   }
 
   @Test
@@ -286,7 +307,8 @@ class TwoFactorApplicationServiceTest {
     assertEquals(Arrays.asList(false), port.enabledUpdates);
     assertEquals(Arrays.asList(NAME), port.invalidatedNames);
     assertEquals(Arrays.asList(NAME), port.refreshed);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_DISABLED.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_DISABLED)), player.messages);
   }
 
   @Test
@@ -295,13 +317,15 @@ class TwoFactorApplicationServiceTest {
     FakePort port = new FakePort();
     port.login = false;
     assertTrue(service(port).disable(player, "123456"));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_NEED_LOGIN.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_NEED_LOGIN)), player.messages);
 
     FakeApplicationPlayer player2 = new FakeApplicationPlayer(NAME);
     FakePort port2 = new FakePort();
     port2.cachedAccount = new LoginPlayer(NAME, "x");
     assertTrue(service(port2).disable(player2, "123456"));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_NOT_ENABLED.get()), player2.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_NOT_ENABLED)), player2.messages);
   }
 
   @Test
@@ -311,13 +335,15 @@ class TwoFactorApplicationServiceTest {
     port.cachedAccount = enabledAccount();
     port.decryptReturnsNull = true;
     assertTrue(service(port).disable(player, "123456"));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_SECRET_BROKEN.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_SECRET_BROKEN)), player.messages);
 
     FakeApplicationPlayer player2 = new FakeApplicationPlayer(NAME);
     FakePort port2 = new FakePort();
     port2.cachedAccount = enabledAccount();
     assertTrue(service(port2).disable(player2, "not-a-code"));
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_INVALID_CODE.get()), player2.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_INVALID_CODE)), player2.messages);
     assertEquals(1, port2.recordFailureCalls);
     assertEquals(0, port2.secretUpdates.size());
   }
@@ -545,13 +571,15 @@ class TwoFactorApplicationServiceTest {
     @Override
     public void runAsync(Runnable task) {
       asyncCalls++;
-      if (deferAsync) asyncQueue.add(task); else task.run();
+      if (deferAsync) asyncQueue.add(task);
+      else task.run();
     }
 
     @Override
     public void runSync(Runnable task) {
       syncCalls++;
-      if (deferSync) syncQueue.add(task); else task.run();
+      if (deferSync) syncQueue.add(task);
+      else task.run();
     }
 
     @Override

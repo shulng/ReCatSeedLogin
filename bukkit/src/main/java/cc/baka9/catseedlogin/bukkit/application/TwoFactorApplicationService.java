@@ -3,6 +3,7 @@ package cc.baka9.catseedlogin.bukkit.application;
 import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.util.RecoveryCodeGenerator;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.model.MessageLine;
 import cc.baka9.catseedlogin.common.model.TotpRecoveryCode;
@@ -17,11 +18,14 @@ public final class TwoFactorApplicationService {
   private final TwoFactorSettings settings;
   private final Port port;
   private final Logger logger;
+  private final MessageResolver messageResolver;
 
-  public TwoFactorApplicationService(TwoFactorSettings settings, Port port, Logger logger) {
+  public TwoFactorApplicationService(
+      TwoFactorSettings settings, Port port, Logger logger, MessageResolver messageResolver) {
     this.settings = settings;
     this.port = port;
     this.logger = logger;
+    this.messageResolver = messageResolver;
   }
 
   /** 两步验证用例依赖的平台能力端口。 */
@@ -80,21 +84,21 @@ public final class TwoFactorApplicationService {
   /** 生成密钥并展示给玩家，确认前不写库。 */
   public boolean enable(ApplicationPlayer player) {
     if (!settings.isTwoFactorEnabled()) {
-      player.sendMessage(MessageKey.TWO_FACTOR_DISABLED_GLOBAL.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_DISABLED_GLOBAL));
       return true;
     }
     String name = player.getName();
     if (!port.isLogin(name)) {
-      player.sendMessage(MessageKey.TWO_FACTOR_NEED_LOGIN.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_NEED_LOGIN));
       return true;
     }
     LoginPlayer loginPlayer = port.findCachedAccount(name);
     if (loginPlayer == null) {
-      player.sendMessage(MessageKey.TWO_FACTOR_NEED_LOGIN.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_NEED_LOGIN));
       return true;
     }
     if (loginPlayer.isTotpEnabled()) {
-      player.sendMessage(MessageKey.TWO_FACTOR_ALREADY_ENABLED.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_ALREADY_ENABLED));
       return true;
     }
     String secret = TotpUtil.generateSecret();
@@ -114,7 +118,7 @@ public final class TwoFactorApplicationService {
     if (pending != null) {
       return verifyLogin(player, pending, code);
     }
-    player.sendMessage(MessageKey.TWO_FACTOR_NO_PENDING.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_NO_PENDING));
     return true;
   }
 
@@ -133,7 +137,7 @@ public final class TwoFactorApplicationService {
     String secret = port.decryptSecret(loginPlayer.getTotpSecret());
     if (secret == null) {
       port.removePendingLogin(loginPlayer.getName());
-      player.sendMessage(MessageKey.TWO_FACTOR_SECRET_BROKEN.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_SECRET_BROKEN));
       return true;
     }
     if (!TotpUtil.verify(secret, code, System.currentTimeMillis(), digits(), period(), 1)) {
@@ -151,7 +155,7 @@ public final class TwoFactorApplicationService {
     String name = player.getName();
     LoginPlayer pending = port.getPendingLogin(name);
     if (pending == null) {
-      player.sendMessage(MessageKey.TWO_FACTOR_RECOVER_NOT_PENDING.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVER_NOT_PENDING));
       return true;
     }
     port.runAsync(
@@ -181,24 +185,24 @@ public final class TwoFactorApplicationService {
     port.removePendingLogin(name);
     port.setRebindRequired(name);
     port.completeLogin(player, pending);
-    player.sendMessage(MessageKey.TWO_FACTOR_RECOVER_SUCCESS.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVER_SUCCESS));
   }
 
   /** 关闭两步验证，只接受 TOTP；成功后作废全部恢复码。 */
   public boolean disable(ApplicationPlayer player, String code) {
     String name = player.getName();
     if (!port.isLogin(name)) {
-      player.sendMessage(MessageKey.TWO_FACTOR_NEED_LOGIN.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_NEED_LOGIN));
       return true;
     }
     LoginPlayer loginPlayer = port.findCachedAccount(name);
     if (loginPlayer == null || !loginPlayer.isTotpEnabled()) {
-      player.sendMessage(MessageKey.TWO_FACTOR_NOT_ENABLED.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_NOT_ENABLED));
       return true;
     }
     String secret = port.decryptSecret(loginPlayer.getTotpSecret());
     if (secret == null) {
-      player.sendMessage(MessageKey.TWO_FACTOR_SECRET_BROKEN.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_SECRET_BROKEN));
       return true;
     }
     if (!TotpUtil.verify(secret, code, System.currentTimeMillis(), digits(), period(), 1)) {
@@ -210,7 +214,7 @@ public final class TwoFactorApplicationService {
     port.updateEnabled(name, false);
     port.invalidateRecoveryCodes(name);
     port.refreshCache(name);
-    player.sendMessage(MessageKey.TWO_FACTOR_DISABLED.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_DISABLED));
     return true;
   }
 
@@ -221,11 +225,11 @@ public final class TwoFactorApplicationService {
             settings.getTwoFactorMaxAttempts(),
             settings.getTwoFactorAttemptWindow() * 1000L);
     if (!exceeded) {
-      player.sendMessage(MessageKey.TWO_FACTOR_INVALID_CODE.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_INVALID_CODE));
       return;
     }
-    player.sendMessage(MessageKey.TWO_FACTOR_MAX_ATTEMPTS.get());
-    port.kickPlayer(player, MessageKey.TWO_FACTOR_MAX_ATTEMPTS.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_MAX_ATTEMPTS));
+    port.kickPlayer(player, messageResolver.resolve(MessageKey.TWO_FACTOR_MAX_ATTEMPTS));
   }
 
   private void enableTwoFactor(ApplicationPlayer player, String name, String secret) {
@@ -233,14 +237,14 @@ public final class TwoFactorApplicationService {
     try {
       encrypted = port.encryptSecret(secret);
     } catch (Exception e) {
-      player.sendMessage(MessageKey.TWO_FACTOR_SECRET_BROKEN.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_SECRET_BROKEN));
       return;
     }
     port.updateSecret(name, encrypted);
     port.updateEnabled(name, true);
     port.refreshCache(name);
     port.removeRebindRequired(name);
-    player.sendMessage(MessageKey.TWO_FACTOR_ENABLED.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_ENABLED));
     port.runAsync(
         () -> {
           try {
@@ -256,28 +260,28 @@ public final class TwoFactorApplicationService {
 
   private void sendSecret(ApplicationPlayer player, String secret) {
     String uri = TotpUtil.buildOtpAuthUri(settings.getTwoFactorIssuer(), player.getName(), secret);
-    port.sendText(player, MessageKey.TWO_FACTOR_SECRET_SENT.get());
+    port.sendText(player, messageResolver.resolve(MessageKey.TWO_FACTOR_SECRET_SENT));
     port.send(
         player,
         Collections.singletonList(
             new MessageLine(
-                MessageKey.TWO_FACTOR_SECRET_LABEL.get(secret),
+                messageResolver.resolve(MessageKey.TWO_FACTOR_SECRET_LABEL, secret),
                 secret,
-                MessageKey.TWO_FACTOR_SECRET_HOVER.get())));
+                messageResolver.resolve(MessageKey.TWO_FACTOR_SECRET_HOVER))));
     port.send(
         player,
         Collections.singletonList(
             new MessageLine(
-                MessageKey.TWO_FACTOR_URI_LABEL.get(uri),
+                messageResolver.resolve(MessageKey.TWO_FACTOR_URI_LABEL, uri),
                 uri,
-                MessageKey.TWO_FACTOR_URI_HOVER.get())));
-    port.sendText(player, MessageKey.TWO_FACTOR_VERIFY_PROMPT.get());
+                messageResolver.resolve(MessageKey.TWO_FACTOR_URI_HOVER))));
+    port.sendText(player, messageResolver.resolve(MessageKey.TWO_FACTOR_VERIFY_PROMPT));
   }
 
   private void showRecoveryCodes(ApplicationPlayer player, List<String> codes) {
-    player.sendMessage(MessageKey.TWO_FACTOR_RECOVERY_WARN.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVERY_WARN));
     if (port.isFloodgatePlayer(player)) {
-      player.sendMessage(MessageKey.TWO_FACTOR_RECOVERY_BEDROCK.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVERY_BEDROCK));
     }
     StringBuilder all = new StringBuilder();
     for (String code : codes) {
@@ -288,9 +292,9 @@ public final class TwoFactorApplicationService {
         player,
         Collections.singletonList(
             new MessageLine(
-                MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL.get(),
+                messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL),
                 all.toString(),
-                MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL_HOVER.get())));
+                messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVERY_COPY_ALL_HOVER))));
     for (int i = 0; i < codes.size(); i++) {
       final String code = codes.get(i);
       port.runTaskLater(
@@ -299,7 +303,9 @@ public final class TwoFactorApplicationService {
                   player,
                   Collections.singletonList(
                       new MessageLine(
-                          code, code, MessageKey.TWO_FACTOR_RECOVERY_ITEM_HOVER.get()))),
+                          code,
+                          code,
+                          messageResolver.resolve(MessageKey.TWO_FACTOR_RECOVERY_ITEM_HOVER)))),
           (i + 1) * 3L);
     }
   }

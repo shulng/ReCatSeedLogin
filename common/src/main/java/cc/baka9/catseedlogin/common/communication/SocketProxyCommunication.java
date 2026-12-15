@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.common.communication;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.ProxyCommunication;
 import cc.baka9.catseedlogin.common.proxy.ProxyConfiguration;
 import cc.baka9.catseedlogin.common.proxy.ProxyLogger;
@@ -20,10 +21,15 @@ public final class SocketProxyCommunication implements ProxyCommunication {
 
   private final Supplier<ProxyConfiguration> configuration;
   private final ProxyLogger logger;
+  private final MessageResolver messageResolver;
 
-  public SocketProxyCommunication(Supplier<ProxyConfiguration> configuration, ProxyLogger logger) {
+  public SocketProxyCommunication(
+      Supplier<ProxyConfiguration> configuration,
+      ProxyLogger logger,
+      MessageResolver messageResolver) {
     this.configuration = configuration;
     this.logger = logger;
+    this.messageResolver = messageResolver;
   }
 
   @Override
@@ -61,7 +67,7 @@ public final class SocketProxyCommunication implements ProxyCommunication {
     try {
       return new Socket(snapshot.getHost(), snapshot.getPort());
     } catch (IOException e) {
-      logger.warn(MessageKey.CHECK_PROXY_CONFIG.get());
+      logger.warn(messageResolver.resolve(MessageKey.CHECK_PROXY_CONFIG));
       throw new IOException(e);
     }
   }

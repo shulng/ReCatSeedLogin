@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.communication.SocketProxyCommunication;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
 import cc.baka9.catseedlogin.common.proxy.ProxyConfigManager;
@@ -47,15 +48,22 @@ public class PluginMain implements ProxyTaskScheduler {
     configManager.reload();
 
     Supplier<ProxyConfiguration> configuration = configManager::snapshot;
+    MessageResolver messageResolver = configManager.getI18n();
     LoginSessionRegistry sessions = new LoginSessionRegistry();
     VelocityProxyAdapter platform = new VelocityProxyAdapter(proxyServer, logger);
-    SocketProxyCommunication communication = new SocketProxyCommunication(configuration, platform);
+    SocketProxyCommunication communication =
+        new SocketProxyCommunication(configuration, platform, messageResolver);
     ProxyLoginGate loginGate =
-        new ProxyLoginGate(sessions, communication, this, platform, configuration);
-    Listeners listeners = new Listeners(proxyServer, loginGate);
+        new ProxyLoginGate(sessions, communication, this, platform, configuration, messageResolver);
+    Listeners listeners = new Listeners(proxyServer, loginGate, messageResolver);
     ProxyAdminCommand adminCommand =
         new ProxyAdminCommand(
-            COMMAND_ALIAS, sessions, platform, configuration, configManager::reload);
+            COMMAND_ALIAS,
+            sessions,
+            platform,
+            configuration,
+            configManager::reload,
+            messageResolver);
 
     proxyServer.getEventManager().register(this, listeners);
 
@@ -67,7 +75,7 @@ public class PluginMain implements ProxyTaskScheduler {
                 .metaBuilder("CatSeedLoginVelocity")
                 .aliases(COMMAND_ALIAS)
                 .build(),
-            new Commands(adminCommand));
+            new Commands(adminCommand, messageResolver));
 
     logger.info("CatSeedLogin-Velocity has been enabled!");
   }

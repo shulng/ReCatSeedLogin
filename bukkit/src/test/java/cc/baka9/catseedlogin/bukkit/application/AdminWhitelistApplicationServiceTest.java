@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -19,11 +19,11 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$", "^b$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).info(messages::add));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve).info(messages::add));
 
     assertEquals(
-        Arrays.asList(
-            MessageKey.ADMIN_COMMAND_WHITELIST_INFO.get(), "^a$", "^b$"),
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_INFO), "^a$", "^b$"),
         messages);
     assertEquals(0, port.reloadCalls);
     assertTrue(port.setCalls.isEmpty());
@@ -33,9 +33,12 @@ class AdminWhitelistApplicationServiceTest {
   void infoWithEmptyWhiteListSendsOnlyHeader() {
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(new FakePort()).info(messages::add));
+    assertTrue(
+        new AdminWhitelistApplicationService(new FakePort(), TestMessages::resolve)
+            .info(messages::add));
 
-    assertEquals(Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_INFO.get()), messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_INFO)), messages);
   }
 
   @Test
@@ -43,12 +46,16 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).add(messages::add, "^new$"));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve)
+            .add(messages::add, "^new$"));
 
     assertEquals(Arrays.asList("^a$", "^new$"), port.setCalls.get(0));
     assertEquals(1, port.setCalls.size());
     assertEquals(1, port.reloadCalls);
-    assertEquals(Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED.get("^new$")), messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED, "^new$")),
+        messages);
     assertEquals(1, port.patterns.size());
   }
 
@@ -57,10 +64,14 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).add(messages::add, "^a$"));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve)
+            .add(messages::add, "^a$"));
 
     assertEquals(
-        Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_ALREADY_EXISTS.get("^a$")), messages);
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_ALREADY_EXISTS, "^a$")),
+        messages);
     assertTrue(port.setCalls.isEmpty());
     assertEquals(0, port.reloadCalls);
   }
@@ -72,7 +83,9 @@ class AdminWhitelistApplicationServiceTest {
 
     assertThrows(
         PatternSyntaxException.class,
-        () -> new AdminWhitelistApplicationService(port).add(messages::add, "("));
+        () ->
+            new AdminWhitelistApplicationService(port, TestMessages::resolve)
+                .add(messages::add, "("));
 
     assertTrue(messages.isEmpty());
     assertTrue(port.setCalls.isEmpty());
@@ -84,10 +97,13 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).add(messages::add, "a"));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve).add(messages::add, "a"));
 
     assertEquals(Arrays.asList("^a$", "a"), port.setCalls.get(0));
-    assertEquals(Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED.get("a")), messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED, "a")),
+        messages);
   }
 
   @Test
@@ -95,12 +111,16 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$", "^a$", "^b$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).delete(messages::add, "^a$"));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve)
+            .delete(messages::add, "^a$"));
 
     assertEquals(Arrays.asList("^b$"), port.setCalls.get(0));
     assertEquals(1, port.setCalls.size());
     assertEquals(1, port.reloadCalls);
-    assertEquals(Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_REMOVED.get("^a$")), messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_REMOVED, "^a$")),
+        messages);
   }
 
   @Test
@@ -108,10 +128,13 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).delete(messages::add, "^b$"));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve)
+            .delete(messages::add, "^b$"));
 
     assertEquals(
-        Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS.get("^b$")), messages);
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS, "^b$")),
+        messages);
     assertTrue(port.setCalls.isEmpty());
     assertEquals(0, port.reloadCalls);
   }
@@ -121,9 +144,13 @@ class AdminWhitelistApplicationServiceTest {
     FakePort port = new FakePort("^a$");
     List<String> messages = new ArrayList<>();
 
-    assertTrue(new AdminWhitelistApplicationService(port).delete(messages::add, "("));
+    assertTrue(
+        new AdminWhitelistApplicationService(port, TestMessages::resolve)
+            .delete(messages::add, "("));
 
-    assertEquals(Arrays.asList(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS.get("(")), messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS, "(")),
+        messages);
     assertTrue(port.setCalls.isEmpty());
   }
 

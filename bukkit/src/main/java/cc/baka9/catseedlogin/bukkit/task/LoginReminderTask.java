@@ -7,6 +7,7 @@ import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import org.bukkit.entity.Player;
 
 /** 周期性提醒未登录玩家，并清理过期的两步验证失败计数。 */
@@ -17,6 +18,7 @@ public final class LoginReminderTask implements Runnable {
   private final TwoFactorState twoFactorState;
   private final TwoFactorLimiter limiter;
   private final PlayerDirectory players;
+  private final MessageResolver messageResolver;
 
   public LoginReminderTask(
       TwoFactorSettings settings,
@@ -24,13 +26,15 @@ public final class LoginReminderTask implements Runnable {
       LoginSessions sessions,
       TwoFactorState twoFactorState,
       TwoFactorLimiter limiter,
-      PlayerDirectory players) {
+      PlayerDirectory players,
+      MessageResolver messageResolver) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
     this.limiter = limiter;
     this.players = players;
+    this.messageResolver = messageResolver;
   }
 
   @Override
@@ -49,11 +53,11 @@ public final class LoginReminderTask implements Runnable {
   private void sendReminder(Player player) {
     if (sessions.isLogin(player.getName())) return;
     if (twoFactorState.isAwaitingTwoFactor(player.getName())) {
-      player.sendMessage(MessageKey.TWO_FACTOR_REQUIRED_REMINDER.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_REQUIRED_REMINDER));
     } else if (sessions.isRegister(player.getName())) {
-      player.sendMessage(MessageKey.LOGIN_REQUEST.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_REQUEST));
     } else {
-      player.sendMessage(MessageKey.REGISTER_REQUEST.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.REGISTER_REQUEST));
     }
   }
 }

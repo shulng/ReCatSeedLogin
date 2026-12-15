@@ -4,6 +4,7 @@ import cc.baka9.catseedlogin.bukkit.config.EmailSettings;
 import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.Crypt;
 import java.util.logging.Logger;
@@ -14,16 +15,19 @@ public final class LoginApplicationService {
   private final EmailSettings emailSettings;
   private final Port port;
   private final Logger logger;
+  private final MessageResolver messageResolver;
 
   public LoginApplicationService(
       TwoFactorSettings twoFactorSettings,
       EmailSettings emailSettings,
       Port port,
-      Logger logger) {
+      Logger logger,
+      MessageResolver messageResolver) {
     this.twoFactorSettings = twoFactorSettings;
     this.emailSettings = emailSettings;
     this.port = port;
     this.logger = logger;
+    this.messageResolver = messageResolver;
   }
 
   /** 登录用例依赖的平台能力端口。 */
@@ -43,12 +47,12 @@ public final class LoginApplicationService {
       return true;
     }
     if (port.isLogin(name)) {
-      player.sendMessage(MessageKey.LOGIN_REPEAT.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_REPEAT));
       return true;
     }
     LoginPlayer loginPlayer = port.findCachedAccount(name);
     if (loginPlayer == null) {
-      player.sendMessage(MessageKey.LOGIN_NOREGISTER.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_NOREGISTER));
       return true;
     }
     if (!Crypt.match(name, rawPassword, loginPlayer.getPassword().trim())) {
@@ -57,7 +61,7 @@ public final class LoginApplicationService {
     }
     if (twoFactorSettings.isTwoFactorEnabled() && loginPlayer.isTotpEnabled()) {
       port.setPendingTwoFactor(loginPlayer);
-      player.sendMessage(MessageKey.TWO_FACTOR_REQUIRED.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_REQUIRED));
       return true;
     }
     port.completeLogin(player, loginPlayer);
@@ -82,10 +86,10 @@ public final class LoginApplicationService {
   }
 
   private void handleLoginFail(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    player.sendMessage(MessageKey.LOGIN_FAIL.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_FAIL));
     port.publishLoginFailed(player, loginPlayer.getEmail());
     if (emailSettings.isEmailEnabled()) {
-      player.sendMessage(MessageKey.LOGIN_FAIL_IF_FORGET.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_FAIL_IF_FORGET));
     }
   }
 }

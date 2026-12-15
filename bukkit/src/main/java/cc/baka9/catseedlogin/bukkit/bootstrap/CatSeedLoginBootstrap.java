@@ -9,6 +9,7 @@ import cc.baka9.catseedlogin.bukkit.application.AdminWhitelistApplicationService
 import cc.baka9.catseedlogin.bukkit.application.BindEmailApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.BukkitApplicationGateway;
 import cc.baka9.catseedlogin.bukkit.application.ChangePasswordApplicationService;
+import cc.baka9.catseedlogin.bukkit.application.EmailCodeDelivery;
 import cc.baka9.catseedlogin.bukkit.application.LoginApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.RegisterApplicationService;
 import cc.baka9.catseedlogin.bukkit.application.ResetPasswordApplicationService;
@@ -60,6 +61,7 @@ import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorService;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.bukkit.util.TwoFactorMessageUtil;
 import cc.baka9.catseedlogin.common.config.ConfigKeys;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.util.SecretCodec;
 import java.util.Arrays;
 import java.util.List;
@@ -73,10 +75,7 @@ import space.arim.morepaperlib.MorePaperLib;
 /** 插件组合根装配器：负责创建对象图，并管理模块的启停。 */
 public final class CatSeedLoginBootstrap {
   private final CatSeedLogin plugin;
-  private BukkitConfigManager configManager;
-  private Settings settings;
   private BukkitModuleManager moduleManager;
-  private PluginScheduler scheduler;
 
   public CatSeedLoginBootstrap(CatSeedLogin plugin) {
     this.plugin = plugin;
@@ -86,9 +85,10 @@ public final class CatSeedLoginBootstrap {
     moduleManager = null;
     Logger logger = plugin.getLogger();
     BukkitPlatformAdapter platform = new BukkitPlatformAdapter(plugin);
-    scheduler = new PaperPluginScheduler(new MorePaperLib(plugin));
-    configManager = new BukkitConfigManager(plugin, platform);
-    settings = new Settings(configManager);
+    PluginScheduler scheduler = new PaperPluginScheduler(new MorePaperLib(plugin));
+    BukkitConfigManager configManager = new BukkitConfigManager(plugin, platform);
+    Settings settings = new Settings(configManager);
+    MessageResolver messageResolver = configManager.getI18n();
 
     if (platform.isPluginPresent("floodgate") && settings.isBedrockLoginBypass()) {
       logger.info("检测到floodgate，基岩版兼容已装载");
@@ -114,18 +114,29 @@ public final class CatSeedLoginBootstrap {
       PlayerIpHistory ipHistory =
           new PlayerIpHistory(database.accounts(), cache::refresh, scheduler::runTaskAsync, logger);
       BukkitLoginCompletion loginCompletion =
-          new BukkitLoginCompletion(sessions, platform, scheduler, ipHistory, locations);
+          new BukkitLoginCompletion(
+              sessions, platform, scheduler, ipHistory, locations, messageResolver);
       TwoFactorMessageUtil messageUtil = new TwoFactorMessageUtil(platform);
       TwoFactorService twoFactorService =
           new TwoFactorService(database.twoFactor(), cache, twoFactorState);
       ProtocolBridge protocol = new ProtocolBridge(plugin, settings, sessions);
       EmailCodeStore emailCodes = new EmailCodeStore();
       EmailService emailService = new EmailService(settings);
+      EmailCodeDelivery emailCodeDelivery =
+          new EmailCodeDelivery(
+              emailService::send, scheduler::runTaskAsync, scheduler::runTask, messageResolver);
       AutoKickTask autoKickTask =
-          new AutoKickTask(settings, settings, cache, sessions, twoFactorState, platform);
+          new AutoKickTask(
+              settings, settings, cache, sessions, twoFactorState, platform, messageResolver);
       LoginReminderTask reminderTask =
           new LoginReminderTask(
-              settings, cache, sessions, twoFactorState, twoFactorLimiter, platform);
+              settings,
+              cache,
+              sessions,
+              twoFactorState,
+              twoFactorLimiter,
+              platform,
+              messageResolver);
       TaskRegistry taskRegistry = new TaskRegistry(autoKickTask, reminderTask, scheduler);
       Communication communication =
           new Communication(settings, cache, sessions, scheduler, logger, platform);
@@ -156,31 +167,43 @@ public final class CatSeedLoginBootstrap {
               messageUtil,
               scheduler);
       TwoFactorApplicationService twoFactorApplicationService =
-          new TwoFactorApplicationService(settings, twoFactorApplicationPortAdapter, logger);
+          new TwoFactorApplicationService(
+              settings, twoFactorApplicationPortAdapter, logger, messageResolver);
       LoginApplicationService loginService =
-          new LoginApplicationService(settings, settings, gateway, logger);
-      RegisterApplicationService registerService = new RegisterApplicationService(gateway);
+          new LoginApplicationService(settings, settings, gateway, logger, messageResolver);
+      RegisterApplicationService registerService =
+          new RegisterApplicationService(gateway, messageResolver);
       ChangePasswordApplicationService changePasswordService =
-          new ChangePasswordApplicationService(gateway);
+          new ChangePasswordApplicationService(gateway, messageResolver);
       BindEmailApplicationService bindEmailService =
-          new BindEmailApplicationService(emailCodes, emailService::send, gateway);
+          new BindEmailApplicationService(emailCodes, emailCodeDelivery, gateway, messageResolver);
       ResetPasswordApplicationService resetPasswordService =
-          new ResetPasswordApplicationService(emailCodes, emailService::send, gateway);
+          new ResetPasswordApplicationService(
+              emailCodes, emailCodeDelivery, gateway, messageResolver);
       AdminPlayerApplicationService adminPlayerService =
-          new AdminPlayerApplicationService(gateway);
+          new AdminPlayerApplicationService(gateway, messageResolver);
       AdminReloadApplicationService adminReloadService =
           new AdminReloadApplicationService(
-              new AdminReloadPort(settings, database, cache, communication), logger);
+              new AdminReloadPort(settings, database, cache, communication),
+              logger,
+              messageResolver);
       AdminWhitelistApplicationService adminWhitelistService =
           new AdminWhitelistApplicationService(
-              new AdminWhitelistPort(settings, configManager));
+              new AdminWhitelistPort(settings, configManager), messageResolver);
 
       List<Listener> listeners =
           Arrays.asList(
-              new PreLoginListener(settings, cache, sessions, platform, platform),
+              new PreLoginListener(settings, cache, sessions, platform, platform, messageResolver),
               new LoginRestrictionListener(settings, sessions, scheduler),
               new SessionListener(
-                  settings, cache, sessions, locations, twoFactorState, autoKickTask, scheduler),
+                  settings,
+                  cache,
+                  sessions,
+                  locations,
+                  twoFactorState,
+                  autoKickTask,
+                  scheduler,
+                  messageResolver),
               new BlindingListener(settings, sessions));
 
       List<AdminSubCommand> adminCommands =
@@ -188,7 +211,7 @@ public final class CatSeedLoginBootstrap {
               new AdminReloadCommand(adminReloadService),
               new AdminPlayerCommand(adminPlayerService),
               new AdminWhitelistCommand(adminWhitelistService),
-              new AdminSettingsCommand(settings, configManager, settings::reload));
+              new AdminSettingsCommand(settings, configManager, settings::reload, messageResolver));
 
       CommandCatSeedLogin rootCommand =
           new CommandCatSeedLogin(adminCommands, settings, cache, platform);
@@ -202,7 +225,7 @@ public final class CatSeedLoginBootstrap {
               new CommandRegistration(
                   "resetpassword", new CommandResetPassword(resetPasswordService), null),
               new CommandRegistration(
-                  "2fa", new CommandTwoFactor(twoFactorApplicationService), null),
+                  "2fa", new CommandTwoFactor(twoFactorApplicationService, messageResolver), null),
               new CommandRegistration("catseedlogin", rootCommand, rootCommand));
 
       moduleManager = new BukkitModuleManager(logger);

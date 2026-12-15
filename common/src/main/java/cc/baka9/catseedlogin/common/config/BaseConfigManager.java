@@ -128,7 +128,6 @@ public abstract class BaseConfigManager {
     createDefaultConfig("config.yml");
     mainConfig = getConfig("config.yml");
     i18n.setLocale(get(ConfigKeys.LANGUAGE));
-    i18n.reload();
   }
 
   public File getDataFolder() {

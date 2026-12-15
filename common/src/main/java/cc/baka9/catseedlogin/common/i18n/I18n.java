@@ -15,10 +15,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.yaml.snakeyaml.Yaml;
 
-public class I18n {
+public class I18n implements MessageResolver {
   private static final String LANGUAGES_FOLDER = "languages";
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-zA-Z][a-zA-Z0-9_.-]*)\\}");
-  private static volatile I18n instance;
 
   private final File dataFolder;
   private final ResourceProvider resourceProvider;
@@ -35,11 +34,6 @@ public class I18n {
   public I18n(File dataFolder, ResourceProvider resourceProvider) {
     this.dataFolder = dataFolder;
     this.resourceProvider = resourceProvider;
-    instance = this;
-  }
-
-  public static I18n getInstance() {
-    return instance;
   }
 
   public synchronized void setLocale(Locale value) {
@@ -111,12 +105,14 @@ public class I18n {
     messages = load(language);
   }
 
-  public static String tr(String key) {
-    return instance == null ? key : instance.get(key);
-  }
-
-  public static String tr(String key, Object... args) {
-    return instance == null ? key : instance.get(key, args);
+  @Override
+  public String resolve(MessageKey key, Object... arguments) {
+    String name = key.getKey();
+    try {
+      return get(name, arguments);
+    } catch (Exception ignored) {
+      return name;
+    }
   }
 
   private Map<String, String> load(String selected) {

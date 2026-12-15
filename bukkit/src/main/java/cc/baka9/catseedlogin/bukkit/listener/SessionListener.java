@@ -10,6 +10,7 @@ import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.task.AutoKickTask;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,6 +27,7 @@ public final class SessionListener implements Listener {
   private final TwoFactorState twoFactorState;
   private final AutoKickTask autoKickTask;
   private final PluginScheduler scheduler;
+  private final MessageResolver messageResolver;
 
   public SessionListener(
       LoginPolicySettings settings,
@@ -34,7 +36,8 @@ public final class SessionListener implements Listener {
       LocationService locations,
       TwoFactorState twoFactorState,
       AutoKickTask autoKickTask,
-      PluginScheduler scheduler) {
+      PluginScheduler scheduler,
+      MessageResolver messageResolver) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
@@ -42,6 +45,7 @@ public final class SessionListener implements Listener {
     this.twoFactorState = twoFactorState;
     this.autoKickTask = autoKickTask;
     this.scheduler = scheduler;
+    this.messageResolver = messageResolver;
   }
 
   @EventHandler
@@ -49,14 +53,14 @@ public final class SessionListener implements Listener {
     Player player = event.getPlayer();
     PlayerSnapshot snapshot = BukkitPlatformAdapter.snapshotOf(player);
     if (twoFactorState.isRebindRequired(player.getName())) {
-      player.sendMessage(MessageKey.TWO_FACTOR_REBIND_REQUIRED.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_REBIND_REQUIRED));
     }
     if (sessions.isBedrockLoginBypass(snapshot)) {
-      player.sendMessage(MessageKey.BEDROCK_LOGIN_BYPASS.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.BEDROCK_LOGIN_BYPASS));
       return;
     }
     if (sessions.isLoopbackLoginBypass(snapshot)) {
-      bypass(player, MessageKey.LOOPBACK_LOGIN_BYPASS.get());
+      bypass(player, messageResolver.resolve(MessageKey.LOOPBACK_LOGIN_BYPASS));
       return;
     }
     if (sessions.isLoginWithSameIpBypass(snapshot)) {
@@ -64,7 +68,7 @@ public final class SessionListener implements Listener {
       if (loginPlayer != null) {
         sessions.add(loginPlayer);
       }
-      player.sendMessage(MessageKey.LOGIN_WITH_THE_SAME_IP.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.LOGIN_WITH_THE_SAME_IP));
       locations.teleportToLastLocation(player);
       return;
     }

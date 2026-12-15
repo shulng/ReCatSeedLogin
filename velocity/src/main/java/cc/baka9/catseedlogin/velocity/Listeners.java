@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.ProxyLoginGate;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.command.CommandExecuteEvent;
@@ -19,10 +20,13 @@ public class Listeners {
 
   private final ProxyServer proxyServer;
   private final ProxyLoginGate loginGate;
+  private final MessageResolver messageResolver;
 
-  public Listeners(ProxyServer proxyServer, ProxyLoginGate loginGate) {
+  public Listeners(
+      ProxyServer proxyServer, ProxyLoginGate loginGate, MessageResolver messageResolver) {
     this.proxyServer = proxyServer;
     this.loginGate = loginGate;
+    this.messageResolver = messageResolver;
   }
 
   @Subscribe
@@ -87,12 +91,12 @@ public class Listeners {
       case DENY_ALREADY_LOGGED_IN:
         event.setResult(
             PreLoginEvent.PreLoginComponentResult.denied(
-                VelocityMessages.of(MessageKey.ALREADY_LOGGED_IN_PROXY.get())));
+                VelocityMessages.of(messageResolver.resolve(MessageKey.ALREADY_LOGGED_IN_PROXY))));
         break;
       case DENY_ERROR:
         event.setResult(
             PreLoginEvent.PreLoginComponentResult.denied(
-                VelocityMessages.of(MessageKey.ERROR_PLEASE_RETRY.get())));
+                VelocityMessages.of(messageResolver.resolve(MessageKey.ERROR_PLEASE_RETRY))));
         break;
       default:
         break;

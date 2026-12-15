@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.Crypt;
@@ -18,7 +19,8 @@ class RegisterApplicationServiceTest {
     FakeApplicationPlayer player = new FakeApplicationPlayer("Alice", "10.0.0.1");
     FakePort port = new FakePort();
     port.cacheLoaded = true;
-    RegisterApplicationService service = new RegisterApplicationService(port);
+    RegisterApplicationService service =
+        new RegisterApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.register(player, "abc123", "abc123"));
     assertEquals(1, port.added.size());
@@ -30,7 +32,11 @@ class RegisterApplicationServiceTest {
     assertEquals(Arrays.asList("Alice"), port.registerEvents);
     assertEquals(1, port.inventoryUpdates);
     assertEquals(1, port.recordCurrentIpCalls);
-    assertEquals(Arrays.asList(MessageKey.REGISTERING.get(), MessageKey.REGISTER_SUCCESS.get()), player.messages);
+    assertEquals(
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.REGISTERING),
+            TestMessages.resolve(MessageKey.REGISTER_SUCCESS)),
+        player.messages);
     assertEquals(1, port.asyncCalls);
     assertEquals(1, port.syncCalls);
   }
@@ -41,13 +47,17 @@ class RegisterApplicationServiceTest {
     FakePort port = new FakePort();
     port.limit = 2;
     port.byIp = Arrays.asList(new LoginPlayer("X", "x"), new LoginPlayer("Y", "y"));
-    RegisterApplicationService service = new RegisterApplicationService(port);
+    RegisterApplicationService service =
+        new RegisterApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.register(player, "abc123", "abc123"));
     assertTrue(port.added.isEmpty());
     String expected =
-        MessageKey.REGISTER_MORE.get().replace("{count}", "2").replace("{accounts}", "X, Y");
-    assertEquals(Arrays.asList(MessageKey.REGISTERING.get(), expected), player.messages);
+        TestMessages.resolve(MessageKey.REGISTER_MORE)
+            .replace("{count}", "2")
+            .replace("{accounts}", "X, Y");
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.REGISTERING), expected), player.messages);
   }
 
   @Test
@@ -55,10 +65,13 @@ class RegisterApplicationServiceTest {
     FakeApplicationPlayer player = new FakeApplicationPlayer("Alice", "10.0.0.1");
     FakePort port = new FakePort();
     port.login = true;
-    RegisterApplicationService service = new RegisterApplicationService(port);
+    RegisterApplicationService service =
+        new RegisterApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.register(player, "abc123", "abc123"));
-    assertEquals(Arrays.asList(MessageKey.REGISTER_AFTER_LOGIN_ALREADY.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.REGISTER_AFTER_LOGIN_ALREADY)),
+        player.messages);
     assertTrue(port.added.isEmpty());
   }
 
@@ -66,10 +79,13 @@ class RegisterApplicationServiceTest {
   void confirmMismatchShortCircuits() {
     FakeApplicationPlayer player = new FakeApplicationPlayer("Alice", "10.0.0.1");
     FakePort port = new FakePort();
-    RegisterApplicationService service = new RegisterApplicationService(port);
+    RegisterApplicationService service =
+        new RegisterApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.register(player, "abc123", "abc124"));
-    assertEquals(Arrays.asList(MessageKey.REGISTER_PASSWORD_CONFIRM_FAIL.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.REGISTER_PASSWORD_CONFIRM_FAIL)),
+        player.messages);
     assertEquals(0, port.asyncCalls);
   }
 
@@ -77,10 +93,15 @@ class RegisterApplicationServiceTest {
   void missingAddressIsAnInternalError() {
     FakeApplicationPlayer player = new FakeApplicationPlayer("Alice", null);
     FakePort port = new FakePort();
-    RegisterApplicationService service = new RegisterApplicationService(port);
+    RegisterApplicationService service =
+        new RegisterApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.register(player, "abc123", "abc123"));
-    assertEquals(Arrays.asList(MessageKey.REGISTERING.get(), MessageKey.INTERNAL_ERROR.get()), player.messages);
+    assertEquals(
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.REGISTERING),
+            TestMessages.resolve(MessageKey.INTERNAL_ERROR)),
+        player.messages);
     assertFalse(port.asyncCalls > 0);
   }
 

@@ -146,20 +146,4 @@ public enum MessageKey {
   public String getKey() {
     return key;
   }
-
-  public String get() {
-    try {
-      return I18n.tr(key);
-    } catch (Exception e) {
-      return key;
-    }
-  }
-
-  public String get(Object... args) {
-    try {
-      return I18n.tr(key, args);
-    } catch (Exception e) {
-      return key;
-    }
-  }
 }

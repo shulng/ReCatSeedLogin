@@ -1,16 +1,19 @@
 package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import java.util.logging.Logger;
 
 /** 管理 reload 子命令应用服务：配置、数据库、缓存与代理通信的重载编排。 */
 public final class AdminReloadApplicationService {
   private final Port port;
   private final Logger logger;
+  private final MessageResolver messageResolver;
 
-  public AdminReloadApplicationService(Port port, Logger logger) {
+  public AdminReloadApplicationService(Port port, Logger logger, MessageResolver messageResolver) {
     this.port = port;
     this.logger = logger;
+    this.messageResolver = messageResolver;
   }
 
   /** reload 用例依赖的平台与领域能力端口。 */
@@ -53,7 +56,7 @@ public final class AdminReloadApplicationService {
         e.printStackTrace();
       }
     }
-    sender.sendMessage(MessageKey.CONFIG_RELOADED_MSG.get());
+    sender.sendMessage(messageResolver.resolve(MessageKey.CONFIG_RELOADED_MSG));
     return true;
   }
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.Crypt;
@@ -23,26 +24,32 @@ class ResetPasswordApplicationServiceTest {
     EmailCodeStore store = new EmailCodeStore();
     List<String[]> sent = new ArrayList<>();
     FakePort port = new FakePort(account, player);
+    EmailCodeDelivery delivery =
+        new EmailCodeDelivery(
+            (to, subject, content) -> sent.add(new String[] {to, subject, content}),
+            port::runAsync,
+            port::runSync,
+            TestMessages::resolve);
     ResetPasswordApplicationService service =
-        new ResetPasswordApplicationService(
-            store, (to, subject, content) -> sent.add(new String[] {to, subject, content}), port);
+        new ResetPasswordApplicationService(store, delivery, port, TestMessages::resolve);
 
     assertTrue(service.handle(player, new String[] {"forget"}));
     assertEquals(
         Arrays.asList(
-            MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE.get(),
-            MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE.get()),
+            TestMessages.resolve(MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE),
+            TestMessages.resolve(MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE)),
         player.messages);
     assertEquals(1, sent.size());
     assertEquals("alice@example.com", sent.get(0)[0]);
-    assertEquals(MessageKey.EMAIL_SUBJECT_RESET_PASSWORD.get(), sent.get(0)[1]);
+    assertEquals(TestMessages.resolve(MessageKey.EMAIL_SUBJECT_RESET_PASSWORD), sent.get(0)[1]);
     EmailCode code = store.get("Alice", EmailCode.Type.ResetPassword).orElse(null);
     assertNotNull(code);
 
     player.messages.clear();
     assertTrue(service.handle(player, new String[] {"re", code.getCode() + "x", "newpass1"}));
     assertEquals(
-        Arrays.asList(MessageKey.RESETPASSWORD_EMAILCODE_INCORRECT.get()), player.messages);
+        Arrays.asList(TestMessages.resolve(MessageKey.RESETPASSWORD_EMAILCODE_INCORRECT)),
+        player.messages);
 
     player.messages.clear();
     assertTrue(service.handle(player, new String[] {"re", code.getCode(), "newpass1"}));
@@ -50,7 +57,9 @@ class ResetPasswordApplicationServiceTest {
     assertTrue(Crypt.match("Alice", "newpass1", port.updated.get(0).getPassword()));
     assertTrue(!store.get("Alice", EmailCode.Type.ResetPassword).isPresent());
     assertEquals(
-        Arrays.asList(MessageKey.RESETTING_PASSWORD.get(), MessageKey.RESETPASSWORD_SUCCESS.get()),
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.RESETTING_PASSWORD),
+            TestMessages.resolve(MessageKey.RESETPASSWORD_SUCCESS)),
         player.messages);
     assertEquals(1, port.removed);
     assertEquals(1, port.teleportCalls);
@@ -62,12 +71,17 @@ class ResetPasswordApplicationServiceTest {
     FakeApplicationPlayer player = new FakeApplicationPlayer("Alice");
     LoginPlayer account = new LoginPlayer("Alice", "oldhash");
     FakePort port = new FakePort(account, player);
+    EmailCodeDelivery delivery =
+        new EmailCodeDelivery(
+            (to, subject, content) -> {}, port::runAsync, port::runSync, TestMessages::resolve);
     ResetPasswordApplicationService service =
         new ResetPasswordApplicationService(
-            new EmailCodeStore(), (to, subject, content) -> {}, port);
+            new EmailCodeStore(), delivery, port, TestMessages::resolve);
 
     assertTrue(service.handle(player, new String[] {"forget"}));
-    assertEquals(Arrays.asList(MessageKey.RESETPASSWORD_EMAIL_NO_SET.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.RESETPASSWORD_EMAIL_NO_SET)),
+        player.messages);
   }
 
   private static final class FakePort implements ResetPasswordApplicationService.Port {

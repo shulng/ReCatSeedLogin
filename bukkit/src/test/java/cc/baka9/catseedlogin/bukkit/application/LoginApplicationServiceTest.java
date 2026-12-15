@@ -1,13 +1,13 @@
 package cc.baka9.catseedlogin.bukkit.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.baka9.catseedlogin.bukkit.config.EmailSettings;
 import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.Crypt;
@@ -29,7 +29,8 @@ class LoginApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = account;
     LoginApplicationService service =
-        new LoginApplicationService(twoFactor(false), email(false), port, LOGGER);
+        new LoginApplicationService(
+            twoFactor(false), email(false), port, LOGGER, TestMessages::resolve);
 
     assertTrue(service.login(player, "secret1"));
     assertEquals(1, port.completeCalls);
@@ -46,13 +47,16 @@ class LoginApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = account;
     LoginApplicationService service =
-        new LoginApplicationService(twoFactor(false), email(true), port, LOGGER);
+        new LoginApplicationService(
+            twoFactor(false), email(true), port, LOGGER, TestMessages::resolve);
 
     assertTrue(service.login(player, "wrong"));
     assertEquals(0, port.completeCalls);
     assertEquals("alice@example.com", port.failedEmail);
     assertEquals(
-        Arrays.asList(MessageKey.LOGIN_FAIL.get(), MessageKey.LOGIN_FAIL_IF_FORGET.get()),
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.LOGIN_FAIL),
+            TestMessages.resolve(MessageKey.LOGIN_FAIL_IF_FORGET)),
         player.messages);
   }
 
@@ -64,12 +68,14 @@ class LoginApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = account;
     LoginApplicationService service =
-        new LoginApplicationService(twoFactor(true), email(false), port, LOGGER);
+        new LoginApplicationService(
+            twoFactor(true), email(false), port, LOGGER, TestMessages::resolve);
 
     assertTrue(service.login(player, "secret1"));
     assertSame(account, port.pendingTwoFactor);
     assertEquals(0, port.completeCalls);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_REQUIRED.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_REQUIRED)), player.messages);
   }
 
   @Test
@@ -82,7 +88,8 @@ class LoginApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = account;
     LoginApplicationService service =
-        new LoginApplicationService(twoFactor(false), email(false), port, LOGGER);
+        new LoginApplicationService(
+            twoFactor(false), email(false), port, LOGGER, TestMessages::resolve);
 
     assertTrue(service.login(player, "secret1"));
     assertEquals(1, port.completeCalls);

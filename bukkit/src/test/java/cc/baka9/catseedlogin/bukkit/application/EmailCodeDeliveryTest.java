@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -31,7 +32,8 @@ class EmailCodeDeliveryTest {
         new EmailCodeDelivery(
             (to, subject, content) -> events.add("send:" + to + "|" + subject + "|" + content),
             async,
-            sync);
+            sync,
+            TestMessages::resolve);
 
     delivery.deliver(
         code,
@@ -46,10 +48,13 @@ class EmailCodeDeliveryTest {
     assertEquals(0, sync.tasks.size());
     String expectedSend =
         "send:alice@example.com|"
-            + MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get()
+            + TestMessages.resolve(MessageKey.EMAIL_SUBJECT_BIND_EMAIL)
             + "|"
-            + MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
-                code.getCode(), "Alice", code.getDurability() / (1000 * 60));
+            + TestMessages.resolve(
+                MessageKey.EMAIL_BIND_EMAIL_CONTENT,
+                code.getCode(),
+                "Alice",
+                code.getDurability() / (1000 * 60));
     async.runAll();
     assertEquals(Arrays.asList(expectedSend), events);
     assertEquals(1, sync.tasks.size());
@@ -92,7 +97,8 @@ class EmailCodeDeliveryTest {
               task -> {
                 events.add("sync");
                 task.run();
-              });
+              },
+              TestMessages::resolve);
       delivery.deliver(
           newCode(),
           "Alice",
@@ -105,8 +111,7 @@ class EmailCodeDeliveryTest {
       recorder.close();
     }
 
-    assertEquals(
-        Arrays.asList("async", "send", "sync", "failed", "stderr"), events.subList(0, 5));
+    assertEquals(Arrays.asList("async", "send", "sync", "failed", "stderr"), events.subList(0, 5));
     assertFalse(events.contains("sent"));
     assertTrue(captured.toString("UTF-8").contains("java.lang.IllegalStateException: boom"));
   }
@@ -125,7 +130,8 @@ class EmailCodeDeliveryTest {
               task -> {
                 events.add("sync");
                 task.run();
-              });
+              },
+              TestMessages::resolve);
       delivery.deliver(
           newCode(),
           "Alice",

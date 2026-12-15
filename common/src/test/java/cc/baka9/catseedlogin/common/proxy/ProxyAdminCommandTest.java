@@ -3,7 +3,12 @@ package cc.baka9.catseedlogin.common.proxy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.common.i18n.I18n;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -12,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ProxyAdminCommandTest {
 
@@ -32,7 +38,12 @@ class ProxyAdminCommandTest {
         new ProxyConfiguration("127.0.0.1", 2333, "", "lobby", Collections.emptyList());
     command =
         new ProxyAdminCommand(
-            "cslb", sessions, platform, () -> configuration, () -> reloadCalls.add("reload"));
+            "cslb",
+            sessions,
+            platform,
+            () -> configuration,
+            () -> reloadCalls.add("reload"),
+            ProxyAdminCommandTest::render);
   }
 
   @Test
@@ -40,7 +51,7 @@ class ProxyAdminCommandTest {
     command.execute(new String[] {"reload"}, output);
 
     assertEquals(Collections.singletonList("reload"), reloadCalls);
-    assertEquals(Collections.singletonList(MessageKey.CONFIG_RELOADED.get()), output.messages);
+    assertEquals(Collections.singletonList(render(MessageKey.CONFIG_RELOADED)), output.messages);
   }
 
   @Test
@@ -53,11 +64,12 @@ class ProxyAdminCommandTest {
             () -> configuration,
             () -> {
               throw new IllegalStateException("boom");
-            });
+            },
+            ProxyAdminCommandTest::render);
 
     command.execute(new String[] {"reload"}, output);
 
-    assertEquals(Collections.singletonList(MessageKey.INTERNAL_ERROR.get()), output.messages);
+    assertEquals(Collections.singletonList(render(MessageKey.INTERNAL_ERROR)), output.messages);
     assertEquals(1, platform.errors.size());
   }
 
@@ -71,10 +83,10 @@ class ProxyAdminCommandTest {
 
     assertEquals(
         Arrays.asList(
-            MessageKey.ADMIN_STATUS_HEADER.get(),
-            MessageKey.ADMIN_STATUS_ADDRESS.get("127.0.0.2:25565"),
-            MessageKey.ADMIN_STATUS_LOGIN_SERVER.get("auth-hub"),
-            MessageKey.ADMIN_STATUS_LOGIN_SERVER_ONLINE.get()),
+            render(MessageKey.ADMIN_STATUS_HEADER),
+            render(MessageKey.ADMIN_STATUS_ADDRESS, "127.0.0.2:25565"),
+            render(MessageKey.ADMIN_STATUS_LOGIN_SERVER, "auth-hub"),
+            render(MessageKey.ADMIN_STATUS_LOGIN_SERVER_ONLINE)),
         output.messages);
     assertEquals("auth-hub", platform.checkedServerName);
   }
@@ -90,9 +102,9 @@ class ProxyAdminCommandTest {
     assertEquals(
         new HashSet<>(
             Arrays.asList(
-                MessageKey.ADMIN_LIST_HEADER.get(2),
-                MessageKey.ADMIN_LIST_ENTRY.get("Alice"),
-                MessageKey.ADMIN_LIST_ENTRY_OFFLINE.get("Bob"))),
+                render(MessageKey.ADMIN_LIST_HEADER, 2),
+                render(MessageKey.ADMIN_LIST_ENTRY, "Alice"),
+                render(MessageKey.ADMIN_LIST_ENTRY_OFFLINE, "Bob"))),
         new HashSet<>(output.messages));
   }
 
@@ -101,7 +113,8 @@ class ProxyAdminCommandTest {
     command.execute(new String[] {"list"}, output);
 
     assertEquals(
-        Arrays.asList(MessageKey.ADMIN_LIST_HEADER.get(0), MessageKey.ADMIN_LIST_EMPTY.get()),
+        Arrays.asList(
+            render(MessageKey.ADMIN_LIST_HEADER, 0), render(MessageKey.ADMIN_LIST_EMPTY)),
         output.messages);
   }
 
@@ -110,7 +123,8 @@ class ProxyAdminCommandTest {
     command.execute(new String[] {"nothing"}, output);
 
     assertEquals(
-        Collections.singletonList(MessageKey.ADMIN_COMMAND_USAGE.get("cslb")), output.messages);
+        Collections.singletonList(render(MessageKey.ADMIN_COMMAND_USAGE, "cslb")),
+        output.messages);
   }
 
   @Test
@@ -118,6 +132,43 @@ class ProxyAdminCommandTest {
     assertEquals(Arrays.asList("reload", "status", "list"), command.complete(new String[0]));
     assertEquals(Collections.singletonList("status"), command.complete(new String[] {"sta"}));
     assertTrue(command.complete(new String[] {"reload", "x"}).isEmpty());
+  }
+
+  @Test
+  void reloadSwitchesLanguageThroughInjectedResolver(@TempDir Path tempDir) throws IOException {
+    Path languages = Files.createDirectories(tempDir.resolve("languages"));
+    writeLanguage(languages.resolve("zh-CN.yml"), "已重载", "状态");
+    writeLanguage(languages.resolve("en-US.yml"), "Reloaded", "Status");
+    I18n i18n = new I18n(tempDir.toFile(), name -> null);
+    i18n.setLocale("en-US");
+
+    command =
+        new ProxyAdminCommand(
+            "cslb",
+            sessions,
+            platform,
+            () -> configuration,
+            () -> i18n.setLocale("zh-CN"),
+            i18n);
+
+    command.execute(new String[] {"reload"}, output);
+
+    assertEquals(Collections.singletonList("已重载"), output.messages);
+
+    output.messages.clear();
+    command.execute(new String[] {"status"}, output);
+    assertEquals("状态", output.messages.get(0));
+  }
+
+  private static String render(MessageKey key, Object... arguments) {
+    return arguments.length == 0 ? key.getKey() : key.getKey() + Arrays.toString(arguments);
+  }
+
+  private static void writeLanguage(Path file, String reloaded, String status) throws IOException {
+    Files.write(
+        file,
+        Arrays.asList("CONFIG_RELOADED: " + reloaded, "ADMIN_STATUS_HEADER: " + status),
+        StandardCharsets.UTF_8);
   }
 
   private static final class FakePlatform implements ProxyPlatform {

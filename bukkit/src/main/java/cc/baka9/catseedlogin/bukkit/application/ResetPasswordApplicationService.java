@@ -4,6 +4,7 @@ import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.util.Optional;
@@ -13,12 +14,17 @@ public final class ResetPasswordApplicationService {
   private final EmailCodeStore emailCodes;
   private final EmailCodeDelivery emailCodeDelivery;
   private final Port port;
+  private final MessageResolver messageResolver;
 
   public ResetPasswordApplicationService(
-      EmailCodeStore emailCodes, EmailSender emailSender, Port port) {
+      EmailCodeStore emailCodes,
+      EmailCodeDelivery emailCodeDelivery,
+      Port port,
+      MessageResolver messageResolver) {
     this.emailCodes = emailCodes;
-    this.emailCodeDelivery = new EmailCodeDelivery(emailSender, port::runAsync, port::runSync);
+    this.emailCodeDelivery = emailCodeDelivery;
     this.port = port;
+    this.messageResolver = messageResolver;
   }
 
   /** 邮箱重置密码用例依赖的平台能力端口。 */
@@ -40,11 +46,11 @@ public final class ResetPasswordApplicationService {
     }
     LoginPlayer loginPlayer = port.findCachedAccount(name);
     if (loginPlayer == null) {
-      player.sendMessage(MessageKey.RESETPASSWORD_NOREGISTER.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_NOREGISTER));
       return true;
     }
     if (!port.isEmailEnabled()) {
-      player.sendMessage(MessageKey.RESETPASSWORD_EMAIL_DISABLE.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_EMAIL_DISABLE));
       return true;
     }
     if (args[0].equalsIgnoreCase("forget")) {
@@ -58,24 +64,26 @@ public final class ResetPasswordApplicationService {
 
   private boolean handleForget(ApplicationPlayer player, String name, LoginPlayer loginPlayer) {
     if (loginPlayer.getEmail() == null) {
-      player.sendMessage(MessageKey.RESETPASSWORD_EMAIL_NO_SET.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_EMAIL_NO_SET));
       return true;
     }
     Optional<EmailCode> existing = emailCodes.get(name, EmailCode.Type.ResetPassword);
     if (existing.isPresent()) {
       player.sendMessage(
-          MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE
-              .get()
+          messageResolver
+              .resolve(MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE)
               .replace("{email}", existing.get().getEmail()));
       return true;
     }
     EmailCode emailCode =
         emailCodes.create(
-            name, loginPlayer.getEmail(), EmailCodeDelivery.EMAIL_CODE_DURATION,
+            name,
+            loginPlayer.getEmail(),
+            EmailCodeDelivery.EMAIL_CODE_DURATION,
             EmailCode.Type.ResetPassword);
     player.sendMessage(
-        MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE
-            .get()
+        messageResolver
+            .resolve(MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE)
             .replace("{email}", loginPlayer.getEmail()));
     emailCodeDelivery.deliver(
         emailCode,
@@ -84,34 +92,34 @@ public final class ResetPasswordApplicationService {
         MessageKey.EMAIL_RESET_PASSWORD_CONTENT,
         () ->
             player.sendMessage(
-                MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE
-                    .get()
+                messageResolver
+                    .resolve(MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE)
                     .replace("{email}", emailCode.getEmail())),
-        () -> player.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
+        () -> player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_EMAIL_WARN)));
     return true;
   }
 
   private boolean handleReset(
       ApplicationPlayer player, LoginPlayer loginPlayer, String code, String password) {
     if (loginPlayer.getEmail() == null) {
-      player.sendMessage(MessageKey.RESETPASSWORD_EMAIL_NO_SET.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_EMAIL_NO_SET));
       return true;
     }
     Optional<EmailCode> pending =
         emailCodes.get(loginPlayer.getName(), EmailCode.Type.ResetPassword);
     if (!pending.isPresent()) {
-      player.sendMessage(MessageKey.RESETPASSWORD_FAIL.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_FAIL));
       return true;
     }
     if (!pending.get().getCode().equals(code)) {
-      player.sendMessage(MessageKey.RESETPASSWORD_EMAILCODE_INCORRECT.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_EMAILCODE_INCORRECT));
       return true;
     }
     if (ValidationUtil.isPasswordTooSimple(password)) {
-      player.sendMessage(MessageKey.COMMON_PASSWORD_SO_SIMPLE.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.COMMON_PASSWORD_SO_SIMPLE));
       return true;
     }
-    player.sendMessage(MessageKey.RESETTING_PASSWORD.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.RESETTING_PASSWORD));
     String name = loginPlayer.getName();
     port.runAsync(() -> executePasswordReset(name, loginPlayer, password, player));
     return true;
@@ -127,7 +135,7 @@ public final class ResetPasswordApplicationService {
       emailCodes.remove(name, EmailCode.Type.ResetPassword);
       port.runSync(() -> notifyResetSuccess(name));
     } catch (Exception e) {
-      player.sendMessage(MessageKey.DATABASE_ERROR.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.DATABASE_ERROR));
       e.printStackTrace();
     }
   }
@@ -140,7 +148,7 @@ public final class ResetPasswordApplicationService {
     if (port.isCanTpSpawnLocation()) {
       port.teleportToSpawn(online);
     }
-    online.sendMessage(MessageKey.RESETPASSWORD_SUCCESS.get());
+    online.sendMessage(messageResolver.resolve(MessageKey.RESETPASSWORD_SUCCESS));
     if (port.isProtocolAvailable()) {
       port.sendBlankInventory(online);
     }

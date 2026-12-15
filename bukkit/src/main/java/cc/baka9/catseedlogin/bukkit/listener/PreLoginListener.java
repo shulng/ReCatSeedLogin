@@ -6,6 +6,7 @@ import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.platform.FloodgateGateway;
 import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,18 +19,21 @@ public final class PreLoginListener implements Listener {
   private final LoginSessions sessions;
   private final PlayerDirectory players;
   private final FloodgateGateway floodgate;
+  private final MessageResolver messageResolver;
 
   public PreLoginListener(
       LoginPolicySettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       PlayerDirectory players,
-      FloodgateGateway floodgate) {
+      FloodgateGateway floodgate,
+      MessageResolver messageResolver) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
     this.players = players;
     this.floodgate = floodgate;
+    this.messageResolver = messageResolver;
   }
 
   @EventHandler
@@ -37,18 +41,19 @@ public final class PreLoginListener implements Listener {
     String name = event.getName();
     if (settings.isLimitChineseId() && !name.matches(settings.getNamePattern())) {
       event.disallow(
-          AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.INVALID_NAME_PATTERN.get());
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          messageResolver.resolve(MessageKey.INVALID_NAME_PATTERN));
       return;
     }
     if (checkFloodgatePrefixProtect(event, name)) return;
     if (name.length() < settings.getMinLengthId()) {
       event.disallow(
           AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-          MessageKey.NAME_TOO_SHORT.get(settings.getMinLengthId()));
+          messageResolver.resolve(MessageKey.NAME_TOO_SHORT, settings.getMinLengthId()));
     } else if (name.length() > settings.getMaxLengthId()) {
       event.disallow(
           AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-          MessageKey.NAME_TOO_LONG.get(settings.getMaxLengthId()));
+          messageResolver.resolve(MessageKey.NAME_TOO_LONG, settings.getMaxLengthId()));
     }
   }
 
@@ -56,7 +61,8 @@ public final class PreLoginListener implements Listener {
   public void onAccountCheck(AsyncPlayerPreLoginEvent event) {
     if (!cache.isLoaded()) {
       event.disallow(
-          AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.CACHE_NOT_INITIALIZED.get());
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          messageResolver.resolve(MessageKey.CACHE_NOT_INITIALIZED));
       return;
     }
     String name = event.getName();
@@ -65,13 +71,13 @@ public final class PreLoginListener implements Listener {
     if (!loginPlayer.getName().equals(name)) {
       event.disallow(
           AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-          MessageKey.NAME_CASE_MISMATCH.get(loginPlayer.getName()));
+          messageResolver.resolve(MessageKey.NAME_CASE_MISMATCH, loginPlayer.getName()));
       return;
     }
     if (sessions.isLogin(name)) {
       event.disallow(
           AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-          MessageKey.PLAYER_ALREADY_ONLINE_ONLINE.get(loginPlayer.getName()));
+          messageResolver.resolve(MessageKey.PLAYER_ALREADY_ONLINE_ONLINE, loginPlayer.getName()));
       return;
     }
     String hostAddress = event.getAddress().getHostAddress();
@@ -87,7 +93,9 @@ public final class PreLoginListener implements Listener {
             })
             .count();
     if (!event.getAddress().isLoopbackAddress() && count >= settings.getIpCountLimit()) {
-      event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageKey.TOO_MANY_SAME_IP.get());
+      event.disallow(
+          AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+          messageResolver.resolve(MessageKey.TOO_MANY_SAME_IP));
     }
   }
 
@@ -101,7 +109,7 @@ public final class PreLoginListener implements Listener {
           && !floodgate.isFloodgatePlayer(event.getUniqueId())) {
         event.disallow(
             AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-            MessageKey.ILLEGAL_BEDROCK_NAME.get(prefix));
+            messageResolver.resolve(MessageKey.ILLEGAL_BEDROCK_NAME, prefix));
         return true;
       }
     } catch (Exception e) {

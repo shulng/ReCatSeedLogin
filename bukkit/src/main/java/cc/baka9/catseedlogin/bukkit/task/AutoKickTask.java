@@ -7,6 +7,7 @@ import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.entity.Player;
@@ -19,6 +20,7 @@ public final class AutoKickTask implements Runnable {
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
   private final PlayerDirectory players;
+  private final MessageResolver messageResolver;
   private final Map<String, Long> joinTimes = new ConcurrentHashMap<>();
 
   public AutoKickTask(
@@ -27,13 +29,15 @@ public final class AutoKickTask implements Runnable {
       PlayerCache cache,
       LoginSessions sessions,
       TwoFactorState twoFactorState,
-      PlayerDirectory players) {
+      PlayerDirectory players,
+      MessageResolver messageResolver) {
     this.loginSettings = loginSettings;
     this.twoFactorSettings = twoFactorSettings;
     this.cache = cache;
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
     this.players = players;
+    this.messageResolver = messageResolver;
   }
 
   @Override
@@ -63,14 +67,19 @@ public final class AutoKickTask implements Runnable {
       long timeoutSeconds = pendingTimeout > 0 ? pendingTimeout : autoKick;
       if (now - pending.getTimestamp() > timeoutSeconds * 1000L) {
         player.kickPlayer(
-            MessageKey.AUTO_KICK.get().replace("{time}", String.valueOf(timeoutSeconds)));
+            messageResolver
+                .resolve(MessageKey.AUTO_KICK)
+                .replace("{time}", String.valueOf(timeoutSeconds)));
       }
       return;
     }
     Long first = joinTimes.putIfAbsent(name, now);
     long since = first == null ? now : first;
     if (now - since > autoKick * 1000L) {
-      player.kickPlayer(MessageKey.AUTO_KICK.get().replace("{time}", String.valueOf(autoKick)));
+      player.kickPlayer(
+          messageResolver
+              .resolve(MessageKey.AUTO_KICK)
+              .replace("{time}", String.valueOf(autoKick)));
       joinTimes.remove(name);
     }
   }

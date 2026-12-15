@@ -39,9 +39,9 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 1. 下层不知道上层存在。仓储不引用服务，服务不引用命令或监听器。
 2. 平台入口只依赖它真正使用的服务，不通过全局 `getInstance()` 取对象。
 3. 构造器显式声明依赖。需要默认值时在组合根创建，不在服务内部 new 全局对象。
-4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。静态访问只允许 `I18n`/`MessageKey` 的只读消息资源和 `platform.BukkitPlatformAdapter` 的 Bukkit 适配调用；组合根 `CatSeedLoginBootstrap` 只做 ServicesManager 注册/注销，`CatSeedLoginAPI` 是对外查询入口。
+4. 调度、加密和消息解析分别通过 `PluginScheduler`、`SecretCodec` 和 `MessageResolver` 实例注入。`PaperPluginScheduler` 封装 Folia 兼容细节。`BukkitPlatformAdapter` 负责平台调用，`CatSeedLoginBootstrap` 负责服务注册与注销，`CatSeedLoginAPI` 提供对外查询。
 5. `Settings` 是组合根持有的配置实现；消费方按用途声明 `LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings` 或 `DatabaseSettings` 只读接口，不把整个 `Settings` 当作通用依赖。
-6. 玩家命令、管理玩家命令、管理重载与白名单命令、两步验证命令只做参数、权限与 `CommandSender` 适配，业务用例在 `application` 的 `*ApplicationService`；应用服务只依赖自身 Port 接口与值对象，不 import `org.bukkit`。各应用服务 Port 的共享能力由 `application` 的窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）组合，共享方法只声明一次。
+6. 玩家命令及管理命令负责参数、权限和 `CommandSender` 适配，业务用例放在 `application` 的 `*ApplicationService`。应用服务通过纯 Java 接口与值对象访问协作者，消息由 `MessageResolver` 解析。各应用服务 Port 组合 `AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort` 等窄能力接口，共享方法只声明一次。
 7. Bukkit 平台静态入口（玩家、事件、世界、Floodgate）统一从 `platform/*` 四个窄端口注入；除 `BukkitPlatformAdapter`、组合根的服务注册/注销和对外 `CatSeedLoginAPI` 外，不得直接出现 `Bukkit.get*()` / `getServer()` / `getPluginManager()`。
 
 ## 3. 核心服务
@@ -64,7 +64,8 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `application.TwoFactorApplicationPortAdapter` | 两步验证用例的 Bukkit Port 适配器：实现 TwoFactor Port 的 28 个方法，独立注入两步验证协作者，不占用其它用例的 Gateway。 |
 | `application.*Port` | ApplicationService 的 Port 契约：由五个窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）及其嵌套接口组合，共享能力只声明一次。 |
 | `application.MessageSink` / `common.model.MessageLine` | 管理命令的纯文本消息出口与两步验证消息共享的纯 Java 值对象（text / copyText / hoverText）。 |
-| `application.EmailCodeDelivery` | 邮箱验证码的共享有效期与发送编排（异步发送、同步回调、异常回退）。 |
+| `application.EmailCodeDelivery` | 绑定邮箱与重置密码共用的验证码投递实例，负责格式化邮件、异步投递和同步回调。 |
+| `common.i18n.MessageResolver` | 消息键与格式参数的统一解析接口。各插件从自己的配置管理器取得解析实例，在重载时更新该实例的语言资源。 |
 | `player.LoginSessions` | 维护在线会话，优先检查两步验证等待状态，并提供记录退服时刻和查询登录旁路的入口。旁路判定使用纯 Java 的 `PlayerSnapshot`。 |
 | `platform.BukkitLoginCompletion` | 密码与两步验证共用的登录完成入口。用原始玩家对象发布成功事件、发消息、刷新背包及恢复位置。 |
 | `player.PlayerIpHistory` | 登录与注册共用的连接 IP 历史。去重并保留最近十个地址，保存成功后刷新缓存。 |
@@ -105,6 +106,7 @@ Bungee 与 Velocity 使用同一套共享抽象：
 - `common.communication.SocketProxyCommunication` 实现 `ProxyCommunication`，处理两个代理向 Bukkit 发起的 `Connect` 与 `KeepLoggedIn` 请求。Bukkit 的 `Communication` 负责监听和响应请求。
 
 两个 `PluginMain` 提供资源读取方式并组装共享配置、通信客户端、会话注册表和监听器。`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 直接接收各自的代理服务器和日志实例。
+代理的门禁、命令、监听器和通信客户端通过构造器接收本插件的 `MessageResolver`。
 
 切换服务器时，`ProxyLoginGate` 决定是否重定向。监听器接收门禁给出的登录服务器名，查找平台对象并设置事件目标。后端拒绝或通信失败时重定向，找不到登录服务器时由门禁记录警告并踢出玩家。直接进入登录服务器时，Velocity 在连接前异步刷新会话，Bungee 沿用连接后的 keep-alive 流程。
 

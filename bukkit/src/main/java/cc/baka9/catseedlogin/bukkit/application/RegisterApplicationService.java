@@ -2,6 +2,7 @@ package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.util.List;
@@ -9,9 +10,11 @@ import java.util.List;
 /** 注册用例：同 IP 限制、建号与首次登录会话。 */
 public final class RegisterApplicationService {
   private final Port port;
+  private final MessageResolver messageResolver;
 
-  public RegisterApplicationService(Port port) {
+  public RegisterApplicationService(Port port, MessageResolver messageResolver) {
     this.port = port;
+    this.messageResolver = messageResolver;
   }
 
   /** 注册用例依赖的平台能力端口。 */
@@ -42,25 +45,25 @@ public final class RegisterApplicationService {
       return true;
     }
     if (port.isLogin(name)) {
-      player.sendMessage(MessageKey.REGISTER_AFTER_LOGIN_ALREADY.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.REGISTER_AFTER_LOGIN_ALREADY));
       return true;
     }
     if (port.isRegister(name)) {
-      player.sendMessage(MessageKey.REGISTER_BEFORE_LOGIN_ALREADY.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.REGISTER_BEFORE_LOGIN_ALREADY));
       return true;
     }
     if (!password.equals(confirmPassword)) {
-      player.sendMessage(MessageKey.REGISTER_PASSWORD_CONFIRM_FAIL.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.REGISTER_PASSWORD_CONFIRM_FAIL));
       return true;
     }
     if (ValidationUtil.isPasswordTooSimple(password)) {
-      player.sendMessage(MessageKey.COMMON_PASSWORD_SO_SIMPLE.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.COMMON_PASSWORD_SO_SIMPLE));
       return true;
     }
     if (!port.isCacheLoaded()) {
       return true;
     }
-    player.sendMessage(MessageKey.REGISTERING.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.REGISTERING));
     registerPlayerAsync(player, name, password);
     return true;
   }
@@ -68,7 +71,7 @@ public final class RegisterApplicationService {
   private void registerPlayerAsync(ApplicationPlayer player, String name, String password) {
     String currentIp = player.getAddress();
     if (currentIp == null) {
-      player.sendMessage(MessageKey.INTERNAL_ERROR.get());
+      player.sendMessage(messageResolver.resolve(MessageKey.INTERNAL_ERROR));
       return;
     }
     boolean loopback = ValidationUtil.isLoopbackAddress(currentIp);
@@ -78,22 +81,18 @@ public final class RegisterApplicationService {
             processRegistration(player, name, password, currentIp, loopback);
           } catch (Exception e) {
             e.printStackTrace();
-            player.sendMessage(MessageKey.INTERNAL_ERROR.get());
+            player.sendMessage(messageResolver.resolve(MessageKey.INTERNAL_ERROR));
           }
         });
   }
 
   private void processRegistration(
-      ApplicationPlayer player,
-      String name,
-      String password,
-      String currentIp,
-      boolean loopback) {
+      ApplicationPlayer player, String name, String password, String currentIp, boolean loopback) {
     List<LoginPlayer> sameIpPlayers = port.findAccountsByIp(currentIp);
     if (!loopback && sameIpPlayers.size() >= port.getIpRegisterCountLimit()) {
       player.sendMessage(
-          MessageKey.REGISTER_MORE
-              .get()
+          messageResolver
+              .resolve(MessageKey.REGISTER_MORE)
               .replace("{count}", String.valueOf(sameIpPlayers.size()))
               .replace(
                   "{accounts}",
@@ -107,7 +106,7 @@ public final class RegisterApplicationService {
     port.refreshCache(loginPlayer.getName());
     port.addLoginSession(loginPlayer);
     port.runSync(() -> port.fireRegisterEvent(name));
-    player.sendMessage(MessageKey.REGISTER_SUCCESS.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.REGISTER_SUCCESS));
     port.updateInventory(player);
     port.recordCurrentIp(player, loginPlayer);
   }

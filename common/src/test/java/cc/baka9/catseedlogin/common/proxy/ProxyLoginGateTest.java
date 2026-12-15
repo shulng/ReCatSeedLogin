@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,6 +23,7 @@ class ProxyLoginGateTest {
   private LoginSessionRegistry sessions;
   private ProxyConfiguration configuration;
   private ProxyLoginGate gate;
+  private RecordingResolver messageResolver;
 
   @BeforeEach
   void setUp() {
@@ -28,9 +31,15 @@ class ProxyLoginGateTest {
     platform = new FakePlatform();
     sessions = new LoginSessionRegistry();
     configuration = configurationWithCommands();
+    messageResolver = new RecordingResolver();
     gate =
         new ProxyLoginGate(
-            sessions, communication, new ImmediateScheduler(), platform, () -> configuration);
+            sessions,
+            communication,
+            new ImmediateScheduler(),
+            platform,
+            () -> configuration,
+            messageResolver);
   }
 
   @Test
@@ -174,9 +183,24 @@ class ProxyLoginGateTest {
 
     assertEquals(Collections.singletonList("lobby"), redirects);
     assertEquals(1, platform.kicks.size());
-    assertTrue(platform.kicks.get(0).startsWith("Bob:"));
+    assertEquals(
+        Collections.singletonList("Bob:" + MessageKey.CHECK_PROXY_CONFIG.getKey()),
+        platform.kicks);
+    assertEquals(Collections.singletonList(MessageKey.CHECK_PROXY_CONFIG), messageResolver.keys);
     assertEquals(1, platform.warnings.size());
     assertTrue(platform.warnings.get(0).contains("lobby"));
+  }
+
+  @Test
+  void commandGateReportsRetryMessageWhenAuthenticationFails() {
+    communication.connectError = new IllegalStateException("boom");
+
+    assertTrue(gate.interceptCommand("Bob", "/spawn"));
+
+    assertEquals(
+        Collections.singletonList("Bob:" + MessageKey.ERROR_PLEASE_RETRY.getKey()),
+        platform.messages);
+    assertEquals(Collections.singletonList(MessageKey.ERROR_PLEASE_RETRY), messageResolver.keys);
   }
 
   @Test
@@ -237,6 +261,16 @@ class ProxyLoginGateTest {
     @Override
     public void runDelayed(Runnable task, long delay, TimeUnit unit) {
       task.run();
+    }
+  }
+
+  private static final class RecordingResolver implements MessageResolver {
+    private final List<MessageKey> keys = new ArrayList<>();
+
+    @Override
+    public String resolve(MessageKey key, Object... arguments) {
+      keys.add(key);
+      return key.getKey();
     }
   }
 

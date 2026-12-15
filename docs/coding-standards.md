@@ -9,7 +9,7 @@
 - 依赖方向固定为：组合根 → 模块/监听器/命令 → 业务服务 → 仓储接口 → JDBC 实现。下层不得反向引用上层。
 - 组合根（Bukkit 的 `CatSeedLoginBootstrap`，`CatSeedLogin` 只保留生命周期委托；Bungee/Velocity 的 `PluginMain`）是唯一创建并连接对象的地方。不要在业务类中调用 `getInstance()`、静态单例或自行 `new` 协作者。
 - 构造函数显式列出依赖；可选依赖用重载构造函数或参数对象表达，禁止在字段初始化时隐式创建另一层服务。
-- 进程级基础设施（如调度器、加密器）同样通过构造注入。静态访问仅限语言资源这类无状态常量与 `platform.BukkitPlatformAdapter` 的 Bukkit 适配调用。
+- 调度、加密和消息解析实例由组合根通过构造器注入。Bukkit 平台静态调用集中在适配器及服务注册入口。
 
 ## 2. 配置
 
@@ -53,7 +53,7 @@
 ## 5. 命令与消息
 
 - 命令和监听器只做参数校验、权限判断与转发，业务逻辑放在服务层。
-- 所有面向用户的消息必须走 `MessageKey` / `I18n`，禁止硬编码中文、英文提示或 `§` 颜色代码；新增 key 时同时补充 `zh-CN.yml` 与 `en-US.yml`。
+- 面向用户的文本由 `MessageResolver` 按 `MessageKey` 解析，文案和颜色代码写在语言资源中。组合根注入所属配置管理器的 `I18n`，重载更新该实例中的语言资源。新增消息时同时补充 `zh-CN.yml` 与 `en-US.yml`。
 - 管理命令统一使用 `catseedlogin.admin` 权限；Bungee 与 Velocity 的子命令集合保持一致（reload/status/list）。
 
 ## 6. 测试
@@ -76,5 +76,5 @@
 - [ ] 配置项是否只在 `ConfigKeys` 定义一次，模板与默认值是否同步？
 - [ ] 是否新增了静态单例或 `getInstance()` 调用？是否绕过 `platform/*` 端口或 `player.PlayerLookupGateway` 直接调用 Bukkit 静态入口？
 - [ ] 监听器/命令是否只做适配，业务逻辑是否在服务层？
-- [ ] 用户可见文本是否全部走 `MessageKey`？
+- [ ] 用户可见文本是否通过注入的 `MessageResolver` 按 `MessageKey` 解析？
 - [ ] 是否补充了对应测试，`./gradlew build` 是否通过？

@@ -2,15 +2,18 @@ package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 
 /** 玩家管理子命令应用服务：删除账号、强制关闭两步验证、重置密码。 */
 public final class AdminPlayerApplicationService {
   private final Port port;
+  private final MessageResolver messageResolver;
 
-  public AdminPlayerApplicationService(Port port) {
+  public AdminPlayerApplicationService(Port port, MessageResolver messageResolver) {
     this.port = port;
+    this.messageResolver = messageResolver;
   }
 
   /** 管理玩家命令用例依赖的平台能力端口。 */
@@ -31,53 +34,57 @@ public final class AdminPlayerApplicationService {
   public boolean delPlayer(MessageSink sender, String name) {
     LoginPlayer loginPlayer = port.findCachedAccount(name);
     if (loginPlayer == null) {
-      sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS.get(name));
+      sender.sendMessage(messageResolver.resolve(MessageKey.ACCOUNT_NOT_EXISTS, name));
       return true;
     }
-    port.runAsync(() -> {
-      try {
-        port.deleteAccount(loginPlayer.getName());
-        port.refreshCache(loginPlayer.getName());
-        port.removeLogin(loginPlayer);
-        sender.sendMessage(MessageKey.ACCOUNT_DELETED.get(loginPlayer.getName()));
-        port.runSync(() -> {
-          ApplicationPlayer player = port.findOnlineExact(loginPlayer.getName());
-          if (player != null && player.isOnline()) {
-            port.kickPlayer(player, MessageKey.ACCOUNT_DELETED_KICK.get());
+    port.runAsync(
+        () -> {
+          try {
+            port.deleteAccount(loginPlayer.getName());
+            port.refreshCache(loginPlayer.getName());
+            port.removeLogin(loginPlayer);
+            sender.sendMessage(
+                messageResolver.resolve(MessageKey.ACCOUNT_DELETED, loginPlayer.getName()));
+            port.runSync(
+                () -> {
+                  ApplicationPlayer player = port.findOnlineExact(loginPlayer.getName());
+                  if (player != null && player.isOnline()) {
+                    port.kickPlayer(
+                        player, messageResolver.resolve(MessageKey.ACCOUNT_DELETED_KICK));
+                  }
+                });
+          } catch (Exception e) {
+            sender.sendMessage(messageResolver.resolve(MessageKey.DATABASE_ERROR));
+            e.printStackTrace();
           }
         });
-      } catch (Exception e) {
-        sender.sendMessage(MessageKey.DATABASE_ERROR.get());
-        e.printStackTrace();
-      }
-    });
     return true;
   }
 
   public boolean twoFactorDisable(MessageSink sender, String name) {
     LoginPlayer loginPlayer = port.findCachedAccount(name);
     if (loginPlayer == null) {
-      sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS.get(name));
+      sender.sendMessage(messageResolver.resolve(MessageKey.ACCOUNT_NOT_EXISTS, name));
       return true;
     }
     if (!port.disableTwoFactorByAdmin(name, loginPlayer)) {
-      sender.sendMessage(MessageKey.ADMIN_2FA_NOT_ENABLED.get(name));
+      sender.sendMessage(messageResolver.resolve(MessageKey.ADMIN_2FA_NOT_ENABLED, name));
       return true;
     }
-    sender.sendMessage(MessageKey.ADMIN_2FA_DISABLED.get(name));
+    sender.sendMessage(messageResolver.resolve(MessageKey.ADMIN_2FA_DISABLED, name));
     ApplicationPlayer target = port.findOnlineExact(name);
     if (target != null && target.isOnline()) {
-      target.sendMessage(MessageKey.TWO_FACTOR_DISABLED_BY_ADMIN.get());
+      target.sendMessage(messageResolver.resolve(MessageKey.TWO_FACTOR_DISABLED_BY_ADMIN));
     }
     return true;
   }
 
   public boolean setPwd(MessageSink sender, String name, String password) {
     if (ValidationUtil.isPasswordTooSimple(password)) {
-      sender.sendMessage(MessageKey.PASSWORD_TOO_SIMPLE_MSG.get());
+      sender.sendMessage(messageResolver.resolve(MessageKey.PASSWORD_TOO_SIMPLE_MSG));
       return true;
     }
-    sender.sendMessage(MessageKey.SETTING_PASSWORD.get());
+    sender.sendMessage(messageResolver.resolve(MessageKey.SETTING_PASSWORD));
     port.runAsync(() -> setPwdLookup(sender, name, password));
     return true;
   }
@@ -96,24 +103,24 @@ public final class AdminPlayerApplicationService {
       LoginPlayer loginPlayer = PasswordHelper.registerNewPlayer(name, password);
       port.addAccount(loginPlayer);
       port.refreshCache(loginPlayer.getName());
-      sender.sendMessage(MessageKey.ACCOUNT_NOT_EXISTS_REGISTERED.get());
+      sender.sendMessage(messageResolver.resolve(MessageKey.ACCOUNT_NOT_EXISTS_REGISTERED));
     } catch (Exception e) {
-      sender.sendMessage(MessageKey.DATABASE_ERROR.get());
+      sender.sendMessage(messageResolver.resolve(MessageKey.DATABASE_ERROR));
       e.printStackTrace();
     }
   }
 
-  private void setPwdUpdateExisting(
-      MessageSink sender, LoginPlayer loginPlayer, String password) {
+  private void setPwdUpdateExisting(MessageSink sender, LoginPlayer loginPlayer, String password) {
     try {
       LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, password);
       port.updateAccount(copy);
       port.refreshCache(copy.getName());
       port.removeLogin(loginPlayer);
-      sender.sendMessage(MessageKey.PASSWORD_SET_MSG.get(loginPlayer.getName()));
+      sender.sendMessage(
+          messageResolver.resolve(MessageKey.PASSWORD_SET_MSG, loginPlayer.getName()));
       port.runSync(() -> notifyPlayerPasswordChanged(loginPlayer));
     } catch (Exception e) {
-      sender.sendMessage(MessageKey.DATABASE_ERROR.get());
+      sender.sendMessage(messageResolver.resolve(MessageKey.DATABASE_ERROR));
       e.printStackTrace();
     }
   }
@@ -123,7 +130,7 @@ public final class AdminPlayerApplicationService {
     if (player == null || !player.isOnline()) {
       return;
     }
-    player.sendMessage(MessageKey.PASSWORD_RESET_BY_ADMIN.get());
+    player.sendMessage(messageResolver.resolve(MessageKey.PASSWORD_RESET_BY_ADMIN));
     if (!port.isCanTpSpawnLocation()) {
       return;
     }

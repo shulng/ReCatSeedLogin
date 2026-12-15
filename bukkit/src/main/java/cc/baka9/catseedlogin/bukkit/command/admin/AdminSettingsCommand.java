@@ -6,6 +6,7 @@ import cc.baka9.catseedlogin.bukkit.config.BukkitConfigManager;
 import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.common.config.ConfigKey;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -15,17 +16,25 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   private final LoginPolicySettings settings;
   private final ConfigWriter configWriter;
   private final Runnable reloadAction;
+  private final MessageResolver messageResolver;
 
   public AdminSettingsCommand(
-      LoginPolicySettings settings, BukkitConfigManager configManager, Runnable reloadAction) {
-    this(settings, new BukkitConfigWriter(configManager), reloadAction);
+      LoginPolicySettings settings,
+      BukkitConfigManager configManager,
+      Runnable reloadAction,
+      MessageResolver messageResolver) {
+    this(settings, new BukkitConfigWriter(configManager), reloadAction, messageResolver);
   }
 
   AdminSettingsCommand(
-      LoginPolicySettings settings, ConfigWriter configWriter, Runnable reloadAction) {
+      LoginPolicySettings settings,
+      ConfigWriter configWriter,
+      Runnable reloadAction,
+      MessageResolver messageResolver) {
     this.settings = settings;
     this.configWriter = configWriter;
     this.reloadAction = reloadAction;
+    this.messageResolver = messageResolver;
   }
 
   @Override
@@ -46,11 +55,10 @@ public final class AdminSettingsCommand implements AdminSubCommand {
       configWriter.set(setting.key, value);
       reloadAction.run();
       sender.sendMessage(
-          value
-              ? MessageKey.ADMIN_TOGGLE_ON.get(setting.label)
-              : MessageKey.ADMIN_TOGGLE_OFF.get(setting.label));
+          messageResolver.resolve(
+              value ? MessageKey.ADMIN_TOGGLE_ON : MessageKey.ADMIN_TOGGLE_OFF, setting.label));
     } catch (Exception e) {
-      sender.sendMessage(MessageKey.ADMIN_SET_FAILED.get(e.getMessage()));
+      sender.sendMessage(messageResolver.resolve(MessageKey.ADMIN_SET_FAILED, e.getMessage()));
     }
     return true;
   }
@@ -66,9 +74,9 @@ public final class AdminSettingsCommand implements AdminSubCommand {
         setConfig(setting.keys.get(i), values[i]);
       }
       reloadAction.run();
-      sender.sendMessage(setting.messageFor(values).get(values));
+      sender.sendMessage(messageResolver.resolve(setting.messageFor(values), values));
     } catch (NumberFormatException e) {
-      sender.sendMessage(MessageKey.ADMIN_ENTER_NUMBER.get());
+      sender.sendMessage(messageResolver.resolve(MessageKey.ADMIN_ENTER_NUMBER));
     }
     return true;
   }
@@ -81,12 +89,12 @@ public final class AdminSettingsCommand implements AdminSubCommand {
   private boolean setSpawnLocation(CommandSender sender, String[] args) {
     if (args.length == 0 || !args[0].equalsIgnoreCase("setSpawnLocation")) return false;
     if (!(sender instanceof Player)) {
-      sender.sendMessage(MessageKey.CANNOT_USE_FROM_CONSOLE.get());
+      sender.sendMessage(messageResolver.resolve(MessageKey.CANNOT_USE_FROM_CONSOLE));
       return true;
     }
     configWriter.setSpawnLocation(((Player) sender).getLocation());
     reloadAction.run();
-    sender.sendMessage(MessageKey.SPAWN_LOCATION_SET_MSG.get());
+    sender.sendMessage(messageResolver.resolve(MessageKey.SPAWN_LOCATION_SET_MSG));
     return true;
   }
 

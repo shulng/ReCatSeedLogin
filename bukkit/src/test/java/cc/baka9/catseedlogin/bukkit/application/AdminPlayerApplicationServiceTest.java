@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.Crypt;
@@ -17,11 +18,14 @@ class AdminPlayerApplicationServiceTest {
   void deletePlayerRejectsUnknownAccount() {
     FakeApplicationPlayer sender = new FakeApplicationPlayer("Admin");
     FakePort port = new FakePort();
-    AdminPlayerApplicationService service = new AdminPlayerApplicationService(port);
+    AdminPlayerApplicationService service =
+        new AdminPlayerApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.delPlayer(sender.messages::add, "Missing"));
 
-    assertEquals(Arrays.asList(MessageKey.ACCOUNT_NOT_EXISTS.get("Missing")), sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ACCOUNT_NOT_EXISTS, "Missing")),
+        sender.messages);
     assertEquals(0, port.asyncCalls);
   }
 
@@ -32,18 +36,20 @@ class AdminPlayerApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = new LoginPlayer("Alice", Crypt.encrypt("Alice", "oldpass1"));
     port.exactOnline = online;
-    AdminPlayerApplicationService service = new AdminPlayerApplicationService(port);
+    AdminPlayerApplicationService service =
+        new AdminPlayerApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.delPlayer(sender.messages::add, "Alice"));
 
     assertEquals(Arrays.asList("Alice"), port.deleted);
     assertEquals(Arrays.asList("Alice"), port.refreshed);
     assertEquals(Arrays.asList(port.account), port.removed);
-    assertEquals(Arrays.asList(MessageKey.ACCOUNT_DELETED.get("Alice")), sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ACCOUNT_DELETED, "Alice")), sender.messages);
     assertEquals(Arrays.asList("Alice"), port.exactLookupNames);
     assertEquals(1, port.kickMessages.size());
     assertSame(online, port.kickedPlayers.get(0));
-    assertEquals(MessageKey.ACCOUNT_DELETED_KICK.get(), port.kickMessages.get(0));
+    assertEquals(TestMessages.resolve(MessageKey.ACCOUNT_DELETED_KICK), port.kickMessages.get(0));
   }
 
   @Test
@@ -54,12 +60,14 @@ class AdminPlayerApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = new LoginPlayer("Alice", Crypt.encrypt("Alice", "oldpass1"));
     port.exactOnline = online;
-    AdminPlayerApplicationService service = new AdminPlayerApplicationService(port);
+    AdminPlayerApplicationService service =
+        new AdminPlayerApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.delPlayer(sender.messages::add, "Alice"));
 
     assertEquals(0, port.kickMessages.size());
-    assertEquals(Arrays.asList(MessageKey.ACCOUNT_DELETED.get("Alice")), sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ACCOUNT_DELETED, "Alice")), sender.messages);
   }
 
   @Test
@@ -68,11 +76,12 @@ class AdminPlayerApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = new LoginPlayer("Alice", Crypt.encrypt("Alice", "oldpass1"));
     port.failDelete = true;
-    AdminPlayerApplicationService service = new AdminPlayerApplicationService(port);
+    AdminPlayerApplicationService service =
+        new AdminPlayerApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.delPlayer(sender.messages::add, "Alice"));
 
-    assertEquals(Arrays.asList(MessageKey.DATABASE_ERROR.get()), sender.messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.DATABASE_ERROR)), sender.messages);
     assertEquals(0, port.removed.size());
   }
 
@@ -81,9 +90,13 @@ class AdminPlayerApplicationServiceTest {
     FakeApplicationPlayer sender = new FakeApplicationPlayer("Admin");
     FakePort port = new FakePort();
 
-    assertTrue(new AdminPlayerApplicationService(port).twoFactorDisable(sender.messages::add, "Missing"));
+    assertTrue(
+        new AdminPlayerApplicationService(port, TestMessages::resolve)
+            .twoFactorDisable(sender.messages::add, "Missing"));
 
-    assertEquals(Arrays.asList(MessageKey.ACCOUNT_NOT_EXISTS.get("Missing")), sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ACCOUNT_NOT_EXISTS, "Missing")),
+        sender.messages);
   }
 
   @Test
@@ -94,9 +107,13 @@ class AdminPlayerApplicationServiceTest {
     port.account = account;
     port.disableResult = false;
 
-    assertTrue(new AdminPlayerApplicationService(port).twoFactorDisable(sender.messages::add, "Alice"));
+    assertTrue(
+        new AdminPlayerApplicationService(port, TestMessages::resolve)
+            .twoFactorDisable(sender.messages::add, "Alice"));
 
-    assertEquals(Arrays.asList(MessageKey.ADMIN_2FA_NOT_ENABLED.get("Alice")), sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_2FA_NOT_ENABLED, "Alice")),
+        sender.messages);
     assertEquals(Arrays.asList("Alice"), port.disableCalls);
     assertSame(account, port.disableAccountArgs.get(0));
   }
@@ -110,10 +127,16 @@ class AdminPlayerApplicationServiceTest {
     port.disableResult = true;
     port.exactOnline = target;
 
-    assertTrue(new AdminPlayerApplicationService(port).twoFactorDisable(sender.messages::add, "Alice"));
+    assertTrue(
+        new AdminPlayerApplicationService(port, TestMessages::resolve)
+            .twoFactorDisable(sender.messages::add, "Alice"));
 
-    assertEquals(Arrays.asList(MessageKey.ADMIN_2FA_DISABLED.get("Alice")), sender.messages);
-    assertEquals(Arrays.asList(MessageKey.TWO_FACTOR_DISABLED_BY_ADMIN.get()), target.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_2FA_DISABLED, "Alice")),
+        sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.TWO_FACTOR_DISABLED_BY_ADMIN)),
+        target.messages);
     assertEquals(Arrays.asList("Alice"), port.exactLookupNames);
   }
 
@@ -122,9 +145,12 @@ class AdminPlayerApplicationServiceTest {
     FakeApplicationPlayer sender = new FakeApplicationPlayer("Admin");
     FakePort port = new FakePort();
 
-    assertTrue(new AdminPlayerApplicationService(port).setPwd(sender.messages::add, "Alice", "abc"));
+    assertTrue(
+        new AdminPlayerApplicationService(port, TestMessages::resolve)
+            .setPwd(sender.messages::add, "Alice", "abc"));
 
-    assertEquals(Arrays.asList(MessageKey.PASSWORD_TOO_SIMPLE_MSG.get()), sender.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.PASSWORD_TOO_SIMPLE_MSG)), sender.messages);
     assertEquals(0, port.asyncCalls);
   }
 
@@ -132,12 +158,15 @@ class AdminPlayerApplicationServiceTest {
   void setPasswordRegistersMissingAccount() {
     FakeApplicationPlayer sender = new FakeApplicationPlayer("Admin");
     FakePort port = new FakePort();
-    AdminPlayerApplicationService service = new AdminPlayerApplicationService(port);
+    AdminPlayerApplicationService service =
+        new AdminPlayerApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.setPwd(sender.messages::add, "Alice", "newpass1"));
 
     assertEquals(
-        Arrays.asList(MessageKey.SETTING_PASSWORD.get(), MessageKey.ACCOUNT_NOT_EXISTS_REGISTERED.get()),
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.SETTING_PASSWORD),
+            TestMessages.resolve(MessageKey.ACCOUNT_NOT_EXISTS_REGISTERED)),
         sender.messages);
     assertEquals(1, port.added.size());
     assertTrue(Crypt.match("Alice", "newpass1", port.added.get(0).getPassword()));
@@ -155,12 +184,15 @@ class AdminPlayerApplicationServiceTest {
     port.online = online;
     port.canTp = true;
     port.protocol = true;
-    AdminPlayerApplicationService service = new AdminPlayerApplicationService(port);
+    AdminPlayerApplicationService service =
+        new AdminPlayerApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.setPwd(sender.messages::add, "Alice", "newpass1"));
 
     assertEquals(
-        Arrays.asList(MessageKey.SETTING_PASSWORD.get(), MessageKey.PASSWORD_SET_MSG.get("Alice")),
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.SETTING_PASSWORD),
+            TestMessages.resolve(MessageKey.PASSWORD_SET_MSG, "Alice")),
         sender.messages);
     assertEquals(1, port.updated.size());
     assertTrue(Crypt.match("Alice", "newpass1", port.updated.get(0).getPassword()));
@@ -168,7 +200,8 @@ class AdminPlayerApplicationServiceTest {
     assertEquals(Arrays.asList("Alice"), port.refreshed);
     assertEquals(Arrays.asList(account), port.removed);
     assertEquals(Arrays.asList("Alice"), port.lookupNames);
-    assertEquals(Arrays.asList(MessageKey.PASSWORD_RESET_BY_ADMIN.get()), online.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.PASSWORD_RESET_BY_ADMIN)), online.messages);
     assertEquals(1, port.teleportCalls);
     assertEquals(1, port.blankInventoryCalls);
   }
@@ -183,9 +216,12 @@ class AdminPlayerApplicationServiceTest {
     port.canTp = false;
     port.protocol = true;
 
-    assertTrue(new AdminPlayerApplicationService(port).setPwd(sender.messages::add, "Alice", "newpass1"));
+    assertTrue(
+        new AdminPlayerApplicationService(port, TestMessages::resolve)
+            .setPwd(sender.messages::add, "Alice", "newpass1"));
 
-    assertEquals(Arrays.asList(MessageKey.PASSWORD_RESET_BY_ADMIN.get()), online.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.PASSWORD_RESET_BY_ADMIN)), online.messages);
     assertEquals(0, port.teleportCalls);
     assertEquals(0, port.blankInventoryCalls);
   }
@@ -197,10 +233,14 @@ class AdminPlayerApplicationServiceTest {
     port.account = new LoginPlayer("Alice", Crypt.encrypt("Alice", "oldpass1"));
     port.failUpdate = true;
 
-    assertTrue(new AdminPlayerApplicationService(port).setPwd(sender.messages::add, "Alice", "newpass1"));
+    assertTrue(
+        new AdminPlayerApplicationService(port, TestMessages::resolve)
+            .setPwd(sender.messages::add, "Alice", "newpass1"));
 
     assertEquals(
-        Arrays.asList(MessageKey.SETTING_PASSWORD.get(), MessageKey.DATABASE_ERROR.get()),
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.SETTING_PASSWORD),
+            TestMessages.resolve(MessageKey.DATABASE_ERROR)),
         sender.messages);
     assertEquals(0, port.updated.size());
   }

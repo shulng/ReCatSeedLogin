@@ -1,9 +1,9 @@
 package cc.baka9.catseedlogin.bukkit.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.Crypt;
@@ -24,7 +24,8 @@ class ChangePasswordApplicationServiceTest {
     port.canTp = true;
     port.protocol = true;
     port.onlinePlayer = player;
-    ChangePasswordApplicationService service = new ChangePasswordApplicationService(port);
+    ChangePasswordApplicationService service =
+        new ChangePasswordApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.changePassword(player, "oldpass1", "newpass1", "newpass1"));
     assertEquals(1, port.updated.size());
@@ -37,7 +38,8 @@ class ChangePasswordApplicationServiceTest {
     assertEquals(1, port.blankInventoryCalls);
     assertEquals(
         Arrays.asList(
-            MessageKey.CHANGING_PASSWORD.get(), MessageKey.CHANGEPASSWORD_SUCCESS.get()),
+            TestMessages.resolve(MessageKey.CHANGING_PASSWORD),
+            TestMessages.resolve(MessageKey.CHANGEPASSWORD_SUCCESS)),
         player.messages);
   }
 
@@ -47,11 +49,13 @@ class ChangePasswordApplicationServiceTest {
     FakePort port = new FakePort();
     port.account = new LoginPlayer("Alice", Crypt.encrypt("Alice", "oldpass1"));
     port.login = true;
-    ChangePasswordApplicationService service = new ChangePasswordApplicationService(port);
+    ChangePasswordApplicationService service =
+        new ChangePasswordApplicationService(port, TestMessages::resolve);
 
     assertTrue(service.changePassword(player, "wrong", "newpass1", "newpass1"));
     assertEquals(
-        Arrays.asList(MessageKey.CHANGEPASSWORD_OLDPASSWORD_INCORRECT.get()), player.messages);
+        Arrays.asList(TestMessages.resolve(MessageKey.CHANGEPASSWORD_OLDPASSWORD_INCORRECT)),
+        player.messages);
     assertEquals(0, port.updated.size());
   }
 
@@ -62,15 +66,16 @@ class ChangePasswordApplicationServiceTest {
 
     assertEquals(
         true,
-        new ChangePasswordApplicationService(port)
+        new ChangePasswordApplicationService(port, TestMessages::resolve)
             .changePassword(player, "oldpass1", "newpass1", "newpass1"));
-    assertEquals(Arrays.asList(MessageKey.CHANGEPASSWORD_NOREGISTER.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.CHANGEPASSWORD_NOREGISTER)), player.messages);
 
     port.account = new LoginPlayer("Alice", "x");
     assertTrue(
-        new ChangePasswordApplicationService(port)
+        new ChangePasswordApplicationService(port, TestMessages::resolve)
             .changePassword(player, "oldpass1", "newpass1", "newpass1"));
-    assertEquals(MessageKey.CHANGEPASSWORD_NOLOGIN.get(), player.messages.get(1));
+    assertEquals(TestMessages.resolve(MessageKey.CHANGEPASSWORD_NOLOGIN), player.messages.get(1));
   }
 
   private static final class FakePort implements ChangePasswordApplicationService.Port {

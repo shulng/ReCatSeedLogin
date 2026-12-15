@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.common.proxy;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.util.TabCompleteUtil;
 import java.util.Arrays;
 import java.util.Collections;
@@ -24,18 +25,21 @@ public final class ProxyAdminCommand {
   private final ProxyPlatform platform;
   private final Supplier<ProxyConfiguration> configuration;
   private final Runnable reloadAction;
+  private final MessageResolver messageResolver;
 
   public ProxyAdminCommand(
       String commandLabel,
       LoginSessionRegistry sessions,
       ProxyPlatform platform,
       Supplier<ProxyConfiguration> configuration,
-      Runnable reloadAction) {
+      Runnable reloadAction,
+      MessageResolver messageResolver) {
     this.commandLabel = commandLabel;
     this.sessions = sessions;
     this.platform = platform;
     this.configuration = configuration;
     this.reloadAction = reloadAction;
+    this.messageResolver = messageResolver;
   }
 
   /** 执行子命令；参数为空或未知子命令时输出用法。 */
@@ -69,15 +73,15 @@ public final class ProxyAdminCommand {
   }
 
   private void sendUsage(ProxyCommandOutput output) {
-    output.send(MessageKey.ADMIN_COMMAND_USAGE.get(commandLabel));
+    output.send(messageResolver.resolve(MessageKey.ADMIN_COMMAND_USAGE, commandLabel));
   }
 
   private void reload(ProxyCommandOutput output) {
     try {
       reloadAction.run();
-      output.send(MessageKey.CONFIG_RELOADED.get());
+      output.send(messageResolver.resolve(MessageKey.CONFIG_RELOADED));
     } catch (Exception e) {
-      output.send(MessageKey.INTERNAL_ERROR.get());
+      output.send(messageResolver.resolve(MessageKey.INTERNAL_ERROR));
       platform.error("Failed to reload proxy configuration", e);
     }
   }
@@ -85,27 +89,28 @@ public final class ProxyAdminCommand {
   private void sendStatus(ProxyCommandOutput output) {
     ProxyConfiguration snapshot = configuration.get();
     String loginServerName = snapshot.getLoginServerName();
-    output.send(MessageKey.ADMIN_STATUS_HEADER.get());
-    output.send(MessageKey.ADMIN_STATUS_ADDRESS.get(snapshot.getProxyAddress()));
-    output.send(MessageKey.ADMIN_STATUS_LOGIN_SERVER.get(loginServerName));
+    output.send(messageResolver.resolve(MessageKey.ADMIN_STATUS_HEADER));
+    output.send(
+        messageResolver.resolve(MessageKey.ADMIN_STATUS_ADDRESS, snapshot.getProxyAddress()));
+    output.send(messageResolver.resolve(MessageKey.ADMIN_STATUS_LOGIN_SERVER, loginServerName));
     output.send(
         platform.isServerOnline(loginServerName)
-            ? MessageKey.ADMIN_STATUS_LOGIN_SERVER_ONLINE.get()
-            : MessageKey.ADMIN_STATUS_LOGIN_SERVER_OFFLINE.get());
+            ? messageResolver.resolve(MessageKey.ADMIN_STATUS_LOGIN_SERVER_ONLINE)
+            : messageResolver.resolve(MessageKey.ADMIN_STATUS_LOGIN_SERVER_OFFLINE));
   }
 
   private void sendList(ProxyCommandOutput output) {
     Set<String> names = sessions.snapshot();
-    output.send(MessageKey.ADMIN_LIST_HEADER.get(names.size()));
+    output.send(messageResolver.resolve(MessageKey.ADMIN_LIST_HEADER, names.size()));
     if (names.isEmpty()) {
-      output.send(MessageKey.ADMIN_LIST_EMPTY.get());
+      output.send(messageResolver.resolve(MessageKey.ADMIN_LIST_EMPTY));
       return;
     }
     for (String name : names) {
       if (platform.isOnline(name)) {
-        output.send(MessageKey.ADMIN_LIST_ENTRY.get(name));
+        output.send(messageResolver.resolve(MessageKey.ADMIN_LIST_ENTRY, name));
       } else {
-        output.send(MessageKey.ADMIN_LIST_ENTRY_OFFLINE.get(name));
+        output.send(messageResolver.resolve(MessageKey.ADMIN_LIST_ENTRY_OFFLINE, name));
       }
     }
   }

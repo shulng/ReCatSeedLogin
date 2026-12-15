@@ -11,6 +11,7 @@ import cc.baka9.catseedlogin.bukkit.command.admin.AdminSettingsTable.BooleanSett
 import cc.baka9.catseedlogin.bukkit.command.admin.AdminSettingsTable.NumericKind;
 import cc.baka9.catseedlogin.bukkit.command.admin.AdminSettingsTable.NumericSetting;
 import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.config.ConfigKey;
 import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -112,7 +113,10 @@ class AdminSettingsCommandTest {
       int[] reloads = new int[1];
       AdminSettingsCommand command =
           new AdminSettingsCommand(
-              settings(before ? BOOLEAN_GETTERS[i] : null), writer, () -> reloads[0]++);
+              settings(before ? BOOLEAN_GETTERS[i] : null),
+              writer,
+              () -> reloads[0]++,
+              TestMessages::resolve);
       String commandName = BOOLEAN_NAMES[i].toUpperCase(Locale.ROOT);
       assertTrue(command.execute(recordingSender(messages), new String[] {commandName}));
       assertEquals(1, writer.keys.size());
@@ -122,7 +126,7 @@ class AdminSettingsCommandTest {
       MessageKey expectedMessageKey =
           before ? MessageKey.ADMIN_TOGGLE_OFF : MessageKey.ADMIN_TOGGLE_ON;
       assertEquals(
-          Arrays.asList(expectedMessageKey.get(BOOLEAN_LABELS[i])), messages);
+          Arrays.asList(TestMessages.resolve(expectedMessageKey, BOOLEAN_LABELS[i])), messages);
     }
   }
 
@@ -132,42 +136,42 @@ class AdminSettingsCommandTest {
         new String[] {"setAutoKick", "5"},
         new ConfigKey<?>[] {ConfigKeys.BEFORE_LOGIN_AUTO_KICK},
         new Object[] {5},
-        MessageKey.ADMIN_AUTO_KICK_SET.get(5));
+        TestMessages.resolve(MessageKey.ADMIN_AUTO_KICK_SET, 5));
     assertNumericSuccess(
         new String[] {"setAutoKick", "0"},
         new ConfigKey<?>[] {ConfigKeys.BEFORE_LOGIN_AUTO_KICK},
         new Object[] {0},
-        MessageKey.ADMIN_AUTO_KICK_DISABLED.get());
+        TestMessages.resolve(MessageKey.ADMIN_AUTO_KICK_DISABLED, 0));
     assertNumericSuccess(
         new String[] {"setAutoKick", "-3"},
         new ConfigKey<?>[] {ConfigKeys.BEFORE_LOGIN_AUTO_KICK},
         new Object[] {-3},
-        MessageKey.ADMIN_AUTO_KICK_DISABLED.get());
+        TestMessages.resolve(MessageKey.ADMIN_AUTO_KICK_DISABLED, -3));
     assertNumericSuccess(
         new String[] {"setReenterInterval", "9223372036854775807"},
         new ConfigKey<?>[] {ConfigKeys.LOGIN_REENTER_INTERVAL},
         new Object[] {Long.MAX_VALUE},
-        MessageKey.ADMIN_REENTER_INTERVAL_SET.get(Long.MAX_VALUE));
+        TestMessages.resolve(MessageKey.ADMIN_REENTER_INTERVAL_SET, Long.MAX_VALUE));
     assertNumericSuccess(
         new String[] {"setIdLength", "3", "12"},
         new ConfigKey<?>[] {ConfigKeys.MIN_NAME_LENGTH, ConfigKeys.MAX_NAME_LENGTH},
         new Object[] {3, 12},
-        MessageKey.ADMIN_ID_LENGTH_SET.get(3, 12));
+        TestMessages.resolve(MessageKey.ADMIN_ID_LENGTH_SET, 3, 12));
     assertNumericSuccess(
         new String[] {"setIpCountLimit", "0"},
         new ConfigKey<?>[] {ConfigKeys.LOGIN_IP_COUNT_LIMIT},
         new Object[] {0},
-        MessageKey.ADMIN_IP_LOGIN_LIMIT_SET.get(0));
+        TestMessages.resolve(MessageKey.ADMIN_IP_LOGIN_LIMIT_SET, 0));
     assertNumericSuccess(
         new String[] {"setIpRegCountLimit", "-1"},
         new ConfigKey<?>[] {ConfigKeys.LOGIN_IP_REGISTER_LIMIT},
         new Object[] {-1},
-        MessageKey.ADMIN_IP_REG_LIMIT_SET.get(-1));
+        TestMessages.resolve(MessageKey.ADMIN_IP_REG_LIMIT_SET, -1));
     assertNumericSuccess(
         new String[] {"setAutoKick", "7", "ignored"},
         new ConfigKey<?>[] {ConfigKeys.BEFORE_LOGIN_AUTO_KICK},
         new Object[] {7},
-        MessageKey.ADMIN_AUTO_KICK_SET.get(7));
+        TestMessages.resolve(MessageKey.ADMIN_AUTO_KICK_SET, 7));
   }
 
   @Test
@@ -180,7 +184,8 @@ class AdminSettingsCommandTest {
       List<String> messages = new ArrayList<>();
       int[] reloads = new int[1];
       AdminSettingsCommand command =
-          new AdminSettingsCommand(settings(null), writer, () -> reloads[0]++);
+          new AdminSettingsCommand(
+              settings(null), writer, () -> reloads[0]++, TestMessages::resolve);
       assertTrue(command.execute(recordingSender(messages), args), setting.name);
       assertEquals(1, reloads[0], setting.name);
       assertEquals(setting.keys.size(), writer.keys.size(), setting.name);
@@ -197,10 +202,12 @@ class AdminSettingsCommandTest {
     assertNumberFormatRejected(new String[] {"setIpCountLimit", "99999999999"});
     assertNumberFormatRejected(new String[] {"setIpRegCountLimit", "1.5"});
     assertFalse(
-        new AdminSettingsCommand(settings(null), new RecordingConfigWriter(), () -> {})
+        new AdminSettingsCommand(
+                settings(null), new RecordingConfigWriter(), () -> {}, TestMessages::resolve)
             .execute(recordingSender(new ArrayList<>()), new String[] {"setAutoKick"}));
     assertFalse(
-        new AdminSettingsCommand(settings(null), new RecordingConfigWriter(), () -> {})
+        new AdminSettingsCommand(
+                settings(null), new RecordingConfigWriter(), () -> {}, TestMessages::resolve)
             .execute(recordingSender(new ArrayList<>()), new String[] {"setIdLength", "1"}));
   }
 
@@ -210,7 +217,8 @@ class AdminSettingsCommandTest {
     List<String> messages = new ArrayList<>();
     int[] reloads = new int[1];
     AdminSettingsCommand command =
-        new AdminSettingsCommand(settings(null), writer, () -> reloads[0]++);
+        new AdminSettingsCommand(
+            settings(null), writer, () -> reloads[0]++, TestMessages::resolve);
     CommandSender sender = recordingSender(messages);
     assertFalse(command.execute(sender, new String[0]));
     assertFalse(command.execute(sender, new String[] {"notACommand"}));
@@ -227,10 +235,11 @@ class AdminSettingsCommandTest {
     writer.failure = new IllegalStateException("boom");
     int[] reloads = new int[1];
     AdminSettingsCommand command =
-        new AdminSettingsCommand(settings(null), writer, () -> reloads[0]++);
+        new AdminSettingsCommand(
+            settings(null), writer, () -> reloads[0]++, TestMessages::resolve);
     assertTrue(command.execute(recordingSender(messages), new String[] {"limitChineseID"}));
     assertEquals(
-        Arrays.asList(MessageKey.ADMIN_SET_FAILED.get("boom")), messages);
+        Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_SET_FAILED, "boom")), messages);
     assertEquals(0, reloads[0]);
   }
 
@@ -239,7 +248,8 @@ class AdminSettingsCommandTest {
     RecordingConfigWriter writer = new RecordingConfigWriter();
     writer.failure = new IllegalStateException("boom");
     AdminSettingsCommand command =
-        new AdminSettingsCommand(settings(null), writer, () -> {});
+        new AdminSettingsCommand(
+            settings(null), writer, () -> {}, TestMessages::resolve);
     List<String> messages = new ArrayList<>();
     assertThrows(
         IllegalStateException.class,
@@ -252,12 +262,13 @@ class AdminSettingsCommandTest {
     List<String> consoleMessages = new ArrayList<>();
     int[] consoleReloads = new int[1];
     AdminSettingsCommand consoleCommand =
-        new AdminSettingsCommand(settings(null), consoleWriter, () -> consoleReloads[0]++);
+        new AdminSettingsCommand(
+            settings(null), consoleWriter, () -> consoleReloads[0]++, TestMessages::resolve);
     assertTrue(
         consoleCommand.execute(
             recordingSender(consoleMessages), new String[] {"setSpawnLocation"}));
     assertEquals(
-        Arrays.asList(MessageKey.CANNOT_USE_FROM_CONSOLE.get()), consoleMessages);
+        Arrays.asList(TestMessages.resolve(MessageKey.CANNOT_USE_FROM_CONSOLE)), consoleMessages);
     assertTrue(consoleWriter.keys.isEmpty());
     assertTrue(consoleWriter.locations.isEmpty());
     assertEquals(0, consoleReloads[0]);
@@ -267,7 +278,8 @@ class AdminSettingsCommandTest {
     List<String> playerMessages = new ArrayList<>();
     int[] playerReloads = new int[1];
     AdminSettingsCommand playerCommand =
-        new AdminSettingsCommand(settings(null), playerWriter, () -> playerReloads[0]++);
+        new AdminSettingsCommand(
+            settings(null), playerWriter, () -> playerReloads[0]++, TestMessages::resolve);
     assertTrue(
         playerCommand.execute(
             playerAt(location, playerMessages), new String[] {"SETSPAWNLOCATION", "extra"}));
@@ -276,7 +288,7 @@ class AdminSettingsCommandTest {
     assertTrue(playerWriter.keys.isEmpty());
     assertEquals(1, playerReloads[0]);
     assertEquals(
-        Arrays.asList(MessageKey.SPAWN_LOCATION_SET_MSG.get()), playerMessages);
+        Arrays.asList(TestMessages.resolve(MessageKey.SPAWN_LOCATION_SET_MSG)), playerMessages);
   }
 
   private static void assertNumericSuccess(
@@ -285,7 +297,8 @@ class AdminSettingsCommandTest {
     List<String> messages = new ArrayList<>();
     int[] reloads = new int[1];
     AdminSettingsCommand command =
-        new AdminSettingsCommand(settings(null), writer, () -> reloads[0]++);
+        new AdminSettingsCommand(
+            settings(null), writer, () -> reloads[0]++, TestMessages::resolve);
     assertTrue(command.execute(recordingSender(messages), args));
     assertArrayEquals(expectedKeys, writer.keys.toArray());
     assertArrayEquals(expectedValues, writer.values.toArray());
@@ -298,9 +311,10 @@ class AdminSettingsCommandTest {
     List<String> messages = new ArrayList<>();
     int[] reloads = new int[1];
     AdminSettingsCommand command =
-        new AdminSettingsCommand(settings(null), writer, () -> reloads[0]++);
+        new AdminSettingsCommand(
+            settings(null), writer, () -> reloads[0]++, TestMessages::resolve);
     assertTrue(command.execute(recordingSender(messages), args));
-    assertEquals(Arrays.asList(MessageKey.ADMIN_ENTER_NUMBER.get()), messages);
+    assertEquals(Arrays.asList(TestMessages.resolve(MessageKey.ADMIN_ENTER_NUMBER)), messages);
     assertTrue(writer.keys.isEmpty());
     assertEquals(0, reloads[0]);
   }

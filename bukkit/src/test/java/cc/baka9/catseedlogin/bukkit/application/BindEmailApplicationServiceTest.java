@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
+import cc.baka9.catseedlogin.bukkit.testing.TestMessages;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import java.util.ArrayList;
@@ -25,25 +26,36 @@ class BindEmailApplicationServiceTest {
     List<String[]> sent = new ArrayList<>();
     EmailSender sender = (to, subject, content) -> sent.add(new String[] {to, subject, content});
     FakePort port = new FakePort(account, player);
-    BindEmailApplicationService service = new BindEmailApplicationService(store, sender, port);
+    EmailCodeDelivery delivery =
+        new EmailCodeDelivery(sender, port::runAsync, port::runSync, TestMessages::resolve);
+    BindEmailApplicationService service =
+        new BindEmailApplicationService(store, delivery, port, TestMessages::resolve);
 
     assertTrue(service.handle(player, new String[] {"set", "alice@example.com"}));
-    assertEquals(Arrays.asList(MessageKey.SENDING_EMAIL_CODE.get(),
-        MessageKey.EMAIL_SENT_CHECK_INBOX.get("alice@example.com"),
-        MessageKey.CHECK_SPAM_FOLDER.get()), player.messages);
+    assertEquals(
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.SENDING_EMAIL_CODE),
+            TestMessages.resolve(MessageKey.EMAIL_SENT_CHECK_INBOX, "alice@example.com"),
+            TestMessages.resolve(MessageKey.CHECK_SPAM_FOLDER)),
+        player.messages);
     assertEquals(1, sent.size());
     assertEquals("alice@example.com", sent.get(0)[0]);
-    assertEquals(MessageKey.EMAIL_SUBJECT_BIND_EMAIL.get(), sent.get(0)[1]);
+    assertEquals(TestMessages.resolve(MessageKey.EMAIL_SUBJECT_BIND_EMAIL), sent.get(0)[1]);
     EmailCode code = store.get("Alice", EmailCode.Type.Bind).orElse(null);
     assertNotNull(code);
     assertEquals(
-        MessageKey.EMAIL_BIND_EMAIL_CONTENT.get(
-            code.getCode(), "Alice", code.getDurability() / (1000 * 60)),
+        TestMessages.resolve(
+            MessageKey.EMAIL_BIND_EMAIL_CONTENT,
+            code.getCode(),
+            "Alice",
+            code.getDurability() / (1000 * 60)),
         sent.get(0)[2]);
 
     player.messages.clear();
     assertTrue(service.handle(player, new String[] {"verify", code.getCode() + "x"}));
-    assertEquals(Arrays.asList(MessageKey.VERIFICATION_CODE_INCORRECT.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.VERIFICATION_CODE_INCORRECT)),
+        player.messages);
     assertNull(account.getEmail());
 
     player.messages.clear();
@@ -51,8 +63,11 @@ class BindEmailApplicationServiceTest {
     assertEquals("alice@example.com", account.getEmail());
     assertEquals(1, port.updated.size());
     assertFalse(store.get("Alice", EmailCode.Type.Bind).isPresent());
-    assertEquals(Arrays.asList(MessageKey.BINDING_EMAIL.get(),
-        MessageKey.EMAIL_BOUND_SUCCESS.get("alice@example.com")), player.messages);
+    assertEquals(
+        Arrays.asList(
+            TestMessages.resolve(MessageKey.BINDING_EMAIL),
+            TestMessages.resolve(MessageKey.EMAIL_BOUND_SUCCESS, "alice@example.com")),
+        player.messages);
   }
 
   @Test
@@ -61,12 +76,16 @@ class BindEmailApplicationServiceTest {
     LoginPlayer account = new LoginPlayer("Alice", "hash");
     EmailCodeStore store = new EmailCodeStore();
     FakePort port = new FakePort(account, player);
+    EmailCodeDelivery delivery =
+        new EmailCodeDelivery(
+            (to, subject, content) -> {}, port::runAsync, port::runSync, TestMessages::resolve);
     BindEmailApplicationService service =
-        new BindEmailApplicationService(store, (to, subject, content) -> {}, port);
+        new BindEmailApplicationService(store, delivery, port, TestMessages::resolve);
 
     assertFalse(service.handle(player, new String[0]));
     assertTrue(service.handle(player, new String[] {"set", "not-an-email"}));
-    assertEquals(Arrays.asList(MessageKey.EMAIL_FORMAT_INVALID.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.EMAIL_FORMAT_INVALID)), player.messages);
   }
 
   @Test
@@ -76,11 +95,16 @@ class BindEmailApplicationServiceTest {
     EmailCodeStore store = new EmailCodeStore();
     FakePort port = new FakePort(account, player);
     port.emailEnabled = false;
+    EmailCodeDelivery delivery =
+        new EmailCodeDelivery(
+            (to, subject, content) -> {}, port::runAsync, port::runSync, TestMessages::resolve);
     BindEmailApplicationService service =
-        new BindEmailApplicationService(store, (to, subject, content) -> {}, port);
+        new BindEmailApplicationService(store, delivery, port, TestMessages::resolve);
 
     assertTrue(service.handle(player, new String[] {"set", "alice@example.com"}));
-    assertEquals(Arrays.asList(MessageKey.RESETPASSWORD_EMAIL_DISABLE.get()), player.messages);
+    assertEquals(
+        Arrays.asList(TestMessages.resolve(MessageKey.RESETPASSWORD_EMAIL_DISABLE)),
+        player.messages);
   }
 
   private static final class FakePort implements BindEmailApplicationService.Port {

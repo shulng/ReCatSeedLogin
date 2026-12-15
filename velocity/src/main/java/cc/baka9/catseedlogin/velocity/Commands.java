@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
 import cc.baka9.catseedlogin.common.proxy.ProxyCommandOutput;
 import com.velocitypowered.api.command.CommandSource;
@@ -13,16 +14,18 @@ import java.util.concurrent.CompletableFuture;
 public class Commands implements SimpleCommand {
 
   private final ProxyAdminCommand adminCommand;
+  private final MessageResolver messageResolver;
 
-  public Commands(ProxyAdminCommand adminCommand) {
+  public Commands(ProxyAdminCommand adminCommand, MessageResolver messageResolver) {
     this.adminCommand = adminCommand;
+    this.messageResolver = messageResolver;
   }
 
   @Override
   public void execute(Invocation invocation) {
     CommandSource source = invocation.source();
     if (!source.hasPermission(ProxyAdminCommand.PERMISSION)) {
-      source.sendMessage(VelocityMessages.of(MessageKey.NO_PERMISSION.get()));
+      source.sendMessage(VelocityMessages.of(messageResolver.resolve(MessageKey.NO_PERMISSION)));
       return;
     }
     adminCommand.execute(invocation.arguments(), new VelocityCommandOutput(source));

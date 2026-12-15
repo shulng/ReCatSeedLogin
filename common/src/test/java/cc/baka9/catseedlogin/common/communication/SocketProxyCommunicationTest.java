@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.ProxyConfiguration;
 import cc.baka9.catseedlogin.common.proxy.ProxyLogger;
 import cc.baka9.catseedlogin.common.util.CommunicationAuth;
@@ -29,6 +30,7 @@ class SocketProxyCommunicationTest {
   private static final String AUTH_KEY = "test-auth-key";
   private static final String HOST = "127.0.0.1";
   private static final int TIMEOUT_MILLIS = 5000;
+  private static final MessageResolver KEY_RESOLVER = (key, arguments) -> key.getKey();
 
   @Test
   void connectRequestWritesPlayerNameAndReturnsServerAnswer() throws Exception {
@@ -79,7 +81,7 @@ class SocketProxyCommunicationTest {
       AtomicInteger reads = new AtomicInteger();
       SocketProxyCommunication communication =
           new SocketProxyCommunication(
-              () -> snapshots.get(reads.getAndIncrement()), new RecordingLogger());
+              () -> snapshots.get(reads.getAndIncrement()), new RecordingLogger(), KEY_RESOLVER);
 
       assertEquals(1, communication.sendConnectRequest("Alice"));
       assertEquals(1, communication.sendConnectRequest("Bob"));
@@ -95,12 +97,12 @@ class SocketProxyCommunicationTest {
     RecordingLogger logger = new RecordingLogger();
     ProxyConfiguration configuration = configuration(0);
     SocketProxyCommunication communication =
-        new SocketProxyCommunication(() -> configuration, logger);
+        new SocketProxyCommunication(() -> configuration, logger, KEY_RESOLVER);
 
     assertEquals(0, communication.sendConnectRequest("Alice"));
 
     assertEquals(1, logger.warnings.size());
-    assertEquals(MessageKey.CHECK_PROXY_CONFIG.get(), logger.warnings.get(0));
+    assertEquals(MessageKey.CHECK_PROXY_CONFIG.getKey(), logger.warnings.get(0));
     assertEquals(1, logger.errors.size());
     assertEquals(
         "Failed to send connect request for player: Alice", logger.errors.get(0));
@@ -112,7 +114,7 @@ class SocketProxyCommunicationTest {
     RecordingLogger logger = new RecordingLogger();
     ProxyConfiguration configuration = configuration(0);
     SocketProxyCommunication communication =
-        new SocketProxyCommunication(() -> configuration, logger);
+        new SocketProxyCommunication(() -> configuration, logger, KEY_RESOLVER);
 
     communication.sendKeepLoggedInRequest("Alice");
 
@@ -124,7 +126,7 @@ class SocketProxyCommunicationTest {
 
   private static SocketProxyCommunication communicationFor(int port, RecordingLogger logger) {
     ProxyConfiguration configuration = configuration(port);
-    return new SocketProxyCommunication(() -> configuration, logger);
+    return new SocketProxyCommunication(() -> configuration, logger, KEY_RESOLVER);
   }
 
   private static ProxyConfiguration configuration(int port) {
