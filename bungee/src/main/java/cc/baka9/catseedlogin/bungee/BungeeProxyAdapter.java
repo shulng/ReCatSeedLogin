@@ -1,39 +1,21 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
-import cc.baka9.catseedlogin.common.config.ConfigConstants;
-import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import cc.baka9.catseedlogin.common.proxy.ProxyPlatform;
-import java.util.Collections;
-import java.util.List;
 import java.util.logging.Level;
-import java.util.regex.Pattern;
+import java.util.logging.Logger;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
-/** 把 BungeeCord 的配置与玩家 API 适配为 common 代理门禁抽象。 */
+/** 把 BungeeCord 的玩家、服务器及日志操作适配为共享代理端口。 */
 public final class BungeeProxyAdapter implements ProxyPlatform {
 
-  private final PluginMain plugin;
   private final ProxyServer proxyServer;
-  private final BungeeConfigManager configManager;
+  private final Logger logger;
 
-  public BungeeProxyAdapter(PluginMain plugin) {
-    this.plugin = plugin;
-    this.proxyServer = plugin.getProxy();
-    this.configManager = plugin.getConfigManager();
-  }
-
-  @Override
-  public String getLoginServerName() {
-    return configManager.get(ConfigKeys.PROXY_LOGIN_SERVER_NAME);
-  }
-
-  @Override
-  public List<Pattern> getCommandWhiteList() {
-    return Collections.unmodifiableList(
-        ConfigConstants.compilePatterns(configManager.get(ConfigKeys.BEFORE_LOGIN_COMMAND_WHITELIST)));
+  public BungeeProxyAdapter(ProxyServer proxyServer, Logger logger) {
+    this.proxyServer = proxyServer;
+    this.logger = logger;
   }
 
   @Override
@@ -73,22 +55,17 @@ public final class BungeeProxyAdapter implements ProxyPlatform {
 
   @Override
   public void error(String message, Throwable error) {
-    plugin.getLogger().log(Level.SEVERE, message, error);
+    logger.log(Level.SEVERE, message, error);
   }
 
   @Override
   public void warn(String message) {
-    plugin.getLogger().warning(message);
+    logger.warning(message);
   }
 
   @Override
-  public String getProxyAddress() {
-    return configManager.get(ConfigKeys.PROXY_HOST) + ":" + configManager.get(ConfigKeys.PROXY_PORT);
-  }
-
-  @Override
-  public boolean isLoginServerOnline() {
-    return proxyServer.getServerInfo(configManager.get(ConfigKeys.PROXY_LOGIN_SERVER_NAME)) != null;
+  public boolean isServerOnline(String serverName) {
+    return proxyServer.getServerInfo(serverName) != null;
   }
 
   private ProxiedPlayer findPlayer(String playerName) {

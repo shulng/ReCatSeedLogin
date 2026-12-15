@@ -98,13 +98,13 @@ Bungee 与 Velocity 使用同一套共享抽象：
 
 - `common.proxy.LoginSessionRegistry`：大小写不敏感的登录玩家集合，替代两份 `CopyOnWriteArrayList`。
 - `common.proxy.ProxyLoginGate`：登录门禁、命令拦截、服务器切换、keep-alive 与断线清理的唯一实现。
-- `common.proxy.ProxyCommunication`：登录门禁依赖的窄通信端口（`sendConnectRequest`、`sendKeepLoggedInRequest`），不依赖具体 `BaseCommunication`。
-- `common.proxy.ProxyPlatform`：聚合代理配置、玩家目录、命令调度、日志与登录服务器状态的平台 facade。
+- `common.proxy.ProxyConfigManager` 通过类型化配置键发布不可变的 `ProxyConfiguration`。门禁、管理命令和 Socket 客户端分别在处理操作时读取当前快照，白名单正则随快照编译。
+- `common.proxy.ProxyPlatform` 提供在线玩家、命令调度、日志、服务器注册查询和平台连接时序。
 - `common.proxy.ProxyAdminCommand`：reload/status/list 管理子命令核心，两个平台共用。
 - `common.proxy.ProxyTaskScheduler`：隔离 Bungee/Velocity 的异步任务 API，监听器不直接依赖插件单例。
-- `common.communication.BaseCommunication`：Socket 协议客户端（实现 `ProxyCommunication`），平台只提供 host/port/auth-key 与日志实现。
+- `common.communication.SocketProxyCommunication` 实现 `ProxyCommunication`，处理两个代理向 Bukkit 发起的 `Connect` 与 `KeepLoggedIn` 请求。Bukkit 的 `Communication` 负责监听和响应请求。
 
-两个 `PluginMain` 负责创建配置、通信、注册表和监听器。`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 实现 `ProxyPlatform`，提供平台能力。
+两个 `PluginMain` 提供资源读取方式并组装共享配置、通信客户端、会话注册表和监听器。`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 直接接收各自的代理服务器和日志实例。
 
 切换服务器时，`ProxyLoginGate` 决定是否重定向。监听器接收门禁给出的登录服务器名，查找平台对象并设置事件目标。后端拒绝或通信失败时重定向，找不到登录服务器时由门禁记录警告并踢出玩家。直接进入登录服务器时，Velocity 在连接前异步刷新会话，Bungee 沿用连接后的 keep-alive 流程。
 

@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +19,7 @@ class ProxyAdminCommandTest {
   private FakePlatform platform;
   private List<String> reloadCalls;
   private FakeOutput output;
+  private ProxyConfiguration configuration;
   private ProxyAdminCommand command;
 
   @BeforeEach
@@ -28,7 +28,11 @@ class ProxyAdminCommandTest {
     platform = new FakePlatform();
     reloadCalls = new ArrayList<>();
     output = new FakeOutput();
-    command = new ProxyAdminCommand("cslb", sessions, platform, () -> reloadCalls.add("reload"));
+    configuration =
+        new ProxyConfiguration("127.0.0.1", 2333, "", "lobby", Collections.emptyList());
+    command =
+        new ProxyAdminCommand(
+            "cslb", sessions, platform, () -> configuration, () -> reloadCalls.add("reload"));
   }
 
   @Test
@@ -46,6 +50,7 @@ class ProxyAdminCommandTest {
             "cslb",
             sessions,
             platform,
+            () -> configuration,
             () -> {
               throw new IllegalStateException("boom");
             });
@@ -58,8 +63,8 @@ class ProxyAdminCommandTest {
 
   @Test
   void statusReportsAddressAndLoginServerState() {
-    platform.loginServerName = "lobby";
-    platform.proxyAddress = "127.0.0.1:25565";
+    configuration =
+        new ProxyConfiguration("127.0.0.2", 25565, "", "auth-hub", Collections.emptyList());
     platform.loginServerOnline = true;
 
     command.execute(new String[] {"status"}, output);
@@ -67,10 +72,11 @@ class ProxyAdminCommandTest {
     assertEquals(
         Arrays.asList(
             MessageKey.ADMIN_STATUS_HEADER.get(),
-            MessageKey.ADMIN_STATUS_ADDRESS.get("127.0.0.1:25565"),
-            MessageKey.ADMIN_STATUS_LOGIN_SERVER.get("lobby"),
+            MessageKey.ADMIN_STATUS_ADDRESS.get("127.0.0.2:25565"),
+            MessageKey.ADMIN_STATUS_LOGIN_SERVER.get("auth-hub"),
             MessageKey.ADMIN_STATUS_LOGIN_SERVER_ONLINE.get()),
         output.messages);
+    assertEquals("auth-hub", platform.checkedServerName);
   }
 
   @Test
@@ -115,22 +121,10 @@ class ProxyAdminCommandTest {
   }
 
   private static final class FakePlatform implements ProxyPlatform {
-    private String loginServerName = "lobby";
-    private List<Pattern> commandWhiteList = Collections.emptyList();
-    private String proxyAddress = "127.0.0.1:25565";
+    private String checkedServerName;
     private boolean loginServerOnline = true;
     private final Set<String> online = new HashSet<>();
     private final List<String> errors = new ArrayList<>();
-
-    @Override
-    public String getLoginServerName() {
-      return loginServerName;
-    }
-
-    @Override
-    public List<Pattern> getCommandWhiteList() {
-      return commandWhiteList;
-    }
 
     @Override
     public long getKeepAliveDelayMillis() {
@@ -160,12 +154,8 @@ class ProxyAdminCommandTest {
     public void warn(String message) {}
 
     @Override
-    public String getProxyAddress() {
-      return proxyAddress;
-    }
-
-    @Override
-    public boolean isLoginServerOnline() {
+    public boolean isServerOnline(String serverName) {
+      checkedServerName = serverName;
       return loginServerOnline;
     }
   }

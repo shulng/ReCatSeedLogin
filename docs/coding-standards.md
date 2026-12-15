@@ -17,7 +17,8 @@
 - 读取配置使用 `configManager.get(ConfigKey)`，写入使用 `set(ConfigKey, value)`（立即落盘）或 `setRaw(ConfigKey, value)`（批量修改后统一保存）。
 - 禁止在业务代码中硬编码 YAML 路径字符串；新增配置项时同步更新 `common/src/main/resources/config.yml` 并补测试。
 - `BaseConfigManager` 只保留 `ConfigKey` 类型的 `get` / `set` / `setRaw`；legacy 具名 getter 已删除，不得再新增。
-- Bukkit 的 `Settings` 是只读运行时视图，内部持不可变 `SettingsSnapshot`，`reload()` 原子切换。禁止添加 setter 或可变镜像字段；写配置走 `configManager.set(ConfigKey, value)` 后再 `settings.reload()`。其他平台直接使用 `ConfigManager`。
+- Bukkit 的 `Settings` 是只读运行时视图，内部持不可变 `SettingsSnapshot`，`reload()` 原子切换。禁止添加 setter 或可变镜像字段。写配置走 `configManager.set(ConfigKey, value)` 后再 `settings.reload()`。
+- Bungee 与 Velocity 使用 `common.proxy.ProxyConfigManager` 发布 `ProxyConfiguration`。配置加载时编译命令白名单，门禁、状态命令和 Socket 客户端按需取快照。
 - Bukkit 配置的消费方只声明自己用到的只读接口（`LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings`、`DatabaseSettings`），不得把整个 `Settings` 作为构造参数或字段类型；`Settings` 作为实现只在组合根传入。
 - 配置模板头部版本号必须与 `gradle.properties` 的 `releaseVersion` 保持一致，发版时一并检查。
 
@@ -36,7 +37,7 @@
 - 加密密钥使用 `SecretCodec` 实例，由组合根创建并注入；禁止恢复 `SecretCodec.init` 之类的静态入口。
 - 代理端共享流程放在 `common/proxy`：`ProxyLoginGate` 负责登录门禁，平台监听器只做事件类型转换；聊天命令拦截、服务器切换、keep-alive、断开清理不得在 Bungee 与 Velocity 各写一份。
 - 代理服务器切换的监听器读取目标服务器，并用门禁提供的登录服务器名查找和设置平台事件目标。门禁统一处理后端确认与登录服务器缺失。平台适配器提供连接前会话刷新策略。
-- `ProxyLoginGate` 只依赖 `ProxyCommunication` 窄接口，不依赖具体 `BaseCommunication`；平台适配器实现 `ProxyPlatform`，平台入口不得重复传递同一个适配器的多个端口。
+- `ProxyLoginGate` 通过 `ProxyCommunication` 确认后端会话。两个代理入口组装 `SocketProxyCommunication` 客户端，Bukkit 通信服务负责处理请求。
 - 平台适配器只负责：类型转换、调用共享核心、把结果转成平台 API 调用。适配器内不写业务判断链。
 - `PlayerAccessPolicy` 由组合根创建并注入 `LoginSessions`；登录旁路判断统一走 `LoginSessions` 的 `isBedrockLoginBypass`、`isLoopbackLoginBypass`、`isLoginWithSameIpBypass`、`isFloodgatePlayer` 入口，不暴露 `accessPolicy()`。
 - 登录前交互限制的判定集中在 `player.LoginRestrictionPolicy`（纯 Java，无 `org.bukkit` 依赖）：监听器只取事件参数并执行取消/传送；`shouldCancelInventory` 保留物品栏事件只看登录态的历史判据，不得与其它判据混用。

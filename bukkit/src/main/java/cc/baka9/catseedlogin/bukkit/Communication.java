@@ -5,7 +5,6 @@ import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
-import cc.baka9.catseedlogin.common.communication.BaseCommunication;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.CommunicationAuth;
 import java.io.BufferedReader;
@@ -17,8 +16,13 @@ import java.net.Socket;
 import java.util.logging.Logger;
 import org.bukkit.entity.Player;
 
-/** 与 BungeeCord/Velocity 端通信的 Socket 服务。 */
-public final class Communication extends BaseCommunication {
+/**
+ * 与 BungeeCord/Velocity 端通信的 Socket 服务端。
+ *
+ * <p>客户端方向由 {@link cc.baka9.catseedlogin.common.communication.SocketProxyCommunication}
+ * 负责，本类负责监听和处理入站请求。
+ */
+public final class Communication {
   private final ProxySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
@@ -147,31 +151,5 @@ public final class Communication extends BaseCommunication {
   public void stopAsync() {
     enabled = false;
     scheduler.runTaskAsync(this::stop);
-  }
-
-  @Override
-  protected String getProxyHost() {
-    return settings.getProxyHost();
-  }
-
-  @Override
-  protected int getProxyPort() {
-    return settings.getProxyPort();
-  }
-
-  @Override
-  protected String getAuthKey() {
-    return settings.getProxyAuthKey();
-  }
-
-  @Override
-  protected void logError(String message, Exception e) {
-    logger.severe(message);
-    e.printStackTrace();
-  }
-
-  @Override
-  protected void logWarning(String message) {
-    logger.warning(message);
   }
 }

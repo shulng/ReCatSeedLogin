@@ -1,12 +1,16 @@
 package cc.baka9.catseedlogin.common.proxy;
 
-/** 代理平台端口聚合：一次注入提供登录门禁与管理命令所需的全部平台能力。 */
-public interface ProxyPlatform
-    extends ProxySettings, ProxyPlayerDirectory, ProxyCommandDispatcher, ProxyLogger {
+/** 登录门禁和管理命令使用的代理平台能力。 */
+public interface ProxyPlatform extends ProxyPlayerDirectory, ProxyCommandDispatcher, ProxyLogger {
 
-  /** 代理端与后端通信使用的地址，形如 host:port。 */
-  String getProxyAddress();
+  /** 玩家进入登录服务器后补发 keep-alive 的延迟毫秒数，0 表示立即提交异步任务。 */
+  long getKeepAliveDelayMillis();
 
-  /** 登录服务器是否已在代理端注册。 */
-  boolean isLoginServerOnline();
+  /** 直接进入登录服务器时，是否异步向后端确认会话。 */
+  default boolean refreshSessionOnLoginServerConnect() {
+    return false;
+  }
+
+  /** 服务器是否已在代理端注册。 */
+  boolean isServerOnline(String serverName);
 }

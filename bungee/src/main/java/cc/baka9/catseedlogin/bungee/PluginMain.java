@@ -1,41 +1,44 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
-import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.communication.SocketProxyCommunication;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
+import cc.baka9.catseedlogin.common.proxy.ProxyConfigManager;
+import cc.baka9.catseedlogin.common.proxy.ProxyConfiguration;
 import cc.baka9.catseedlogin.common.proxy.ProxyLoginGate;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import net.md_5.bungee.api.plugin.Plugin;
 
 public class PluginMain extends Plugin implements ProxyTaskScheduler {
-  private BungeeConfigManager configManager;
-  private BungeeCommunication communication;
-  private BungeeProxyAdapter proxyAdapter;
-  private Listeners listeners;
-  private LoginSessionRegistry sessionRegistry;
+
+  private static final String COMMAND_ALIAS = "cslb";
 
   @Override
   public void onEnable() {
-    configManager = new BungeeConfigManager(this);
-    communication = new BungeeCommunication(configManager, getLogger());
-    sessionRegistry = new LoginSessionRegistry();
-    proxyAdapter = new BungeeProxyAdapter(this);
+    ProxyConfigManager configManager =
+        new ProxyConfigManager(getDataFolder(), this::getResourceAsStream);
     configManager.reload();
 
+    Supplier<ProxyConfiguration> configuration = configManager::snapshot;
+    LoginSessionRegistry sessions = new LoginSessionRegistry();
+    BungeeProxyAdapter platform = new BungeeProxyAdapter(getProxy(), getLogger());
+    SocketProxyCommunication communication = new SocketProxyCommunication(configuration, platform);
     ProxyLoginGate loginGate =
-        new ProxyLoginGate(sessionRegistry, communication, this, proxyAdapter);
-    listeners = new Listeners(getProxy(), loginGate);
+        new ProxyLoginGate(sessions, communication, this, platform, configuration);
+    Listeners listeners = new Listeners(getProxy(), loginGate);
     ProxyAdminCommand adminCommand =
-        new ProxyAdminCommand("cslb", sessionRegistry, proxyAdapter, configManager::reload);
+        new ProxyAdminCommand(
+            COMMAND_ALIAS, sessions, platform, configuration, configManager::reload);
 
     getProxy().getPluginManager().registerListener(this, listeners);
     getProxy()
         .getPluginManager()
         .registerCommand(
             this,
-            new BungeeCommands("CatSeedLoginBungee", "catseedlogin.admin", adminCommand, "cslb"));
+            new BungeeCommands(
+                "CatSeedLoginBungee", ProxyAdminCommand.PERMISSION, adminCommand, COMMAND_ALIAS));
   }
 
   @Override
@@ -46,21 +49,5 @@ public class PluginMain extends Plugin implements ProxyTaskScheduler {
   @Override
   public void runDelayed(Runnable task, long delay, TimeUnit unit) {
     getProxy().getScheduler().schedule(this, task, delay, unit);
-  }
-
-  public BungeeConfigManager getConfigManager() {
-    return configManager;
-  }
-
-  public I18n getI18n() {
-    return configManager.getI18n();
-  }
-
-  public BungeeCommunication getCommunication() {
-    return communication;
-  }
-
-  public LoginSessionRegistry getSessionRegistry() {
-    return sessionRegistry;
   }
 }

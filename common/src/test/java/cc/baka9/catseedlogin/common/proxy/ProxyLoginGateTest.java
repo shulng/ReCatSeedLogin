@@ -5,12 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +19,7 @@ class ProxyLoginGateTest {
   private FakeCommunication communication;
   private FakePlatform platform;
   private LoginSessionRegistry sessions;
+  private ProxyConfiguration configuration;
   private ProxyLoginGate gate;
 
   @BeforeEach
@@ -26,7 +27,10 @@ class ProxyLoginGateTest {
     communication = new FakeCommunication();
     platform = new FakePlatform();
     sessions = new LoginSessionRegistry();
-    gate = new ProxyLoginGate(sessions, communication, new ImmediateScheduler(), platform);
+    configuration = configurationWithCommands();
+    gate =
+        new ProxyLoginGate(
+            sessions, communication, new ImmediateScheduler(), platform, () -> configuration);
   }
 
   @Test
@@ -63,8 +67,7 @@ class ProxyLoginGateTest {
 
   @Test
   void whitelistedCommandIsAllowedBeforeLogin() {
-    platform.commandWhiteList =
-        Collections.singletonList(Pattern.compile("/(?i)l(ogin)?(\\z| .*)"));
+    configuration = configurationWithCommands("/(?i)l(ogin)?(\\z| .*)");
 
     assertFalse(gate.interceptCommand("Bob", "/l secret"));
 
@@ -74,8 +77,7 @@ class ProxyLoginGateTest {
 
   @Test
   void nonWhitelistedCommandIsBlockedEvenWhenSimilarToLogin() {
-    platform.commandWhiteList =
-        Collections.singletonList(Pattern.compile("/(?i)l(ogin)?(\\z| .*)"));
+    configuration = configurationWithCommands("/(?i)l(ogin)?(\\z| .*)");
 
     assertTrue(gate.interceptCommand("Bob", "/loginother secret"));
   }
@@ -222,6 +224,10 @@ class ProxyLoginGateTest {
     assertFalse(sessions.contains("Alice"));
   }
 
+  private static ProxyConfiguration configurationWithCommands(String... commandPatterns) {
+    return new ProxyConfiguration("127.0.0.1", 2333, "", "lobby", Arrays.asList(commandPatterns));
+  }
+
   private static final class ImmediateScheduler implements ProxyTaskScheduler {
     @Override
     public void runAsync(Runnable task) {
@@ -256,9 +262,6 @@ class ProxyLoginGateTest {
   }
 
   private static final class FakePlatform implements ProxyPlatform {
-    private String loginServerName = "lobby";
-    private List<Pattern> commandWhiteList = Collections.emptyList();
-    private long keepAliveDelayMillis = 0L;
     private boolean refreshSessionOnLoginServerConnect = false;
     private final Set<String> online = new HashSet<>();
     private final List<String> messages = new ArrayList<>();
@@ -268,18 +271,8 @@ class ProxyLoginGateTest {
     private final List<String> warnings = new ArrayList<>();
 
     @Override
-    public String getLoginServerName() {
-      return loginServerName;
-    }
-
-    @Override
-    public List<Pattern> getCommandWhiteList() {
-      return commandWhiteList;
-    }
-
-    @Override
     public long getKeepAliveDelayMillis() {
-      return keepAliveDelayMillis;
+      return 0L;
     }
 
     @Override
@@ -318,12 +311,7 @@ class ProxyLoginGateTest {
     }
 
     @Override
-    public String getProxyAddress() {
-      return "127.0.0.1:25565";
-    }
-
-    @Override
-    public boolean isLoginServerOnline() {
+    public boolean isServerOnline(String serverName) {
       return true;
     }
   }

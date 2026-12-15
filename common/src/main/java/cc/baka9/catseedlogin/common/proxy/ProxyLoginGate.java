@@ -4,6 +4,7 @@ import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -40,16 +41,19 @@ public final class ProxyLoginGate {
   private final ProxyCommunication communication;
   private final ProxyTaskScheduler scheduler;
   private final ProxyPlatform platform;
+  private final Supplier<ProxyConfiguration> configuration;
 
   public ProxyLoginGate(
       LoginSessionRegistry sessions,
       ProxyCommunication communication,
       ProxyTaskScheduler scheduler,
-      ProxyPlatform platform) {
+      ProxyPlatform platform,
+      Supplier<ProxyConfiguration> configuration) {
     this.sessions = sessions;
     this.communication = communication;
     this.scheduler = scheduler;
     this.platform = platform;
+    this.configuration = configuration;
   }
 
   /** 玩家是否已经通过代理端登录门禁。 */
@@ -92,7 +96,7 @@ public final class ProxyLoginGate {
   /**
    * 服务器切换门禁：判定目标服务器并统一处理跳转与缺失兜底。
    *
-   * <p>目标为登录服务器时直接放行，只有 {@link ProxySettings#refreshSessionOnLoginServerConnect()} 打开的平台才异步补一次登录确认；
+   * <p>目标为登录服务器时直接放行，只有 {@link ProxyPlatform#refreshSessionOnLoginServerConnect()} 打开的平台才异步补一次登录确认；
    * 其余目标先放行已登录玩家，再同步向后端确认，确认未登录或通信失败时改道登录服务器。改道只通过 {@code tryRedirect}
    * 回调完成：回调按给定登录服务器名查找平台对象并改写事件目标，找不到时由门禁记录配置错误并踢出玩家。
    *
@@ -102,7 +106,8 @@ public final class ProxyLoginGate {
    */
   public void handleServerConnect(
       String playerName, String targetServerName, Predicate<String> tryRedirect) {
-    if (isLoginServer(targetServerName)) {
+    String loginServerName = configuration.get().getLoginServerName();
+    if (loginServerName.equals(targetServerName)) {
       if (platform.refreshSessionOnLoginServerConnect()) {
         refreshSessionAsync(playerName);
       }
@@ -112,7 +117,6 @@ public final class ProxyLoginGate {
     if (result != AuthResult.REJECTED && result != AuthResult.FAILED) {
       return;
     }
-    String loginServerName = platform.getLoginServerName();
     if (!tryRedirect.test(loginServerName)) {
       handleMissingLoginServer(playerName, loginServerName);
     }
@@ -124,12 +128,9 @@ public final class ProxyLoginGate {
     if (command.length() <= 1) {
       return false;
     }
-    List<Pattern> whiteList = platform.getCommandWhiteList();
-    if (whiteList == null || whiteList.isEmpty()) {
-      return false;
-    }
+    List<Pattern> whiteList = configuration.get().getCommandWhiteList();
     for (Pattern pattern : whiteList) {
-      if (pattern != null && pattern.matcher(command).matches()) {
+      if (pattern.matcher(command).matches()) {
         return true;
       }
     }
@@ -155,7 +156,8 @@ public final class ProxyLoginGate {
 
   /** 玩家进入登录服务器后补发 keep-alive，避免后端会话过期。 */
   public void handleLoginServerConnected(String playerName, String serverName) {
-    if (!isLoginServer(serverName) || !sessions.contains(playerName)) {
+    if (!configuration.get().getLoginServerName().equals(serverName)
+        || !sessions.contains(playerName)) {
       return;
     }
     Runnable task = () -> sendKeepAlive(playerName);
@@ -179,11 +181,6 @@ public final class ProxyLoginGate {
   /** 异步向后端服确认登录状态并回填会话，不执行任何命令。 */
   private void refreshSessionAsync(String playerName) {
     scheduler.runAsync(() -> authenticate(playerName));
-  }
-
-  /** 目标服务器是否为登录服务器。 */
-  private boolean isLoginServer(String serverName) {
-    return serverName != null && serverName.equals(platform.getLoginServerName());
   }
 
   /** 登录服务器未注册时的兜底处理：记录配置错误并踢出玩家，避免其停留在未登录状态。 */

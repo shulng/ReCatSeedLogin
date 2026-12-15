@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /** 代理端管理命令核心，Bungee 与 Velocity 统一提供 reload / status / list 三个子命令。 */
 public final class ProxyAdminCommand {
@@ -21,16 +22,19 @@ public final class ProxyAdminCommand {
   private final String commandLabel;
   private final LoginSessionRegistry sessions;
   private final ProxyPlatform platform;
+  private final Supplier<ProxyConfiguration> configuration;
   private final Runnable reloadAction;
 
   public ProxyAdminCommand(
       String commandLabel,
       LoginSessionRegistry sessions,
       ProxyPlatform platform,
+      Supplier<ProxyConfiguration> configuration,
       Runnable reloadAction) {
     this.commandLabel = commandLabel;
     this.sessions = sessions;
     this.platform = platform;
+    this.configuration = configuration;
     this.reloadAction = reloadAction;
   }
 
@@ -79,12 +83,13 @@ public final class ProxyAdminCommand {
   }
 
   private void sendStatus(ProxyCommandOutput output) {
+    ProxyConfiguration snapshot = configuration.get();
+    String loginServerName = snapshot.getLoginServerName();
     output.send(MessageKey.ADMIN_STATUS_HEADER.get());
-    output.send(MessageKey.ADMIN_STATUS_ADDRESS.get(platform.getProxyAddress()));
-    String loginServerName = platform.getLoginServerName();
+    output.send(MessageKey.ADMIN_STATUS_ADDRESS.get(snapshot.getProxyAddress()));
     output.send(MessageKey.ADMIN_STATUS_LOGIN_SERVER.get(loginServerName));
     output.send(
-        platform.isLoginServerOnline()
+        platform.isServerOnline(loginServerName)
             ? MessageKey.ADMIN_STATUS_LOGIN_SERVER_ONLINE.get()
             : MessageKey.ADMIN_STATUS_LOGIN_SERVER_OFFLINE.get());
   }
