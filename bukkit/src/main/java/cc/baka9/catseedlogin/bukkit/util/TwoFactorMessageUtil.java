@@ -1,10 +1,10 @@
 package cc.baka9.catseedlogin.bukkit.util;
 
+import cc.baka9.catseedlogin.bukkit.platform.FloodgateGateway;
+import cc.baka9.catseedlogin.common.model.MessageLine;
 import java.util.Collections;
 import java.util.List;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.geysermc.floodgate.api.FloodgateApi;
 
 /**
  * 两步验证相关消息的发送通路。
@@ -27,51 +27,24 @@ public final class TwoFactorMessageUtil {
   private static final String ADVENTURE_SENDER_CLASS =
       "cc.baka9.catseedlogin.bukkit.util.TwoFactorAdventureSender";
 
-  private static volatile boolean adventureAvailable = false;
+  private final FloodgateGateway floodgate;
+  private volatile boolean adventureAvailable = false;
 
-  private TwoFactorMessageUtil() {}
-
-  /** 一条消息。copyText 非空表示整行可点击复制，hoverText 非空表示带悬浮提示。 */
-  public static class MessageLine {
-
-    private final String text;
-    private final String copyText;
-    private final String hoverText;
-
-    public MessageLine(String text) {
-      this(text, null, null);
-    }
-
-    public MessageLine(String text, String copyText, String hoverText) {
-      this.text = text == null ? "" : text;
-      this.copyText = copyText;
-      this.hoverText = hoverText;
-    }
-
-    public String getText() {
-      return text;
-    }
-
-    public String getCopyText() {
-      return copyText;
-    }
-
-    public String getHoverText() {
-      return hoverText;
-    }
+  public TwoFactorMessageUtil(FloodgateGateway floodgate) {
+    this.floodgate = floodgate;
   }
 
   /** 在插件启动时探测一次 adventure 是否可用，结果缓存下来。 */
-  public static void probe() {
+  public void probe() {
     adventureAvailable = detectAdventure();
   }
 
-  public static boolean isAdventureAvailable() {
+  public boolean isAdventureAvailable() {
     return adventureAvailable;
   }
 
   /** 发送一组消息，自动在纯文本与可点击组件之间选择。 */
-  public static void send(Player player, List<MessageLine> lines) {
+  public void send(Player player, List<MessageLine> lines) {
     if (player == null || lines == null || lines.isEmpty()) {
       return;
     }
@@ -89,16 +62,16 @@ public final class TwoFactorMessageUtil {
   }
 
   /** 发送一条普通文本消息。 */
-  public static void sendText(Player player, String text) {
+  public void sendText(Player player, String text) {
     send(player, Collections.singletonList(new MessageLine(text)));
   }
 
-  private static boolean isFloodgatePlayer(Player player) {
-    if (Bukkit.getPluginManager().getPlugin("floodgate") == null) {
+  private boolean isFloodgatePlayer(Player player) {
+    if (!floodgate.isAvailable()) {
       return false;
     }
     try {
-      return FloodgateApi.getInstance().isFloodgatePlayer(player.getUniqueId());
+      return floodgate.isFloodgatePlayer(player.getUniqueId());
     } catch (Throwable ignored) {
       return false;
     }

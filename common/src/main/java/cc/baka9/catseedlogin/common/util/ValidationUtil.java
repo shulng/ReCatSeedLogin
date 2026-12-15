@@ -69,11 +69,4 @@ public class ValidationUtil {
     }
     return ip.trim().replaceAll("[^0-9a-fA-F.:]", "");
   }
-
-  public static boolean isValidPlayerName(String name) {
-    if (name == null || name.isEmpty()) {
-      return false;
-    }
-    return name.matches("^\\w+$") && name.length() >= 2 && name.length() <= 16;
-  }
 }

@@ -1,416 +1,268 @@
 package cc.baka9.catseedlogin.bukkit.config;
 
-import cc.baka9.catseedlogin.common.config.ConfigConstants;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.bukkit.Location;
 
 /**
  * 运行时配置模型。
  *
- * <p>集中保存插件需要频繁读取的配置值，所有写操作通过 {@link #save()} 落盘。相比静态字段，实例可以被显式注入、在测试中替换，也能保证重载时的一致性。
+ * <p>集中保存插件需要频繁读取的配置值。字段与 {@link ConfigKeys} 一一对应：加载时统一按键读取， 保存时统一按键写回，默认值只定义在 {@code ConfigKeys}
+ * 中，本类不再重复维护路径与默认值。 所有配置值都保存在一份不可变 {@link SettingsSnapshot} 中，{@link #reload()} 以整包替换的方式发布新快照。
  */
-public final class Settings {
+public final class Settings
+    implements LoginPolicySettings,
+        TwoFactorSettings,
+        EmailSettings,
+        ProxySettings,
+        DatabaseSettings {
   private final BukkitConfigManager configManager;
-
-  private volatile int ipRegisterCountLimit;
-  private volatile int ipCountLimit;
-  private volatile Location spawnLocation;
-  private volatile boolean limitChineseId;
-  private volatile boolean bedrockLoginBypass;
-  private volatile boolean loginWithSameIp;
-  private volatile boolean emptyBackpack;
-  private volatile int ipTimeout;
-  private volatile int maxLengthId;
-  private volatile int minLengthId;
-  private volatile boolean beforeLoginNoDamage;
-  private volatile long reenterInterval;
-  private volatile boolean afterLoginBack;
-  private volatile boolean canTpSpawnLocation;
-  private volatile List<Pattern> commandWhiteList = new CopyOnWriteArrayList<>();
-  private volatile int autoKick;
-  private volatile String namePattern;
-  private volatile boolean deathStateQuitRecordLocation;
-  private volatile boolean floodgatePrefixProtect;
-  private volatile boolean loopbackLoginBypass;
-  private volatile boolean beforeLoginAllowChat;
-  private volatile boolean blindingBeforeLogin;
-  private volatile boolean twoFactorEnabled;
-  private volatile String twoFactorIssuer;
-  private volatile int twoFactorDigits;
-  private volatile int twoFactorPeriod;
-  private volatile int twoFactorRecoveryCodeCount;
-  private volatile int twoFactorMaxAttempts;
-  private volatile int twoFactorAttemptWindow;
-  private volatile int twoFactorPendingTimeout;
-
-  private volatile boolean emailEnabled;
-  private volatile String emailAccount;
-  private volatile String emailPassword;
-  private volatile String emailSmtpHost;
-  private volatile String emailSmtpPort;
-  private volatile boolean sslAuthVerify;
-  private volatile String fromPersonal;
-
-  private volatile boolean proxyEnabled;
-  private volatile String proxyHost;
-  private volatile int proxyPort;
-  private volatile String proxyAuthKey;
-
-  private volatile boolean mysql;
-  private volatile String databaseHost;
-  private volatile int databasePort;
-  private volatile String databaseName;
-  private volatile String databaseUser;
-  private volatile String databasePassword;
+  private volatile SettingsSnapshot snapshot;
 
   public Settings(BukkitConfigManager configManager) {
     this.configManager = configManager;
-    loadValues();
+    this.snapshot = loadSnapshot();
   }
 
-  /** 重新读取配置文件并刷新全部运行时值。 */
+  Settings(SettingsSnapshot snapshot) {
+    this.configManager = null;
+    this.snapshot = snapshot;
+  }
+
+  /** 重新读取配置文件并整体替换运行时的不可变快照。 */
   public void reload() {
     configManager.reload();
-    loadValues();
+    this.snapshot = loadSnapshot();
   }
 
-  private void loadValues() {
-    ipRegisterCountLimit = configManager.getIpRegisterCountLimit();
-    ipCountLimit = configManager.getIpCountLimit();
-    spawnLocation = configManager.getBukkitSpawnLocation();
-    limitChineseId = configManager.isLimitChineseID();
-    bedrockLoginBypass = configManager.isBedrockLoginBypass();
-    loginWithSameIp = configManager.isLoginWithSameIP();
-    emptyBackpack = configManager.isEmptyBackpack();
-    ipTimeout = configManager.getIPTimeout();
-    maxLengthId = configManager.getMaxLengthID();
-    minLengthId = configManager.getMinLengthID();
-    beforeLoginNoDamage = configManager.isBeforeLoginNoDamage();
-    reenterInterval = configManager.getReenterInterval();
-    afterLoginBack = configManager.isAfterLoginBack();
-    canTpSpawnLocation = configManager.isCanTpSpawnLocation();
-    commandWhiteList = new CopyOnWriteArrayList<>(configManager.getCommandWhiteList());
-    autoKick = configManager.getAutoKick();
-    namePattern = configManager.getNamePattern();
-    deathStateQuitRecordLocation = configManager.isDeathStateQuitRecordLocation();
-    floodgatePrefixProtect = configManager.isFloodgatePrefixProtect();
-    loopbackLoginBypass = configManager.isLoopbackLoginBypass();
-    beforeLoginAllowChat = configManager.isBeforeLoginAllowChat();
-    blindingBeforeLogin = configManager.isBlindingBeforeLogin();
-    twoFactorEnabled = configManager.isTwoFactorEnabled();
-    twoFactorIssuer = configManager.getTwoFactorIssuer();
-    twoFactorDigits = configManager.getTwoFactorDigits();
-    twoFactorPeriod = configManager.getTwoFactorPeriod();
-    twoFactorRecoveryCodeCount = configManager.getTwoFactorRecoveryCodeCount();
-    twoFactorMaxAttempts = configManager.getTwoFactorMaxAttempts();
-    twoFactorAttemptWindow = configManager.getTwoFactorAttemptWindow();
-    twoFactorPendingTimeout = configManager.getTwoFactorPendingTimeout();
-    emailEnabled = configManager.isEmailEnable();
-    emailAccount = configManager.getEmailAccount();
-    emailPassword = configManager.getEmailPassword();
-    emailSmtpHost = configManager.getEmailSmtpHost();
-    emailSmtpPort = configManager.getEmailSmtpPort();
-    sslAuthVerify = configManager.isSSLAuthVerify();
-    fromPersonal = configManager.getFromPersonal();
-    proxyEnabled = configManager.isEnable();
-    proxyHost = configManager.getProxyHost();
-    proxyPort = configManager.getProxyPort();
-    proxyAuthKey = configManager.getAuthKey();
-    mysql = configManager.isMySQL();
-    databaseHost = configManager.getDatabaseHost();
-    databasePort = configManager.getDatabasePort();
-    databaseName = configManager.getDatabaseName();
-    databaseUser = configManager.getDatabaseUser();
-    databasePassword = configManager.getDatabasePassword();
+  private SettingsSnapshot loadSnapshot() {
+    return new SettingsSnapshot(
+        configManager, copyLocation(configManager.getBukkitSpawnLocation()));
   }
 
-  /** 将运行时设置写回 config.yml。 */
-  public void save() {
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_LOGIN_IP_REGISTER_LIMIT, ipRegisterCountLimit);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_IP_COUNT_LIMIT, ipCountLimit);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_LIMIT_CHINESE_ID, limitChineseId);
-    configManager.setRaw(ConfigConstants.Path.BEDROCK_LOGIN_BYPASS, bedrockLoginBypass);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_ENABLED, loginWithSameIp);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_EMPTY_BACKPACK, emptyBackpack);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_SAME_IP_TIMEOUT, ipTimeout);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_MIN_LENGTH_ID, minLengthId);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_MAX_LENGTH_ID, maxLengthId);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_NO_DAMAGE, beforeLoginNoDamage);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_REENTER_INTERVAL, reenterInterval);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_AFTER_LOGIN_BACK, afterLoginBack);
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_CAN_TP_SPAWN, canTpSpawnLocation);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_AUTO_KICK, autoKick);
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_LOGIN_DEATH_STATE_QUIT_RECORD, deathStateQuitRecordLocation);
-    configManager.setRaw(ConfigConstants.Path.BEDROCK_FLOODGATE_PREFIX, floodgatePrefixProtect);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_ACCOUNT_NAME_PATTERN, namePattern);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_LOGIN_LOOPBACK_BYPASS, loopbackLoginBypass);
-    configManager.setRaw(
-        ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_ALLOW_CHAT, beforeLoginAllowChat);
-    configManager.setRaw(ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_BLINDING, blindingBeforeLogin);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ENABLED, twoFactorEnabled);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ISSUER, twoFactorIssuer);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_DIGITS, twoFactorDigits);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_PERIOD, twoFactorPeriod);
-    configManager.setRaw(
-        ConfigConstants.Path.TWO_FACTOR_RECOVERY_CODE_COUNT, twoFactorRecoveryCodeCount);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_MAX_ATTEMPTS, twoFactorMaxAttempts);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_ATTEMPT_WINDOW, twoFactorAttemptWindow);
-    configManager.setRaw(ConfigConstants.Path.TWO_FACTOR_PENDING_TIMEOUT, twoFactorPendingTimeout);
-    configManager
-        .getMainConfig()
-        .set(
-            ConfigConstants.Path.SETTINGS_BEFORE_LOGIN_COMMAND_WHITELIST,
-            commandWhiteList.stream().map(Pattern::toString).collect(Collectors.toList()));
-    if (spawnLocation != null) {
-      configManager.setSpawnLocationRaw(spawnLocation);
-    }
-    configManager.saveConfig("config.yml");
+  private static Location copyLocation(Location value) {
+    return value == null ? null : value.clone();
   }
 
+  @Override
   public int getIpRegisterCountLimit() {
-    return ipRegisterCountLimit;
+    return snapshot.ipRegisterCountLimit;
   }
 
-  public void setIpRegisterCountLimit(int value) {
-    ipRegisterCountLimit = value;
-  }
-
+  @Override
   public int getIpCountLimit() {
-    return ipCountLimit;
+    return snapshot.ipCountLimit;
   }
 
-  public void setIpCountLimit(int value) {
-    ipCountLimit = value;
-  }
-
+  @Override
   public Location getSpawnLocation() {
-    return spawnLocation;
+    return copyLocation((Location) snapshot.spawnLocation);
   }
 
-  public void setSpawnLocation(Location value) {
-    spawnLocation = value;
-  }
-
+  @Override
   public boolean isLimitChineseId() {
-    return limitChineseId;
+    return snapshot.limitChineseId;
   }
 
-  public void setLimitChineseId(boolean value) {
-    limitChineseId = value;
-  }
-
+  @Override
   public boolean isBedrockLoginBypass() {
-    return bedrockLoginBypass;
+    return snapshot.bedrockLoginBypass;
   }
 
-  public void setBedrockLoginBypass(boolean value) {
-    bedrockLoginBypass = value;
-  }
-
+  @Override
   public boolean isLoginWithSameIp() {
-    return loginWithSameIp;
+    return snapshot.loginWithSameIp;
   }
 
-  public void setLoginWithSameIp(boolean value) {
-    loginWithSameIp = value;
-  }
-
+  @Override
   public boolean isEmptyBackpack() {
-    return emptyBackpack;
+    return snapshot.emptyBackpack;
   }
 
+  @Override
   public int getIpTimeout() {
-    return ipTimeout;
+    return snapshot.ipTimeout;
   }
 
+  @Override
   public int getMaxLengthId() {
-    return maxLengthId;
+    return snapshot.maxLengthId;
   }
 
+  @Override
   public int getMinLengthId() {
-    return minLengthId;
+    return snapshot.minLengthId;
   }
 
-  public void setMinLengthId(int value) {
-    minLengthId = value;
-  }
-
-  public void setMaxLengthId(int value) {
-    maxLengthId = value;
-  }
-
+  @Override
   public boolean isBeforeLoginNoDamage() {
-    return beforeLoginNoDamage;
+    return snapshot.beforeLoginNoDamage;
   }
 
-  public void setBeforeLoginNoDamage(boolean value) {
-    beforeLoginNoDamage = value;
-  }
-
+  @Override
   public long getReenterInterval() {
-    return reenterInterval;
+    return snapshot.reenterInterval;
   }
 
-  public void setReenterInterval(long value) {
-    reenterInterval = value;
-  }
-
+  @Override
   public boolean isAfterLoginBack() {
-    return afterLoginBack;
+    return snapshot.afterLoginBack;
   }
 
-  public void setAfterLoginBack(boolean value) {
-    afterLoginBack = value;
-  }
-
+  @Override
   public boolean isCanTpSpawnLocation() {
-    return canTpSpawnLocation;
+    return snapshot.canTpSpawnLocation;
   }
 
-  public void setCanTpSpawnLocation(boolean value) {
-    canTpSpawnLocation = value;
-  }
-
+  @Override
   public List<Pattern> getCommandWhiteList() {
-    return commandWhiteList;
+    return snapshot.commandWhiteList;
   }
 
+  @Override
   public int getAutoKick() {
-    return autoKick;
+    return snapshot.autoKick;
   }
 
-  public void setAutoKick(int value) {
-    autoKick = value;
-  }
-
+  @Override
   public String getNamePattern() {
-    return namePattern;
+    return snapshot.namePattern;
   }
 
+  @Override
   public boolean isDeathStateQuitRecordLocation() {
-    return deathStateQuitRecordLocation;
+    return snapshot.deathStateQuitRecordLocation;
   }
 
-  public void setDeathStateQuitRecordLocation(boolean value) {
-    deathStateQuitRecordLocation = value;
-  }
-
+  @Override
   public boolean isFloodgatePrefixProtect() {
-    return floodgatePrefixProtect;
+    return snapshot.floodgatePrefixProtect;
   }
 
+  @Override
   public boolean isLoopbackLoginBypass() {
-    return loopbackLoginBypass;
+    return snapshot.loopbackLoginBypass;
   }
 
-  public void setLoopbackLoginBypass(boolean value) {
-    loopbackLoginBypass = value;
-  }
-
+  @Override
   public boolean isBeforeLoginAllowChat() {
-    return beforeLoginAllowChat;
+    return snapshot.beforeLoginAllowChat;
   }
 
-  public void setBeforeLoginAllowChat(boolean value) {
-    beforeLoginAllowChat = value;
-  }
-
+  @Override
   public boolean isBlindingBeforeLogin() {
-    return blindingBeforeLogin;
+    return snapshot.blindingBeforeLogin;
   }
 
-  public void setBlindingBeforeLogin(boolean value) {
-    blindingBeforeLogin = value;
-  }
-
+  @Override
   public boolean isTwoFactorEnabled() {
-    return twoFactorEnabled;
+    return snapshot.twoFactorEnabled;
   }
 
+  @Override
   public String getTwoFactorIssuer() {
-    return twoFactorIssuer;
+    return snapshot.twoFactorIssuer;
   }
 
+  @Override
   public int getTwoFactorDigits() {
-    return twoFactorDigits;
+    return snapshot.twoFactorDigits;
   }
 
+  @Override
   public int getTwoFactorPeriod() {
-    return twoFactorPeriod;
+    return snapshot.twoFactorPeriod;
   }
 
+  @Override
   public int getTwoFactorRecoveryCodeCount() {
-    return twoFactorRecoveryCodeCount;
+    return snapshot.twoFactorRecoveryCodeCount;
   }
 
+  @Override
   public int getTwoFactorMaxAttempts() {
-    return twoFactorMaxAttempts;
+    return snapshot.twoFactorMaxAttempts;
   }
 
+  @Override
   public int getTwoFactorAttemptWindow() {
-    return twoFactorAttemptWindow;
+    return snapshot.twoFactorAttemptWindow;
   }
 
+  @Override
   public int getTwoFactorPendingTimeout() {
-    return twoFactorPendingTimeout;
+    return snapshot.twoFactorPendingTimeout;
   }
 
+  @Override
   public boolean isEmailEnabled() {
-    return emailEnabled;
+    return snapshot.emailEnabled;
   }
 
+  @Override
   public String getEmailAccount() {
-    return emailAccount;
+    return snapshot.emailAccount;
   }
 
+  @Override
   public String getEmailPassword() {
-    return emailPassword;
+    return snapshot.emailPassword;
   }
 
+  @Override
   public String getEmailSmtpHost() {
-    return emailSmtpHost;
+    return snapshot.emailSmtpHost;
   }
 
+  @Override
   public String getEmailSmtpPort() {
-    return emailSmtpPort;
+    return snapshot.emailSmtpPort;
   }
 
+  @Override
   public boolean isSslAuthVerify() {
-    return sslAuthVerify;
+    return snapshot.sslAuthVerify;
   }
 
+  @Override
   public String getFromPersonal() {
-    return fromPersonal;
+    return snapshot.fromPersonal;
   }
 
+  @Override
   public boolean isProxyEnabled() {
-    return proxyEnabled;
+    return snapshot.proxyEnabled;
   }
 
+  @Override
   public String getProxyHost() {
-    return proxyHost;
+    return snapshot.proxyHost;
   }
 
+  @Override
   public int getProxyPort() {
-    return proxyPort;
+    return snapshot.proxyPort;
   }
 
+  @Override
   public String getProxyAuthKey() {
-    return proxyAuthKey;
+    return snapshot.proxyAuthKey;
   }
 
+  @Override
   public boolean isMySql() {
-    return mysql;
+    return snapshot.mysql;
   }
 
+  @Override
   public DatabaseConfig getDatabaseConfig() {
+    SettingsSnapshot current = snapshot;
     return new DatabaseConfig(
-        mysql, databaseHost, databasePort, databaseName, databaseUser, databasePassword);
+        current.mysql,
+        current.databaseHost,
+        current.databasePort,
+        current.databaseName,
+        current.databaseUser,
+        current.databasePassword);
   }
 }

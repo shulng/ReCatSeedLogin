@@ -1,5 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.util;
 
+import cc.baka9.catseedlogin.common.model.MessageLine;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -17,8 +18,8 @@ public final class TwoFactorAdventureSender {
   private TwoFactorAdventureSender() {}
 
   /** 发送一组消息，copyText 非空的行可点击复制。 */
-  public static void send(Player player, List<TwoFactorMessageUtil.MessageLine> lines) {
-    for (TwoFactorMessageUtil.MessageLine line : lines) {
+  public static void send(Player player, List<MessageLine> lines) {
+    for (MessageLine line : lines) {
       Component component = Component.text(line.getText());
       if (line.getCopyText() != null) {
         component = component.clickEvent(ClickEvent.copyToClipboard(line.getCopyText()));

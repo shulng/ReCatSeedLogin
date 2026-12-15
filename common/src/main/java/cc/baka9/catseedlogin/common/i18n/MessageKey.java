@@ -125,7 +125,17 @@ public enum MessageKey {
   TWO_FACTOR_MAX_ATTEMPTS("TWO_FACTOR_MAX_ATTEMPTS"),
   TWO_FACTOR_DISABLED_BY_ADMIN("TWO_FACTOR_DISABLED_BY_ADMIN"),
   ADMIN_2FA_DISABLED("ADMIN_2FA_DISABLED"),
-  ADMIN_2FA_NOT_ENABLED("ADMIN_2FA_NOT_ENABLED");
+  ADMIN_2FA_NOT_ENABLED("ADMIN_2FA_NOT_ENABLED"),
+  ADMIN_COMMAND_USAGE("ADMIN_COMMAND_USAGE"),
+  ADMIN_STATUS_HEADER("ADMIN_STATUS_HEADER"),
+  ADMIN_STATUS_ADDRESS("ADMIN_STATUS_ADDRESS"),
+  ADMIN_STATUS_LOGIN_SERVER("ADMIN_STATUS_LOGIN_SERVER"),
+  ADMIN_STATUS_LOGIN_SERVER_ONLINE("ADMIN_STATUS_LOGIN_SERVER_ONLINE"),
+  ADMIN_STATUS_LOGIN_SERVER_OFFLINE("ADMIN_STATUS_LOGIN_SERVER_OFFLINE"),
+  ADMIN_LIST_HEADER("ADMIN_LIST_HEADER"),
+  ADMIN_LIST_EMPTY("ADMIN_LIST_EMPTY"),
+  ADMIN_LIST_ENTRY("ADMIN_LIST_ENTRY"),
+  ADMIN_LIST_ENTRY_OFFLINE("ADMIN_LIST_ENTRY_OFFLINE");
 
   private final String key;
 
@@ -135,21 +145,5 @@ public enum MessageKey {
 
   public String getKey() {
     return key;
-  }
-
-  public String get() {
-    try {
-      return I18n.tr(key);
-    } catch (Exception e) {
-      return key;
-    }
-  }
-
-  public String get(Object... args) {
-    try {
-      return I18n.tr(key, args);
-    } catch (Exception e) {
-      return key;
-    }
   }
 }

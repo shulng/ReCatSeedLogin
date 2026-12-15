@@ -1,21 +1,22 @@
 package cc.baka9.catseedlogin.bukkit.config;
 
 import cc.baka9.catseedlogin.bukkit.CatSeedLogin;
-import cc.baka9.catseedlogin.bukkit.util.WorldUtil;
+import cc.baka9.catseedlogin.bukkit.platform.WorldGateway;
 import cc.baka9.catseedlogin.common.config.BaseConfigManager;
-import cc.baka9.catseedlogin.common.config.ConfigConstants;
+import cc.baka9.catseedlogin.common.config.ConfigKeys;
 import java.io.InputStream;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 
 public class BukkitConfigManager extends BaseConfigManager {
 
   private final CatSeedLogin plugin;
+  private final WorldGateway worldGateway;
 
-  public BukkitConfigManager(CatSeedLogin plugin) {
+  public BukkitConfigManager(CatSeedLogin plugin, WorldGateway worldGateway) {
     super();
     this.plugin = plugin;
+    this.worldGateway = worldGateway;
     initConfig(plugin.getDataFolder(), "config.yml");
   }
 
@@ -44,12 +45,12 @@ public class BukkitConfigManager extends BaseConfigManager {
             + location.getYaw()
             + ":"
             + location.getPitch();
-    mainConfig.set(ConfigConstants.Path.SPAWN_LOCATION, locStr);
+    setRaw(ConfigKeys.SPAWN_LOCATION, locStr);
   }
 
   public Location getBukkitSpawnLocation() {
-    String locStr = mainConfig.getString(ConfigConstants.Path.SPAWN_LOCATION);
-    World defaultWorld = WorldUtil.getDefaultWorld(plugin.getLogger());
+    String locStr = get(ConfigKeys.SPAWN_LOCATION);
+    World defaultWorld = worldGateway.getDefaultWorld(plugin.getLogger());
 
     if (locStr == null || locStr.isEmpty()) {
       Location spawn = fallbackSpawn(defaultWorld);
@@ -64,15 +65,15 @@ public class BukkitConfigManager extends BaseConfigManager {
       return spawn;
     }
 
-    World world = Bukkit.getWorld(parts[0]);
+    World world = worldGateway.getWorld(parts[0]);
     if (world == null) {
       world = defaultWorld;
     }
     if (world == null) {
-      if (Bukkit.getWorlds().isEmpty()) {
+      if (worldGateway.getWorlds().isEmpty()) {
         return null;
       }
-      world = Bukkit.getWorlds().get(0);
+      world = worldGateway.getWorlds().get(0);
     }
 
     try {
@@ -94,8 +95,8 @@ public class BukkitConfigManager extends BaseConfigManager {
     if (defaultWorld != null) {
       return defaultWorld.getSpawnLocation();
     }
-    if (!Bukkit.getWorlds().isEmpty()) {
-      return Bukkit.getWorlds().get(0).getSpawnLocation();
+    if (!worldGateway.getWorlds().isEmpty()) {
+      return worldGateway.getWorlds().get(0).getSpawnLocation();
     }
     return null;
   }

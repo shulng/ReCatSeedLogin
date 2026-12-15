@@ -1,73 +1,39 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
-import cc.baka9.catseedlogin.common.i18n.MessageKey;
-import java.util.regex.Pattern;
+import cc.baka9.catseedlogin.bukkit.application.AdminWhitelistApplicationService;
 import org.bukkit.command.CommandSender;
 
 /** 登录前命令白名单管理子命令。 */
 public final class AdminWhitelistCommand implements AdminSubCommand {
-  private final Settings settings;
+  private final AdminWhitelistApplicationService service;
 
-  public AdminWhitelistCommand(Settings settings) {
-    this.settings = settings;
+  public AdminWhitelistCommand(AdminWhitelistApplicationService service) {
+    this.service = service;
   }
 
   @Override
   public boolean execute(CommandSender sender, String[] args) {
-    return commandWhiteListInfo(sender, args)
-        || commandWhiteListAdd(sender, args)
-        || commandWhiteListDel(sender, args);
-  }
-
-  private boolean commandWhiteListInfo(CommandSender sender, String[] args) {
-    if (args.length == 0 || !args[0].equalsIgnoreCase("commandWhiteListInfo")) {
+    if (args.length == 0) {
       return false;
     }
-    sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_INFO.get());
-    settings.getCommandWhiteList().forEach(pattern -> sender.sendMessage(pattern.toString()));
-    return true;
-  }
-
-  private boolean commandWhiteListAdd(CommandSender sender, String[] args) {
-    if (args.length < 2 || !args[0].equalsIgnoreCase("commandWhiteListAdd")) {
+    if (args[0].equalsIgnoreCase("commandWhiteListInfo")) {
+      return service.info(sender::sendMessage);
+    }
+    if (args.length < 2) {
       return false;
     }
-    String regex = joinArgs(args, 1);
-    Pattern pattern = Pattern.compile(regex);
-    if (containsRegex(regex)) {
-      sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_ALREADY_EXISTS.get(regex));
-    } else {
-      settings.getCommandWhiteList().add(pattern);
-      settings.save();
-      sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_ADDED.get(regex));
+    if (args[0].equalsIgnoreCase("commandWhiteListAdd")) {
+      return service.add(sender::sendMessage, joinArgs(args, 1));
     }
-    return true;
-  }
-
-  private boolean commandWhiteListDel(CommandSender sender, String[] args) {
-    if (args.length < 2 || !args[0].equalsIgnoreCase("commandWhiteListDel")) {
-      return false;
+    if (args[0].equalsIgnoreCase("commandWhiteListDel")) {
+      return service.delete(sender::sendMessage, joinArgs(args, 1));
     }
-    String regex = joinArgs(args, 1);
-    if (containsRegex(regex)) {
-      settings.getCommandWhiteList().removeIf(pattern -> pattern.toString().equals(regex));
-      settings.save();
-      sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_REMOVED.get(regex));
-    } else {
-      sender.sendMessage(MessageKey.ADMIN_COMMAND_WHITELIST_NOT_EXISTS.get(regex));
-    }
-    return true;
+    return false;
   }
 
   private static String joinArgs(String[] args, int from) {
     String[] command = new String[args.length - from];
     System.arraycopy(args, from, command, 0, command.length);
     return String.join(" ", command);
-  }
-
-  private boolean containsRegex(String regex) {
-    return settings.getCommandWhiteList().stream()
-        .anyMatch(pattern -> pattern.toString().equals(regex));
   }
 }

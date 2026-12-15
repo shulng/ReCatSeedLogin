@@ -1,42 +1,27 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
-import cc.baka9.catseedlogin.common.i18n.MessageKey;
-import cc.baka9.catseedlogin.common.util.TabCompleteUtil;
-import java.util.Arrays;
+import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
+import cc.baka9.catseedlogin.common.proxy.ProxyCommandOutput;
 import java.util.Collections;
-import java.util.List;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.plugin.Command;
 import net.md_5.bungee.api.plugin.TabExecutor;
 
-public class BungeeCommands extends net.md_5.bungee.api.plugin.Command implements TabExecutor {
+/** BungeeCord 管理命令入口，子命令逻辑全部委托给 common 的 ProxyAdminCommand。 */
+public class BungeeCommands extends Command implements TabExecutor {
 
-  /** 所有管理子命令，执行分发与 TAB 补全共用同一份数据源。 */
-  public static final List<String> SUB_COMMANDS =
-      Collections.unmodifiableList(Arrays.asList("reload"));
-
-  private final BungeeConfigManager configManager;
+  private final ProxyAdminCommand adminCommand;
 
   public BungeeCommands(
-      String name, String permission, BungeeConfigManager configManager, String... aliases) {
+      String name, String permission, ProxyAdminCommand adminCommand, String... aliases) {
     super(name, permission, aliases);
-    this.configManager = configManager;
+    this.adminCommand = adminCommand;
   }
 
   @Override
   public void execute(CommandSender commandSender, String[] args) {
-    if (commandSender == null || args == null || args.length == 0) {
-      return;
-    }
-    try {
-      if (args[0].equalsIgnoreCase("reload")) {
-        configManager.reload();
-        commandSender.sendMessage(new TextComponent(MessageKey.CONFIG_RELOADED.get()));
-      }
-    } catch (Exception e) {
-      commandSender.sendMessage(new TextComponent("§c指令执行时出错: " + e.getMessage()));
-    }
+    adminCommand.execute(args, new BungeeCommandOutput(commandSender));
   }
 
   @Override
@@ -44,9 +29,20 @@ public class BungeeCommands extends net.md_5.bungee.api.plugin.Command implement
     if (commandSender == null || !commandSender.hasPermission(getPermission())) {
       return Collections.emptyList();
     }
-    if (args == null || args.length != 1) {
-      return Collections.emptyList();
+    return adminCommand.complete(args);
+  }
+
+  /** 把 Bungee 命令发送者适配为纯文本输出。 */
+  private static final class BungeeCommandOutput implements ProxyCommandOutput {
+    private final CommandSender sender;
+
+    private BungeeCommandOutput(CommandSender sender) {
+      this.sender = sender;
     }
-    return TabCompleteUtil.filter(SUB_COMMANDS, args[0]);
+
+    @Override
+    public void send(String message) {
+      sender.sendMessage(new TextComponent(message));
+    }
   }
 }

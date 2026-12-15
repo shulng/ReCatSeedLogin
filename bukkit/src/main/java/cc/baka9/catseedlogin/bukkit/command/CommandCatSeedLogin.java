@@ -1,8 +1,9 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
 import cc.baka9.catseedlogin.bukkit.command.admin.AdminSubCommand;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.common.util.TabCompleteUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,7 +13,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -50,13 +50,19 @@ public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
               "2faDisable"));
 
   private final List<AdminSubCommand> handlers;
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
+  private final PlayerDirectory players;
 
-  public CommandCatSeedLogin(List<AdminSubCommand> handlers, Settings settings, PlayerCache cache) {
+  public CommandCatSeedLogin(
+      List<AdminSubCommand> handlers,
+      LoginPolicySettings settings,
+      PlayerCache cache,
+      PlayerDirectory players) {
     this.handlers = Collections.unmodifiableList(new ArrayList<>(handlers));
     this.settings = settings;
     this.cache = cache;
+    this.players = players;
   }
 
   @Override
@@ -92,7 +98,7 @@ public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
 
   private List<String> registeredAndOnlinePlayerNames() {
     Set<String> names = new LinkedHashSet<>();
-    Bukkit.getOnlinePlayers().forEach(p -> names.add(p.getName()));
+    players.getOnlinePlayers().forEach(p -> names.add(p.getName()));
     if (cache.isLoaded()) {
       cache
           .getAll()

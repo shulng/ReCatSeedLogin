@@ -1,7 +1,8 @@
 package cc.baka9.catseedlogin.bukkit.location;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
+import cc.baka9.catseedlogin.bukkit.platform.WorldGateway;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.repository.LocationRepository;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -10,14 +11,23 @@ import org.bukkit.entity.Player;
 
 /** 玩家离线位置读写。把数据库细节与 Bukkit Location 转换集中在一处。 */
 public final class LocationService {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final LocationRepository locations;
+  private final PluginScheduler scheduler;
   private final Logger logger;
+  private final LocationCodec codec;
 
-  public LocationService(Settings settings, LocationRepository locations, Logger logger) {
+  public LocationService(
+      LoginPolicySettings settings,
+      LocationRepository locations,
+      PluginScheduler scheduler,
+      Logger logger,
+      WorldGateway worldGateway) {
     this.settings = settings;
     this.locations = locations;
+    this.scheduler = scheduler;
     this.logger = logger;
+    this.codec = new LocationCodec(worldGateway);
   }
 
   public Optional<Location> getOfflineLocation(Player player) {
@@ -26,7 +36,7 @@ public final class LocationService {
     }
     try {
       return Optional.ofNullable(
-          LocationCodec.decode(locations.findLocation(player.getName()), logger));
+          codec.decode(locations.findLocation(player.getName()), logger));
     } catch (RuntimeException e) {
       logger.warning("读取离线位置失败: " + player.getName() + " - " + e.getMessage());
       return Optional.empty();
@@ -34,12 +44,12 @@ public final class LocationService {
   }
 
   public void saveAsync(Player player) {
-    String location = LocationCodec.encode(player.getLocation());
+    String location = codec.encode(player.getLocation());
     if (location == null) {
       return;
     }
     String name = player.getName();
-    CatScheduler.runTaskAsync(() -> {
+    scheduler.runTaskAsync(() -> {
       try {
         locations.updateLocation(name, location);
       } catch (RuntimeException e) {
@@ -49,7 +59,7 @@ public final class LocationService {
   }
 
   public void saveSync(Player player) {
-    String location = LocationCodec.encode(player.getLocation());
+    String location = codec.encode(player.getLocation());
     if (location != null) {
       try {
         locations.updateLocation(player.getName(), location);
@@ -67,16 +77,24 @@ public final class LocationService {
   }
 
   public void teleportToLastLocation(Player player) {
-    if (!settings.isAfterLoginBack() || !settings.isCanTpSpawnLocation()) {
-      return;
-    }
-    getOfflineLocation(player)
-        .ifPresent(location ->
-            CatScheduler.runTaskLater(() -> CatScheduler.teleport(player, location), 1L));
+    locationAfterLogin(player)
+        .ifPresent(
+            location -> scheduler.runTaskLater(() -> scheduler.teleport(player, location), 1L));
+  }
+
+  /** 主动登录完成后，按配置提交传送。 */
+  public void restoreAfterLogin(Player player) {
+    locationAfterLogin(player).ifPresent(location -> scheduler.teleport(player, location));
+  }
+
+  private Optional<Location> locationAfterLogin(Player player) {
+    return settings.isAfterLoginBack() && settings.isCanTpSpawnLocation()
+        ? getOfflineLocation(player)
+        : Optional.empty();
   }
 
   public Location spawnLocation() {
     Location configured = settings.getSpawnLocation();
-    return configured != null ? configured : LocationCodec.defaultSpawn(logger);
+    return configured != null ? configured : codec.defaultSpawn(logger);
   }
 }

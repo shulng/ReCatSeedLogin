@@ -1,9 +1,10 @@
 package cc.baka9.catseedlogin.bukkit;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.ProxySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
-import cc.baka9.catseedlogin.common.communication.BaseCommunication;
+import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
+import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.CommunicationAuth;
 import java.io.BufferedReader;
@@ -13,31 +14,44 @@ import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.logging.Logger;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-/** 与 BungeeCord/Velocity 端通信的 Socket 服务。 */
-public final class Communication extends BaseCommunication {
-  private final Settings settings;
+/**
+ * 与 BungeeCord/Velocity 端通信的 Socket 服务端。
+ *
+ * <p>客户端方向由 {@link cc.baka9.catseedlogin.common.communication.SocketProxyCommunication}
+ * 负责，本类负责监听和处理入站请求。
+ */
+public final class Communication {
+  private final ProxySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
+  private final PluginScheduler scheduler;
   private final Logger logger;
+  private final PlayerDirectory players;
   private volatile ServerSocket serverSocket;
 
   /** false 表示已请求停止；用于阻止 stop 之后才执行的 start 任务重新绑定端口。 */
   private volatile boolean enabled = true;
 
   public Communication(
-      Settings settings, PlayerCache cache, LoginSessions sessions, Logger logger) {
+      ProxySettings settings,
+      PlayerCache cache,
+      LoginSessions sessions,
+      PluginScheduler scheduler,
+      Logger logger,
+      PlayerDirectory players) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;
+    this.scheduler = scheduler;
     this.logger = logger;
+    this.players = players;
   }
 
   public void startAsync() {
     enabled = true;
-    CatScheduler.runTaskAsync(this::start);
+    scheduler.runTaskAsync(this::start);
   }
 
   public void start() {
@@ -99,12 +113,12 @@ public final class Communication extends BaseCommunication {
     String expectedSign =
         CommunicationAuth.encryption(settings.getProxyAuthKey(), playerName, time);
     if (!sign.equals(expectedSign)) return;
-    CatScheduler.runTask(() -> {
+    scheduler.runTask(() -> {
       LoginPlayer loginPlayer = cache.getIgnoreCase(playerName);
       if (loginPlayer == null) return;
       sessions.add(loginPlayer);
-      Player player = Bukkit.getPlayerExact(playerName);
-      if (player != null) CatScheduler.updateInventory(player);
+      Player player = players.getPlayerExact(playerName);
+      if (player != null) scheduler.updateInventory(player);
     });
   }
 
@@ -136,32 +150,6 @@ public final class Communication extends BaseCommunication {
 
   public void stopAsync() {
     enabled = false;
-    CatScheduler.runTaskAsync(this::stop);
-  }
-
-  @Override
-  protected String getProxyHost() {
-    return settings.getProxyHost();
-  }
-
-  @Override
-  protected int getProxyPort() {
-    return settings.getProxyPort();
-  }
-
-  @Override
-  protected String getAuthKey() {
-    return settings.getProxyAuthKey();
-  }
-
-  @Override
-  protected void logError(String message, Exception e) {
-    logger.severe(message);
-    e.printStackTrace();
-  }
-
-  @Override
-  protected void logWarning(String message) {
-    logger.warning(message);
+    scheduler.runTaskAsync(this::stop);
   }
 }

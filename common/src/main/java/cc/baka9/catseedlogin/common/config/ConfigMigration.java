@@ -112,12 +112,11 @@ public final class ConfigMigration {
 
   /** 清理迁移后残留的空节点，避免留下无意义的 {@code same-ip-login: {}}。 */
   private static boolean removeEmptySections(YamlConfiguration config) {
-    Map<String, Object> root = config.getDataMap();
     boolean changed = false;
     for (String section : LEGACY_SECTIONS) {
-      Object value = root.get(section);
+      Object value = config.get(section);
       if (value instanceof Map && ((Map<?, ?>) value).isEmpty()) {
-        root.remove(section);
+        config.set(section, null);
         changed = true;
       }
     }

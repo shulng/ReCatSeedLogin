@@ -1,16 +1,17 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
 import cc.baka9.catseedlogin.bukkit.Communication;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.ProxySettings;
 import cc.baka9.catseedlogin.bukkit.task.TaskRegistry;
 
 /** 通信服务与周期任务的生命周期。 */
 public final class RuntimeModule implements BukkitModule {
-  private final Settings settings;
+  private final ProxySettings settings;
   private final Communication communication;
   private final TaskRegistry taskRegistry;
 
-  public RuntimeModule(Settings settings, Communication communication, TaskRegistry taskRegistry) {
+  public RuntimeModule(
+      ProxySettings settings, Communication communication, TaskRegistry taskRegistry) {
     this.settings = settings;
     this.communication = communication;
     this.taskRegistry = taskRegistry;

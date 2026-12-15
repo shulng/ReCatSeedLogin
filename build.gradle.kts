@@ -20,6 +20,7 @@ subprojects {
         toolchain.languageVersion = JavaLanguageVersion.of(javaToolchainVersion)
     }
     configurations.named("compileClasspath") {
+        // Velocity API 4.3.1 的消费变体要求 JVM 25；实际字节码由 options.release 固定为 targetJavaVersion。
         attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, javaToolchainVersion)
     }
     tasks.withType<JavaCompile>().configureEach {

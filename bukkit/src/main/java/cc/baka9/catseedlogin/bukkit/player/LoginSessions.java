@@ -1,54 +1,30 @@
 package cc.baka9.catseedlogin.bukkit.player;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
-import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
-import cc.baka9.catseedlogin.bukkit.location.LocationService;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
-import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
-import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 
 /** 在线登录会话。所有「玩家是否已登录」的判断都集中在这里。 */
 public final class LoginSessions {
-  private static final int MAX_STORED_IPS = 10;
-
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
-  private final AccountRepository accounts;
   private final PlayerAccessPolicy accessPolicy;
-  private final LocationService locations;
   private final TwoFactorState twoFactorState;
   private final Set<String> loginPlayers = ConcurrentHashMap.newKeySet();
-  private final Map<String, Long> exitTimes = new ConcurrentHashMap<>();
-  private final java.util.logging.Logger logger;
 
   public LoginSessions(
-      Settings settings,
+      LoginPolicySettings settings,
       PlayerCache cache,
-      AccountRepository accounts,
-      LocationService locations,
       TwoFactorState twoFactorState,
-      java.util.logging.Logger logger) {
+      PlayerAccessPolicy accessPolicy) {
     this.settings = settings;
     this.cache = cache;
-    this.accounts = accounts;
-    this.locations = locations;
     this.twoFactorState = twoFactorState;
-    this.logger = logger;
-    this.accessPolicy = new PlayerAccessPolicy(settings, cache, exitTimes);
-  }
-
-  public PlayerAccessPolicy accessPolicy() {
-    return accessPolicy;
+    this.accessPolicy = accessPolicy;
   }
 
   public void add(LoginPlayer player) {
@@ -77,12 +53,34 @@ public final class LoginSessions {
   }
 
   public boolean isRegister(String name) {
-    return (settings.isBedrockLoginBypass() && accessPolicy.isFloodgatePlayer(name))
-        || cache.getIgnoreCase(name) != null;
+    return isBedrockLoginBypass(name) || cache.getIgnoreCase(name) != null;
   }
 
-  public boolean hasRecentStoredIp(Player player) {
+  /** 基岩版登录旁路：配置开关与 Floodgate 身份的统一判定入口。 */
+  public boolean isBedrockLoginBypass(PlayerSnapshot player) {
+    return settings.isBedrockLoginBypass() && accessPolicy.isFloodgatePlayer(player);
+  }
+
+  public boolean isBedrockLoginBypass(String name) {
+    return settings.isBedrockLoginBypass() && accessPolicy.isFloodgatePlayer(name);
+  }
+
+  /** 本地回环登录旁路。 */
+  public boolean isLoopbackLoginBypass(PlayerSnapshot player) {
+    return settings.isLoopbackLoginBypass() && accessPolicy.isLoopbackPlayer(player);
+  }
+
+  /** 同 IP 历史登录旁路。 */
+  public boolean isLoginWithSameIpBypass(PlayerSnapshot player) {
+    return settings.isLoginWithSameIp() && accessPolicy.hasRecentStoredIp(player);
+  }
+
+  public boolean hasRecentStoredIp(PlayerSnapshot player) {
     return accessPolicy.hasRecentStoredIp(player);
+  }
+
+  public boolean isFloodgatePlayer(PlayerSnapshot player) {
+    return accessPolicy.isFloodgatePlayer(player);
   }
 
   public List<String> getLoggedInNames() {
@@ -94,7 +92,7 @@ public final class LoginSessions {
       return;
     }
     if (settings.getIpTimeout() != 0 && isLogin(name)) {
-      exitTimes.put(name, System.currentTimeMillis());
+      accessPolicy.recordExitTime(name);
     }
   }
 
@@ -106,49 +104,5 @@ public final class LoginSessions {
   public Long getLastLoginTime(String name) {
     LoginPlayer player = cache.getIgnoreCase(name);
     return player == null ? null : player.getLastAction();
-  }
-
-  public void completeLogin(Player player, LoginPlayer loginPlayer) {
-    add(loginPlayer);
-    CatSeedPlayerLoginEvent event =
-        new CatSeedPlayerLoginEvent(
-            player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.SUCCESS);
-    Bukkit.getServer().getPluginManager().callEvent(event);
-    player.sendMessage(MessageKey.LOGIN_SUCCESS.get());
-    CatScheduler.updateInventory(player);
-    recordCurrentIp(player, loginPlayer);
-    if (settings.isAfterLoginBack() && settings.isCanTpSpawnLocation()) {
-      locations
-          .getOfflineLocation(player)
-          .ifPresent(location -> CatScheduler.teleport(player, location));
-    }
-  }
-
-  /** 记录当前连接 IP，最多保留最近 10 个，并异步落库。 */
-  public void recordCurrentIp(Player player, LoginPlayer loginPlayer) {
-    try {
-      String currentIp = PlayerAccessPolicy.playerIp(player);
-      if (currentIp == null) {
-        return;
-      }
-      List<String> ips = loginPlayer.getIpsList().stream().distinct().collect(Collectors.toList());
-      ips.remove(currentIp);
-      ips.add(currentIp);
-      while (ips.size() > MAX_STORED_IPS) {
-        ips.remove(0);
-      }
-      loginPlayer.setIps(String.join(";", ips));
-      CatScheduler.runTaskAsync(() -> {
-        try {
-          accounts.update(loginPlayer);
-          cache.refresh(loginPlayer.getName());
-        } catch (RuntimeException e) {
-          logger.warning("保存玩家 IP 失败: " + loginPlayer.getName() + " - " + e.getMessage());
-        }
-      });
-    } catch (RuntimeException e) {
-      logger.warning(
-          "Failed to record IP for player: " + player.getName() + " - " + e.getMessage());
-    }
   }
 }

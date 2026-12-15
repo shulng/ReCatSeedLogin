@@ -1,16 +1,19 @@
 package cc.baka9.catseedlogin.bukkit.location;
 
-import cc.baka9.catseedlogin.bukkit.util.WorldUtil;
+import cc.baka9.catseedlogin.bukkit.platform.WorldGateway;
 import java.util.logging.Logger;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 
 /** 位置与数据库字符串之间的编解码。格式 world:x:y:z:yaw:pitch。 */
 public final class LocationCodec {
-  private LocationCodec() {}
+  private final WorldGateway worldGateway;
 
-  public static String encode(Location location) {
+  public LocationCodec(WorldGateway worldGateway) {
+    this.worldGateway = worldGateway;
+  }
+
+  public String encode(Location location) {
     if (location == null || location.getWorld() == null) {
       return null;
     }
@@ -24,7 +27,7 @@ public final class LocationCodec {
         location.getPitch());
   }
 
-  public static Location decode(String value, Logger logger) {
+  public Location decode(String value, Logger logger) {
     if (value == null || value.trim().isEmpty()) {
       return null;
     }
@@ -33,9 +36,9 @@ public final class LocationCodec {
       return defaultSpawn(logger);
     }
     World world =
-        parts[0].isEmpty() ? WorldUtil.getDefaultWorld(logger) : Bukkit.getWorld(parts[0]);
+        parts[0].isEmpty() ? worldGateway.getDefaultWorld(logger) : worldGateway.getWorld(parts[0]);
     if (world == null) {
-      world = WorldUtil.getDefaultWorld(logger);
+      world = worldGateway.getDefaultWorld(logger);
     }
     if (world == null) {
       return null;
@@ -52,10 +55,10 @@ public final class LocationCodec {
     }
   }
 
-  public static Location defaultSpawn(Logger logger) {
-    World world = WorldUtil.getDefaultWorld(logger);
-    if (world == null && !Bukkit.getWorlds().isEmpty()) {
-      world = Bukkit.getWorlds().get(0);
+  public Location defaultSpawn(Logger logger) {
+    World world = worldGateway.getDefaultWorld(logger);
+    if (world == null && !worldGateway.getWorlds().isEmpty()) {
+      world = worldGateway.getWorlds().get(0);
     }
     return world == null ? null : world.getSpawnLocation();
   }

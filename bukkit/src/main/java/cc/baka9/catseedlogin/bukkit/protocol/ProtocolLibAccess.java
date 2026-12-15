@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.protocol;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolLibrary;
@@ -17,14 +17,24 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** 只有确认 ProtocolLib 存在后才会由反射加载的实现。 */
 public final class ProtocolLibAccess implements ProtocolAccess {
-  private JavaPlugin plugin;
+  private final LoginPolicySettings settings;
+  private final Logger logger;
+  private PacketListenerRegistration<ProtocolLibPacketListener> listenerRegistration;
   private boolean available;
 
+  public ProtocolLibAccess(LoginPolicySettings settings, Logger logger) {
+    this.settings = settings;
+    this.logger = logger;
+  }
+
   @Override
-  public void initialize(JavaPlugin plugin, Settings settings, LoginSessions sessions) {
-    this.plugin = plugin;
-    ProtocolLibrary.getProtocolManager()
-        .addPacketListener(new ProtocolLibPacketListener(plugin, sessions));
+  public void initialize(JavaPlugin plugin, LoginSessions sessions) {
+    ProtocolManager protocolManager = ProtocolLibrary.getProtocolManager();
+    listenerRegistration =
+        new PacketListenerRegistration<>(
+            listener -> protocolManager.addPacketListener(listener),
+            listener -> protocolManager.removePacketListener(listener));
+    listenerRegistration.register(new ProtocolLibPacketListener(plugin, sessions));
     available = true;
   }
 
@@ -34,7 +44,7 @@ public final class ProtocolLibAccess implements ProtocolAccess {
   }
 
   @Override
-  public void sendBlankInventory(Player player, Settings settings, Logger logger) {
+  public void sendBlankInventory(Player player) {
     if (!available || !settings.isEmptyBackpack()) return;
     try {
       ProtocolManager protocolManager = ProtocolLibrary.getProtocolManager();
@@ -57,12 +67,14 @@ public final class ProtocolLibAccess implements ProtocolAccess {
 
   @Override
   public void disable() {
-    if (!available || plugin == null) return;
+    if (!available || listenerRegistration == null) return;
     try {
-      ProtocolLibrary.getProtocolManager().removePacketListeners(plugin);
+      listenerRegistration.unregister();
     } catch (Exception e) {
-      plugin.getLogger().warning("移除 ProtocolLib 监听器失败: " + e.getMessage());
+      logger.warning("移除 ProtocolLib 监听器失败: " + e.getMessage());
+    } finally {
+      listenerRegistration = null;
+      available = false;
     }
-    available = false;
   }
 }

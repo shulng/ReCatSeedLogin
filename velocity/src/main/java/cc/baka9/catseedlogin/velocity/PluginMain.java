@@ -1,9 +1,13 @@
 package cc.baka9.catseedlogin.velocity;
 
-import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.communication.SocketProxyCommunication;
+import cc.baka9.catseedlogin.common.i18n.MessageResolver;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
+import cc.baka9.catseedlogin.common.proxy.ProxyConfigManager;
+import cc.baka9.catseedlogin.common.proxy.ProxyConfiguration;
+import cc.baka9.catseedlogin.common.proxy.ProxyLoginGate;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
-import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
@@ -12,6 +16,7 @@ import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 
 @Plugin(
@@ -22,13 +27,11 @@ import org.slf4j.Logger;
     authors = {"shulng"})
 public class PluginMain implements ProxyTaskScheduler {
 
+  private static final String COMMAND_ALIAS = "cslv";
+
   private final ProxyServer proxyServer;
   private final Logger logger;
   private final Path dataDirectory;
-  private VelocityConfigManager configManager;
-  private VelocityCommunication communication;
-  private Listeners listeners;
-  private LoginSessionRegistry sessionRegistry;
 
   @Inject
   public PluginMain(ProxyServer proxyServer, Logger logger, @DataDirectory Path dataDirectory) {
@@ -37,26 +40,30 @@ public class PluginMain implements ProxyTaskScheduler {
     this.dataDirectory = dataDirectory;
   }
 
-  public Path getDataDirectory() {
-    return dataDirectory;
-  }
-
-  public ProxyServer getProxyServer() {
-    return proxyServer;
-  }
-
-  public Logger getLogger() {
-    return logger;
-  }
-
   @Subscribe
   public void onProxyInitialization(ProxyInitializeEvent event) {
-    configManager = new VelocityConfigManager(this);
-    communication = new VelocityCommunication(configManager, logger);
-    sessionRegistry = new LoginSessionRegistry();
-    listeners =
-        new Listeners(configManager, communication, proxyServer, logger, sessionRegistry, this);
+    ProxyConfigManager configManager =
+        new ProxyConfigManager(
+            dataDirectory.toFile(), getClass().getClassLoader()::getResourceAsStream);
     configManager.reload();
+
+    Supplier<ProxyConfiguration> configuration = configManager::snapshot;
+    MessageResolver messageResolver = configManager.getI18n();
+    LoginSessionRegistry sessions = new LoginSessionRegistry();
+    VelocityProxyAdapter platform = new VelocityProxyAdapter(proxyServer, logger);
+    SocketProxyCommunication communication =
+        new SocketProxyCommunication(configuration, platform, messageResolver);
+    ProxyLoginGate loginGate =
+        new ProxyLoginGate(sessions, communication, this, platform, configuration, messageResolver);
+    Listeners listeners = new Listeners(proxyServer, loginGate, messageResolver);
+    ProxyAdminCommand adminCommand =
+        new ProxyAdminCommand(
+            COMMAND_ALIAS,
+            sessions,
+            platform,
+            configuration,
+            configManager::reload,
+            messageResolver);
 
     proxyServer.getEventManager().register(this, listeners);
 
@@ -66,9 +73,9 @@ public class PluginMain implements ProxyTaskScheduler {
             proxyServer
                 .getCommandManager()
                 .metaBuilder("CatSeedLoginVelocity")
-                .aliases("cslv")
+                .aliases(COMMAND_ALIAS)
                 .build(),
-            new Commands(configManager, proxyServer, logger, sessionRegistry));
+            new Commands(adminCommand, messageResolver));
 
     logger.info("CatSeedLogin-Velocity has been enabled!");
   }
@@ -81,21 +88,5 @@ public class PluginMain implements ProxyTaskScheduler {
   @Override
   public void runDelayed(Runnable task, long delay, TimeUnit unit) {
     proxyServer.getScheduler().buildTask(this, task).delay(delay, unit).schedule();
-  }
-
-  public VelocityConfigManager getConfigManager() {
-    return configManager;
-  }
-
-  public I18n getI18n() {
-    return configManager.getI18n();
-  }
-
-  public VelocityCommunication getCommunication() {
-    return communication;
-  }
-
-  public LoginSessionRegistry getSessionRegistry() {
-    return sessionRegistry;
   }
 }

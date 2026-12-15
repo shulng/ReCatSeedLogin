@@ -1,56 +1,18 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.CatScheduler;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
-import cc.baka9.catseedlogin.bukkit.email.EmailCode;
-import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
-import cc.baka9.catseedlogin.bukkit.email.EmailService;
-import cc.baka9.catseedlogin.bukkit.location.LocationService;
-import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
-import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
-import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
-import cc.baka9.catseedlogin.bukkit.util.PasswordHelper;
-import cc.baka9.catseedlogin.common.i18n.MessageKey;
-import cc.baka9.catseedlogin.common.model.LoginPlayer;
-import cc.baka9.catseedlogin.common.repository.AccountRepository;
-import cc.baka9.catseedlogin.common.util.ValidationUtil;
-import java.util.Optional;
-import org.bukkit.Bukkit;
+import cc.baka9.catseedlogin.bukkit.application.BukkitApplicationPlayer;
+import cc.baka9.catseedlogin.bukkit.application.ResetPasswordApplicationService;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** 邮箱重置密码指令。 */
+/** 邮箱重置密码指令：参数校验后交给重置密码用例。 */
 public final class CommandResetPassword implements CommandExecutor {
-  private static final long EMAIL_CODE_DURATION = 1000 * 60 * 5;
+  private final ResetPasswordApplicationService service;
 
-  private final Settings settings;
-  private final PlayerCache cache;
-  private final LoginSessions sessions;
-  private final EmailCodeStore emailCodes;
-  private final EmailService emailService;
-  private final AccountRepository accounts;
-  private final LocationService locations;
-  private final ProtocolBridge protocol;
-
-  public CommandResetPassword(
-      Settings settings,
-      PlayerCache cache,
-      LoginSessions sessions,
-      EmailCodeStore emailCodes,
-      EmailService emailService,
-      AccountRepository accounts,
-      LocationService locations,
-      ProtocolBridge protocol) {
-    this.settings = settings;
-    this.cache = cache;
-    this.sessions = sessions;
-    this.emailCodes = emailCodes;
-    this.emailService = emailService;
-    this.accounts = accounts;
-    this.locations = locations;
-    this.protocol = protocol;
+  public CommandResetPassword(ResetPasswordApplicationService service) {
+    this.service = service;
   }
 
   @Override
@@ -58,122 +20,6 @@ public final class CommandResetPassword implements CommandExecutor {
     if (args.length == 0 || !(sender instanceof Player)) {
       return false;
     }
-    Player player = (Player) sender;
-    String name = player.getName();
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
-      return true;
-    }
-    LoginPlayer loginPlayer = cache.getIgnoreCase(name);
-    if (loginPlayer == null) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_NOREGISTER.get());
-      return true;
-    }
-    if (!settings.isEmailEnabled()) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_DISABLE.get());
-      return true;
-    }
-    if (args[0].equalsIgnoreCase("forget")) {
-      return handleForget(sender, name, loginPlayer);
-    }
-    if (args[0].equalsIgnoreCase("re") && args.length > 2) {
-      return handleReset(player, loginPlayer, args[1], args[2]);
-    }
-    return true;
-  }
-
-  private boolean handleForget(CommandSender sender, String name, LoginPlayer loginPlayer) {
-    if (loginPlayer.getEmail() == null) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_NO_SET.get());
-      return true;
-    }
-    Optional<EmailCode> existing = emailCodes.get(name, EmailCode.Type.ResetPassword);
-    if (existing.isPresent()) {
-      sender.sendMessage(
-          MessageKey.RESETPASSWORD_EMAIL_REPEAT_SEND_MESSAGE
-              .get()
-              .replace("{email}", existing.get().getEmail()));
-      return true;
-    }
-    EmailCode emailCode =
-        emailCodes.create(
-            name, loginPlayer.getEmail(), EMAIL_CODE_DURATION, EmailCode.Type.ResetPassword);
-    sender.sendMessage(
-        MessageKey.RESETPASSWORD_EMAIL_SENDING_MESSAGE
-            .get()
-            .replace("{email}", loginPlayer.getEmail()));
-    CatScheduler.runTaskAsync(() -> {
-      try {
-        String content =
-            MessageKey.EMAIL_RESET_PASSWORD_CONTENT.get(
-                emailCode.getCode(), name, emailCode.getDurability() / (1000 * 60));
-        emailService.send(
-            emailCode.getEmail(), MessageKey.EMAIL_SUBJECT_RESET_PASSWORD.get(), content);
-        CatScheduler.runTask(() ->
-            sender.sendMessage(
-                MessageKey.RESETPASSWORD_EMAIL_SENT_MESSAGE
-                    .get()
-                    .replace("{email}", emailCode.getEmail())));
-      } catch (Exception e) {
-        CatScheduler.runTask(() -> sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_WARN.get()));
-        e.printStackTrace();
-      }
-    });
-    return true;
-  }
-
-  private boolean handleReset(
-      Player player, LoginPlayer loginPlayer, String code, String password) {
-    CommandSender sender = player;
-    if (loginPlayer.getEmail() == null) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_NO_SET.get());
-      return true;
-    }
-    Optional<EmailCode> pending =
-        emailCodes.get(loginPlayer.getName(), EmailCode.Type.ResetPassword);
-    if (!pending.isPresent()) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_FAIL.get());
-      return true;
-    }
-    if (!pending.get().getCode().equals(code)) {
-      sender.sendMessage(MessageKey.RESETPASSWORD_EMAILCODE_INCORRECT.get());
-      return true;
-    }
-    if (ValidationUtil.isPasswordTooSimple(password)) {
-      sender.sendMessage(MessageKey.COMMON_PASSWORD_SO_SIMPLE.get());
-      return true;
-    }
-    sender.sendMessage(MessageKey.RESETTING_PASSWORD.get());
-    String name = loginPlayer.getName();
-    CatScheduler.runTaskAsync(() -> executePasswordReset(name, loginPlayer, password, sender));
-    return true;
-  }
-
-  private void executePasswordReset(
-      String name, LoginPlayer loginPlayer, String password, CommandSender sender) {
-    try {
-      LoginPlayer copy = PasswordHelper.updatePassword(loginPlayer, password);
-      accounts.update(copy);
-      cache.refresh(name);
-      sessions.remove(loginPlayer);
-      emailCodes.remove(name, EmailCode.Type.ResetPassword);
-      CatScheduler.runTask(() -> notifyResetSuccess(name));
-    } catch (Exception e) {
-      sender.sendMessage(MessageKey.DATABASE_ERROR.get());
-      e.printStackTrace();
-    }
-  }
-
-  private void notifyResetSuccess(String name) {
-    Player player = Bukkit.getPlayer(name);
-    if (player == null || !player.isOnline()) {
-      return;
-    }
-    if (settings.isCanTpSpawnLocation()) {
-      CatScheduler.teleport(player, locations.spawnLocation());
-    }
-    player.sendMessage(MessageKey.RESETPASSWORD_SUCCESS.get());
-    if (protocol.isAvailable()) {
-      protocol.sendBlankInventory(player);
-    }
+    return service.handle(new BukkitApplicationPlayer((Player) sender), args);
   }
 }
