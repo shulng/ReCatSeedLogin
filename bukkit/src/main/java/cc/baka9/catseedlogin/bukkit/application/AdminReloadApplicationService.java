@@ -13,12 +13,6 @@ public final class AdminReloadApplicationService {
     this.logger = logger;
   }
 
-  /** 管理命令的纯文本消息出口。 */
-  @FunctionalInterface
-  public interface MessageSink {
-    void sendMessage(String message);
-  }
-
   /** reload 用例依赖的平台与领域能力端口。 */
   public interface Port {
     void reloadConfiguration();

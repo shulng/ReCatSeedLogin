@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
+import cc.baka9.catseedlogin.common.model.MessageLine;
 import cc.baka9.catseedlogin.common.model.TotpRecoveryCode;
 import cc.baka9.catseedlogin.common.util.TotpUtil;
 import java.util.ArrayDeque;
@@ -412,7 +413,7 @@ class TwoFactorApplicationServiceTest {
     final List<Long> laterDelays = new ArrayList<>();
     final List<ApplicationPlayer> kickedPlayers = new ArrayList<>();
     final List<String> kickMessages = new ArrayList<>();
-    final List<TwoFactorApplicationService.MessageLine> sentLines = new ArrayList<>();
+    final List<MessageLine> sentLines = new ArrayList<>();
     final List<String> sentTexts = new ArrayList<>();
     final ArrayDeque<Runnable> asyncQueue = new ArrayDeque<>();
     final ArrayDeque<Runnable> syncQueue = new ArrayDeque<>();
@@ -565,8 +566,7 @@ class TwoFactorApplicationServiceTest {
     }
 
     @Override
-    public void send(
-        ApplicationPlayer player, List<TwoFactorApplicationService.MessageLine> lines) {
+    public void send(ApplicationPlayer player, List<MessageLine> lines) {
       sentLines.addAll(lines);
     }
 

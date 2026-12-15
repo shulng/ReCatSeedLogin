@@ -23,25 +23,13 @@ public final class BindEmailApplicationService {
   }
 
   /** 绑定邮箱用例依赖的平台能力端口。 */
-  public interface Port {
-    boolean isBedrockLoginBypass(ApplicationPlayer player);
-
-    LoginPlayer findCachedAccount(String name);
-
-    boolean isLogin(String name);
-
-    boolean isEmailEnabled();
-
-    void updateAccount(LoginPlayer loginPlayer);
-
-    void refreshCache(String name);
-
-    void runAsync(Runnable task);
-
-    void runSync(Runnable task);
-
-    ApplicationPlayer findOnline(UUID uniqueId);
-  }
+  public interface Port
+      extends AccountCachePort.Updater,
+          TaskDispatchPort.Sync,
+          LoginStatePort.BedrockBypass,
+          LoginStatePort,
+          LoginStatePort.EmailGate,
+          OnlinePlayerPort.ByUniqueId {}
 
   public boolean handle(ApplicationPlayer player, String[] args) {
     if (args.length == 0) {

@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.util;
 
 import cc.baka9.catseedlogin.bukkit.platform.FloodgateGateway;
+import cc.baka9.catseedlogin.common.model.MessageLine;
 import java.util.Collections;
 import java.util.List;
 import org.bukkit.entity.Player;
@@ -31,36 +32,6 @@ public final class TwoFactorMessageUtil {
 
   public TwoFactorMessageUtil(FloodgateGateway floodgate) {
     this.floodgate = floodgate;
-  }
-
-  /** 一条消息。copyText 非空表示整行可点击复制，hoverText 非空表示带悬浮提示。 */
-  public static class MessageLine {
-
-    private final String text;
-    private final String copyText;
-    private final String hoverText;
-
-    public MessageLine(String text) {
-      this(text, null, null);
-    }
-
-    public MessageLine(String text, String copyText, String hoverText) {
-      this.text = text == null ? "" : text;
-      this.copyText = copyText;
-      this.hoverText = hoverText;
-    }
-
-    public String getText() {
-      return text;
-    }
-
-    public String getCopyText() {
-      return copyText;
-    }
-
-    public String getHoverText() {
-      return hoverText;
-    }
   }
 
   /** 在插件启动时探测一次 adventure 是否可用，结果缓存下来。 */

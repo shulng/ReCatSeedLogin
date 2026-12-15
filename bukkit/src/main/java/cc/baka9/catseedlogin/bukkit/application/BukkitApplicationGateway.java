@@ -7,6 +7,8 @@ import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.player.PlayerSnapshot;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.platform.EventPublisher;
 import cc.baka9.catseedlogin.bukkit.platform.PlayerDirectory;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
@@ -74,9 +76,13 @@ public final class BukkitApplicationGateway
     throw new IllegalArgumentException("Not a Bukkit player: " + player);
   }
 
+  private static PlayerSnapshot snapshot(ApplicationPlayer player) {
+    return BukkitPlatformAdapter.snapshotOf(unwrap(player));
+  }
+
   @Override
   public boolean isBedrockLoginBypass(ApplicationPlayer player) {
-    return sessions.isBedrockLoginBypass(unwrap(player));
+    return sessions.isBedrockLoginBypass(snapshot(player));
   }
 
   @Override
@@ -96,7 +102,7 @@ public final class BukkitApplicationGateway
 
   @Override
   public void completeLogin(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    sessions.completeLogin(unwrap(player), loginPlayer);
+    sessions.completeLogin(snapshot(player), loginPlayer);
   }
 
   @Override
@@ -164,7 +170,7 @@ public final class BukkitApplicationGateway
 
   @Override
   public void recordCurrentIp(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    sessions.recordCurrentIp(unwrap(player), loginPlayer);
+    sessions.recordCurrentIp(snapshot(player), loginPlayer);
   }
 
   @Override

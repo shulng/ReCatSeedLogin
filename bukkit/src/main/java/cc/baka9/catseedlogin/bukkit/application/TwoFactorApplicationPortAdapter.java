@@ -2,15 +2,16 @@ package cc.baka9.catseedlogin.bukkit.application;
 
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.bukkit.util.TwoFactorMessageUtil;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
+import cc.baka9.catseedlogin.common.model.MessageLine;
 import cc.baka9.catseedlogin.common.model.TotpRecoveryCode;
 import cc.baka9.catseedlogin.common.repository.TwoFactorRepository;
 import cc.baka9.catseedlogin.common.util.SecretCodec;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,7 +57,8 @@ final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationServi
 
   @Override
   public void completeLogin(ApplicationPlayer player, LoginPlayer loginPlayer) {
-    sessions.completeLogin(BukkitApplicationGateway.unwrap(player), loginPlayer);
+    sessions.completeLogin(
+        BukkitPlatformAdapter.snapshotOf(BukkitApplicationGateway.unwrap(player)), loginPlayer);
   }
 
   @Override
@@ -81,7 +83,8 @@ final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationServi
 
   @Override
   public boolean isFloodgatePlayer(ApplicationPlayer player) {
-    return sessions.isFloodgatePlayer(BukkitApplicationGateway.unwrap(player));
+    return sessions.isFloodgatePlayer(
+        BukkitPlatformAdapter.snapshotOf(BukkitApplicationGateway.unwrap(player)));
   }
 
   @Override
@@ -176,18 +179,11 @@ final class TwoFactorApplicationPortAdapter implements TwoFactorApplicationServi
   }
 
   @Override
-  public void send(
-      ApplicationPlayer player, List<TwoFactorApplicationService.MessageLine> lines) {
+  public void send(ApplicationPlayer player, List<MessageLine> lines) {
     if (player == null || lines == null || lines.isEmpty()) {
       return;
     }
-    List<TwoFactorMessageUtil.MessageLine> adapterLines = new ArrayList<>(lines.size());
-    for (TwoFactorApplicationService.MessageLine line : lines) {
-      adapterLines.add(
-          new TwoFactorMessageUtil.MessageLine(
-              line.getText(), line.getCopyText(), line.getHoverText()));
-    }
-    twoFactorMessageUtil.send(BukkitApplicationGateway.unwrap(player), adapterLines);
+    twoFactorMessageUtil.send(BukkitApplicationGateway.unwrap(player), lines);
   }
 
   @Override

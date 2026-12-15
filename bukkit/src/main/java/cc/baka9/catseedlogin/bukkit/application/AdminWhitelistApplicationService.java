@@ -13,12 +13,6 @@ public final class AdminWhitelistApplicationService {
     this.port = port;
   }
 
-  /** 管理命令的纯文本消息出口。 */
-  @FunctionalInterface
-  public interface MessageSink {
-    void sendMessage(String message);
-  }
-
   /** 白名单命令用例依赖的配置端口。 */
   public interface Port {
     List<Pattern> getCommandWhiteList();

@@ -27,24 +27,14 @@ public final class LoginApplicationService {
   }
 
   /** 登录用例依赖的平台能力端口。 */
-  public interface Port {
-    boolean isBedrockLoginBypass(ApplicationPlayer player);
-
-    boolean isLogin(String name);
-
-    LoginPlayer findCachedAccount(String name);
-
-    void completeLogin(ApplicationPlayer player, LoginPlayer loginPlayer);
-
+  public interface Port
+      extends AccountCachePort.Updater,
+          TaskDispatchPort,
+          LoginStatePort.Completion,
+          LoginStatePort.BedrockBypass {
     void setPendingTwoFactor(LoginPlayer loginPlayer);
 
     void publishLoginFailed(ApplicationPlayer player, String email);
-
-    void updateAccount(LoginPlayer loginPlayer);
-
-    void refreshCache(String name);
-
-    void runAsync(Runnable task);
   }
 
   public boolean login(ApplicationPlayer player, String rawPassword) {

@@ -13,45 +13,19 @@ public final class AdminPlayerApplicationService {
     this.port = port;
   }
 
-  /** 管理命令的纯文本消息出口。 */
-  @FunctionalInterface
-  public interface MessageSink {
-    void sendMessage(String message);
-  }
-
   /** 管理玩家命令用例依赖的平台能力端口。 */
-  public interface Port {
-    LoginPlayer findCachedAccount(String name);
-
+  public interface Port
+      extends AccountCachePort.Updater,
+          AccountCachePort.Registration,
+          TaskDispatchPort.Sync,
+          PostLoginEffectPort,
+          OnlinePlayerPort,
+          OnlinePlayerPort.Kick {
     void deleteAccount(String name);
-
-    void addAccount(LoginPlayer loginPlayer);
-
-    void updateAccount(LoginPlayer loginPlayer);
-
-    void refreshCache(String name);
-
-    void removeLogin(LoginPlayer loginPlayer);
-
-    void runAsync(Runnable task);
-
-    void runSync(Runnable task);
 
     ApplicationPlayer findOnlineExact(String name);
 
-    ApplicationPlayer findOnline(String name);
-
     boolean disableTwoFactorByAdmin(String name, LoginPlayer loginPlayer);
-
-    void kickPlayer(ApplicationPlayer player, String message);
-
-    boolean isCanTpSpawnLocation();
-
-    void teleportToSpawn(ApplicationPlayer player);
-
-    boolean isProtocolAvailable();
-
-    void sendBlankInventory(ApplicationPlayer player);
   }
 
   public boolean delPlayer(MessageSink sender, String name) {

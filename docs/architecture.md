@@ -32,7 +32,7 @@ player / twofactor / email / location / protocol / task（业务服务）
 repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseConnection
 ```
 
-`platform/*`（`PlayerDirectory` / `EventPublisher` / `WorldGateway` / `FloodgateGateway`）由组合根创建的唯一 `BukkitPlatformAdapter` 实现，通过构造器注入到业务服务与入口。
+`platform/*`（`PlayerDirectory` / `EventPublisher` / `WorldGateway` / `FloodgateGateway`）与 `player.PlayerLookupGateway`（按名查询玩家快照的只读端口）由组合根创建的唯一 `BukkitPlatformAdapter` 实现，通过构造器注入到业务服务与入口。
 
 规则：
 
@@ -41,7 +41,7 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 3. 构造器显式声明依赖。需要默认值时在组合根创建，不在服务内部 new 全局对象。
 4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。静态访问只允许 `I18n`/`MessageKey` 的只读消息资源和 `platform.BukkitPlatformAdapter` 的 Bukkit 适配调用；组合根 `CatSeedLoginBootstrap` 只做 ServicesManager 注册/注销，`CatSeedLoginAPI` 是对外查询入口。
 5. `Settings` 是组合根持有的配置实现；消费方按用途声明 `LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings` 或 `DatabaseSettings` 只读接口，不把整个 `Settings` 当作通用依赖。
-6. 玩家命令、管理玩家命令、管理重载与白名单命令、两步验证命令只做参数、权限与 `CommandSender` 适配，业务用例在 `application` 的 `*ApplicationService`；应用服务只依赖自身 Port 接口与值对象，不 import `org.bukkit`。
+6. 玩家命令、管理玩家命令、管理重载与白名单命令、两步验证命令只做参数、权限与 `CommandSender` 适配，业务用例在 `application` 的 `*ApplicationService`；应用服务只依赖自身 Port 接口与值对象，不 import `org.bukkit`。各应用服务 Port 的共享能力由 `application` 的窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）组合，共享方法只声明一次。
 7. Bukkit 平台静态入口（玩家、事件、世界、Floodgate）统一从 `platform/*` 四个窄端口注入；除 `BukkitPlatformAdapter`、组合根的服务注册/注销和对外 `CatSeedLoginAPI` 外，不得直接出现 `Bukkit.get*()` / `getServer()` / `getPluginManager()`。
 
 ## 3. 核心服务
@@ -62,10 +62,13 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `player.PlayerCache` | 账号缓存；异步加载、按名刷新，不直接访问静态 SQL。 |
 | `application.*ApplicationService` | 命令用例服务（登录、注册、改密、绑定邮箱、重置密码、管理玩家、两步验证、管理重载与白名单）；通过 Port/Gateway 调平台与领域服务，不依赖 `org.bukkit`。 |
 | `application.TwoFactorApplicationPortAdapter` | 两步验证用例的 Bukkit Port 适配器：实现 TwoFactor Port 的 28 个方法，独立注入两步验证协作者，不占用其它用例的 Gateway。 |
+| `application.*Port` | ApplicationService 的 Port 契约：由五个窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）及其嵌套接口组合，共享能力只声明一次。 |
+| `application.MessageSink` / `common.model.MessageLine` | 管理命令的纯文本消息出口与两步验证消息共享的纯 Java 值对象（text / copyText / hoverText）。 |
 | `application.EmailCodeDelivery` | 邮箱验证码的共享有效期与发送编排（异步发送、同步回调、异常回退）。 |
-| `player.LoginSessions` | 在线登录会话与登录完成事件；通过 `isBedrockLoginBypass`/`isLoopbackLoginBypass`/`isLoginWithSameIpBypass` 暴露登录旁路入口。 |
-| `player.PlayerAccessPolicy` | 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口。 |
+| `player.LoginSessions` | 在线登录会话与登录完成事件；通过 `isBedrockLoginBypass`/`isLoopbackLoginBypass`/`isLoginWithSameIpBypass` 暴露登录旁路入口，入参为 `PlayerSnapshot`。 |
+| `player.PlayerAccessPolicy` | 以 `PlayerSnapshot` 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口；纯 Java，不依赖 `org.bukkit`。 |
 | `player.LoginRestrictionPolicy` | 登录前交互限制的纯判定策略（未登录判定、命令白名单、移动处置）；不依赖 `org.bukkit`，由 `LoginRestrictionListener` 调用。 |
+| `player.PlayerSnapshot` / `PlayerLookupGateway` | 登录旁路判定的纯 Java 玩家快照（name / uniqueId / address）与按名查找的只读端口；`BukkitPlatformAdapter` 实现。 |
 | `twofactor.TwoFactorService` | 管理员强制关闭两步验证的入口（`disableByAdmin`）；玩家侧两步验证用例在 `application.TwoFactorApplicationService`。 |
 | `email.EmailService` / `EmailCodeStore` | 邮件发送与验证码生命周期。 |
 | `location.LocationService` | 位置编解码、离线位置保存和传送。 |

@@ -4,6 +4,8 @@ import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
+import cc.baka9.catseedlogin.bukkit.player.PlayerSnapshot;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.bukkit.task.AutoKickTask;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
@@ -45,18 +47,19 @@ public final class SessionListener implements Listener {
   @EventHandler
   public void onJoin(PlayerJoinEvent event) {
     Player player = event.getPlayer();
+    PlayerSnapshot snapshot = BukkitPlatformAdapter.snapshotOf(player);
     if (twoFactorState.isRebindRequired(player.getName())) {
       player.sendMessage(MessageKey.TWO_FACTOR_REBIND_REQUIRED.get());
     }
-    if (sessions.isBedrockLoginBypass(player)) {
+    if (sessions.isBedrockLoginBypass(snapshot)) {
       player.sendMessage(MessageKey.BEDROCK_LOGIN_BYPASS.get());
       return;
     }
-    if (sessions.isLoopbackLoginBypass(player)) {
+    if (sessions.isLoopbackLoginBypass(snapshot)) {
       bypass(player, MessageKey.LOOPBACK_LOGIN_BYPASS.get());
       return;
     }
-    if (sessions.isLoginWithSameIpBypass(player)) {
+    if (sessions.isLoginWithSameIpBypass(snapshot)) {
       LoginPlayer loginPlayer = cache.getIgnoreCase(player.getName());
       if (loginPlayer != null) {
         sessions.add(loginPlayer);

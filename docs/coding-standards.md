@@ -24,8 +24,10 @@
 ## 3. 服务与平台边界
 
 - 业务服务只依赖接口和值对象，不直接调用 `Bukkit.getServer()`、`Bukkit.getPlayerExact()` 等静态入口；需要在线玩家、消息、踢出、传送等能力时，通过平台抽象接口注入。
-- Bukkit 平台静态入口统一经 `bukkit.platform` 四个窄端口注入：`PlayerDirectory`、`EventPublisher`、`WorldGateway`、`FloodgateGateway`，唯一实现为组合根创建的 `BukkitPlatformAdapter`。除该适配器、`CatSeedLoginBootstrap` 的 ServicesManager 注册/注销与对外 `CatSeedLoginAPI` 外，业务代码不得直接出现 `Bukkit.get*()`、`getServer()`、`getPluginManager()`。
+- Bukkit 平台静态入口统一经 `bukkit.platform` 四个窄端口（`PlayerDirectory`、`EventPublisher`、`WorldGateway`、`FloodgateGateway`）与 `player.PlayerLookupGateway` 注入，唯一实现为组合根创建的 `BukkitPlatformAdapter`。除该适配器、`CatSeedLoginBootstrap` 的 ServicesManager 注册/注销与对外 `CatSeedLoginAPI` 外，业务代码不得直接出现 `Bukkit.get*()`、`getServer()`、`getPluginManager()`。
 - 玩家命令、管理玩家命令、管理重载与白名单命令、两步验证命令的用例逻辑放在 `bukkit` 的 `application.*ApplicationService`；命令只保留参数、权限与 `CommandSender` 适配。`ApplicationService` 通过构造注入的 Port 接口访问平台与领域服务，不得 import `org.bukkit`（`BukkitApplicationGateway` / `TwoFactorApplicationPortAdapter` / `BukkitApplicationPlayer` 是 application 层的平台适配边界）。
+- `ApplicationService.Port` 的共享能力统一声明在 `application` 的窄能力接口（`AccountCachePort`、`TaskDispatchPort`、`PostLoginEffectPort`、`LoginStatePort`、`OnlinePlayerPort`）中，由各 Port 继承组合，不重复声明同名方法；消息值对象统一 `common.model.MessageLine`，管理命令消息出口统一 `application.MessageSink`。
+- 登录旁路判定使用 `player.PlayerSnapshot` 与 `PlayerLookupGateway`，不向 `PlayerAccessPolicy` 传 `org.bukkit.entity.Player`；`BukkitPlatformAdapter.snapshotOf` / `resolvePlayer` / `addressOf` 是唯一类型转换出口。
 - 管理配置子命令的布尔开关与数值设置采用共享描述表驱动，不重复手写解析/设置样板；命令名、校验与文案必须保持与描述表一致。
 - 邮箱验证码的有效期与异步发送模板统一使用 `application.EmailCodeDelivery`，不在各用例重复定义时长或发送顺序。
 - 数据库访问统一走 `DatabaseManager.withConnection(ConnectionWork)`：回调在 `DatabaseManager` 的连接锁内执行，不得保存 `Connection` 或嵌套调用；抛出 `SQLException` / `RuntimeException` 时当前连接会被关闭。禁止恢复 `ConnectionProvider` 或裸 `get()` 连接访问。
@@ -69,7 +71,7 @@
 
 - [ ] 新依赖是否指向正确的层，是否出现平台类型泄漏到 `common`？
 - [ ] 配置项是否只在 `ConfigKeys` 定义一次，模板与默认值是否同步？
-- [ ] 是否新增了静态单例或 `getInstance()` 调用？是否绕过 `platform/*` 四个端口直接调用 Bukkit 静态入口？
+- [ ] 是否新增了静态单例或 `getInstance()` 调用？是否绕过 `platform/*` 端口或 `player.PlayerLookupGateway` 直接调用 Bukkit 静态入口？
 - [ ] 监听器/命令是否只做适配，业务逻辑是否在服务层？
 - [ ] 用户可见文本是否全部走 `MessageKey`？
 - [ ] 是否补充了对应测试，`./gradlew build` 是否通过？

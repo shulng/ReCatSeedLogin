@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.application;
 
-import cc.baka9.catseedlogin.bukkit.player.PlayerAccessPolicy;
+import cc.baka9.catseedlogin.bukkit.platform.BukkitPlatformAdapter;
 import java.util.UUID;
 import org.bukkit.entity.Player;
 
@@ -28,7 +28,7 @@ public final class BukkitApplicationPlayer implements ApplicationPlayer {
 
   @Override
   public String getAddress() {
-    return PlayerAccessPolicy.playerIp(player);
+    return BukkitPlatformAdapter.addressOf(player);
   }
 
   @Override

@@ -1,14 +1,18 @@
 package cc.baka9.catseedlogin.bukkit.platform;
 
+import cc.baka9.catseedlogin.bukkit.player.PlayerLookupGateway;
+import cc.baka9.catseedlogin.bukkit.player.PlayerSnapshot;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.util.Collection;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.logging.Logger;
+import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -18,13 +22,51 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.geysermc.floodgate.api.FloodgateApi;
 
-/** 唯一实现：把四个平台端口转发到当前 JavaPlugin 的 Bukkit 服务。 */
+/** 唯一实现：把平台端口转发到当前 JavaPlugin 的 Bukkit 服务。 */
 public final class BukkitPlatformAdapter
-    implements PlayerDirectory, EventPublisher, WorldGateway, FloodgateGateway {
+    implements PlayerDirectory, EventPublisher, WorldGateway, FloodgateGateway,
+        PlayerLookupGateway {
   private final JavaPlugin plugin;
 
   public BukkitPlatformAdapter(JavaPlugin plugin) {
     this.plugin = plugin;
+  }
+
+  @Override
+  public PlayerSnapshot findExact(String name) {
+    return snapshotOf(plugin.getServer().getPlayerExact(name));
+  }
+
+  /** 从 Bukkit Player 提取登录旁路判定使用的纯 Java 快照。 */
+  public static PlayerSnapshot snapshotOf(Player player) {
+    if (player == null) {
+      return null;
+    }
+    return new PlayerSnapshot(player.getName(), player.getUniqueId(), addressOf(player));
+  }
+
+  /** 按快照找回仍在线玩家；找不到返回 null。 */
+  public static Player resolvePlayer(PlayerSnapshot snapshot) {
+    if (snapshot == null) {
+      return null;
+    }
+    Player player = Bukkit.getServer().getPlayer(snapshot.getUniqueId());
+    if (player == null) {
+      player = Bukkit.getServer().getPlayerExact(snapshot.getName());
+    }
+    return player;
+  }
+
+  /** 提取玩家地址字符串，保留原 playerIp 的 null 语义。 */
+  public static String addressOf(Player player) {
+    if (player == null) {
+      return null;
+    }
+    InetSocketAddress socketAddress = player.getAddress();
+    if (socketAddress == null || socketAddress.getAddress() == null) {
+      return null;
+    }
+    return socketAddress.getAddress().getHostAddress();
   }
 
   @Override

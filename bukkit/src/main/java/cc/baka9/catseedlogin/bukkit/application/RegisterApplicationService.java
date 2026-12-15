@@ -15,32 +15,23 @@ public final class RegisterApplicationService {
   }
 
   /** 注册用例依赖的平台能力端口。 */
-  public interface Port {
-    boolean isBedrockLoginBypass(ApplicationPlayer player);
-
-    boolean isLogin(String name);
-
+  public interface Port
+      extends AccountCachePort.Registration,
+          AccountCachePort.Readiness,
+          TaskDispatchPort.Sync,
+          LoginStatePort,
+          LoginStatePort.BedrockBypass {
     boolean isRegister(String name);
-
-    boolean isCacheLoaded();
 
     int getIpRegisterCountLimit();
 
     List<LoginPlayer> findAccountsByIp(String ip);
-
-    void addAccount(LoginPlayer loginPlayer);
-
-    void refreshCache(String name);
 
     void addLoginSession(LoginPlayer loginPlayer);
 
     void recordCurrentIp(ApplicationPlayer player, LoginPlayer loginPlayer);
 
     void fireRegisterEvent(String name);
-
-    void runAsync(Runnable task);
-
-    void runSync(Runnable task);
 
     void updateInventory(ApplicationPlayer player);
   }

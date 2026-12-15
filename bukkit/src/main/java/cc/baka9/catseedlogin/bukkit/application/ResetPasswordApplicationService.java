@@ -22,33 +22,13 @@ public final class ResetPasswordApplicationService {
   }
 
   /** 邮箱重置密码用例依赖的平台能力端口。 */
-  public interface Port {
-    boolean isBedrockLoginBypass(ApplicationPlayer player);
-
-    LoginPlayer findCachedAccount(String name);
-
-    boolean isEmailEnabled();
-
-    void updateAccount(LoginPlayer loginPlayer);
-
-    void refreshCache(String name);
-
-    void removeLogin(LoginPlayer loginPlayer);
-
-    void runAsync(Runnable task);
-
-    void runSync(Runnable task);
-
-    ApplicationPlayer findOnline(String name);
-
-    boolean isCanTpSpawnLocation();
-
-    void teleportToSpawn(ApplicationPlayer player);
-
-    boolean isProtocolAvailable();
-
-    void sendBlankInventory(ApplicationPlayer player);
-  }
+  public interface Port
+      extends AccountCachePort.Updater,
+          TaskDispatchPort.Sync,
+          PostLoginEffectPort,
+          LoginStatePort.BedrockBypass,
+          LoginStatePort.EmailGate,
+          OnlinePlayerPort {}
 
   public boolean handle(ApplicationPlayer player, String[] args) {
     if (args.length == 0) {

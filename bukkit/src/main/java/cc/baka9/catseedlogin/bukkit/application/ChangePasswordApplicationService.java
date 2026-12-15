@@ -16,36 +16,15 @@ public final class ChangePasswordApplicationService {
   }
 
   /** 修改密码用例依赖的平台能力端口。 */
-  public interface Port {
-    boolean isBedrockLoginBypass(ApplicationPlayer player);
-
-    LoginPlayer findCachedAccount(String name);
-
-    boolean isLogin(String name);
-
-    boolean isCacheLoaded();
-
-    void updateAccount(LoginPlayer loginPlayer);
-
-    void refreshCache(String name);
-
-    void removeLogin(LoginPlayer loginPlayer);
-
-    void runAsync(Runnable task);
-
-    void runSync(Runnable task);
-
-    ApplicationPlayer findOnline(UUID uniqueId);
-
+  public interface Port
+      extends AccountCachePort.Updater,
+          AccountCachePort.Readiness,
+          TaskDispatchPort.Sync,
+          PostLoginEffectPort,
+          LoginStatePort,
+          LoginStatePort.BedrockBypass,
+          OnlinePlayerPort.ByUniqueId {
     void saveLocation(ApplicationPlayer player);
-
-    boolean isCanTpSpawnLocation();
-
-    void teleportToSpawn(ApplicationPlayer player);
-
-    boolean isProtocolAvailable();
-
-    void sendBlankInventory(ApplicationPlayer player);
   }
 
   public boolean changePassword(

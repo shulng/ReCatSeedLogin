@@ -4,6 +4,7 @@ import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.util.RecoveryCodeGenerator;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
+import cc.baka9.catseedlogin.common.model.MessageLine;
 import cc.baka9.catseedlogin.common.model.TotpRecoveryCode;
 import cc.baka9.catseedlogin.common.util.TotpUtil;
 import java.util.Collections;
@@ -24,13 +25,11 @@ public final class TwoFactorApplicationService {
   }
 
   /** 两步验证用例依赖的平台能力端口。 */
-  public interface Port {
-    boolean isLogin(String name);
-
-    LoginPlayer findCachedAccount(String name);
-
-    void completeLogin(ApplicationPlayer player, LoginPlayer loginPlayer);
-
+  public interface Port
+      extends AccountCachePort.Lookup,
+          TaskDispatchPort.Sync,
+          LoginStatePort.Completion,
+          OnlinePlayerPort.Kick {
     boolean isFloodgatePlayer(ApplicationPlayer player);
 
     String getPendingBind(String name);
@@ -67,48 +66,11 @@ public final class TwoFactorApplicationService {
 
     void invalidateRecoveryCodes(String name);
 
-    void refreshCache(String name);
-
-    void runAsync(Runnable task);
-
-    void runSync(Runnable task);
-
     void runTaskLater(Runnable task, long delay);
-
-    void kickPlayer(ApplicationPlayer player, String message);
 
     void send(ApplicationPlayer player, List<MessageLine> lines);
 
     void sendText(ApplicationPlayer player, String text);
-  }
-
-  /** 一条可点击 / 带悬浮提示的消息，由平台端口负责转成 adventure 或纯文本。 */
-  public static final class MessageLine {
-    private final String text;
-    private final String copyText;
-    private final String hoverText;
-
-    public MessageLine(String text) {
-      this(text, null, null);
-    }
-
-    public MessageLine(String text, String copyText, String hoverText) {
-      this.text = text == null ? "" : text;
-      this.copyText = copyText;
-      this.hoverText = hoverText;
-    }
-
-    public String getText() {
-      return text;
-    }
-
-    public String getCopyText() {
-      return copyText;
-    }
-
-    public String getHoverText() {
-      return hoverText;
-    }
   }
 
   public boolean requiresTwoFactor(LoginPlayer player) {
