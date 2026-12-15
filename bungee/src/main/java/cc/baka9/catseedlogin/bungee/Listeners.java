@@ -17,10 +17,11 @@ import net.md_5.bungee.event.EventHandler;
 /** BungeeCord 事件适配层，只负责把事件翻译成 ProxyLoginGate 调用。 */
 public class Listeners implements Listener {
 
-  private final ProxyServer proxyServer = ProxyServer.getInstance();
+  private final ProxyServer proxyServer;
   private final ProxyLoginGate loginGate;
 
-  public Listeners(ProxyLoginGate loginGate) {
+  public Listeners(ProxyServer proxyServer, ProxyLoginGate loginGate) {
+    this.proxyServer = proxyServer;
     this.loginGate = loginGate;
   }
 

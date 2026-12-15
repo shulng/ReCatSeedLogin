@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.listener;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
@@ -13,11 +13,11 @@ import org.geysermc.floodgate.api.FloodgateApi;
 
 /** 登录前的名称格式、账号状态与同 IP 数量检查。 */
 public final class PreLoginListener implements Listener {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
 
-  public PreLoginListener(Settings settings, PlayerCache cache, LoginSessions sessions) {
+  public PreLoginListener(LoginPolicySettings settings, PlayerCache cache, LoginSessions sessions) {
     this.settings = settings;
     this.cache = cache;
     this.sessions = sessions;

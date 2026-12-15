@@ -17,32 +17,18 @@ import org.junit.jupiter.api.Test;
 class ProxyAdminCommandTest {
 
   private LoginSessionRegistry sessions;
-  private FakeSettings settings;
-  private FakePlayers players;
-  private FakeStatusView statusView;
+  private FakePlatform platform;
   private List<String> reloadCalls;
-  private FakeLogger logger;
   private FakeOutput output;
   private ProxyAdminCommand command;
 
   @BeforeEach
   void setUp() {
     sessions = new LoginSessionRegistry();
-    settings = new FakeSettings();
-    players = new FakePlayers();
-    statusView = new FakeStatusView();
+    platform = new FakePlatform();
     reloadCalls = new ArrayList<>();
-    logger = new FakeLogger();
     output = new FakeOutput();
-    command =
-        new ProxyAdminCommand(
-            "cslb",
-            sessions,
-            settings,
-            players,
-            statusView,
-            () -> reloadCalls.add("reload"),
-            logger);
+    command = new ProxyAdminCommand("cslb", sessions, platform, () -> reloadCalls.add("reload"));
   }
 
   @Test
@@ -59,25 +45,22 @@ class ProxyAdminCommandTest {
         new ProxyAdminCommand(
             "cslb",
             sessions,
-            settings,
-            players,
-            statusView,
+            platform,
             () -> {
               throw new IllegalStateException("boom");
-            },
-            logger);
+            });
 
     command.execute(new String[] {"reload"}, output);
 
     assertEquals(Collections.singletonList(MessageKey.INTERNAL_ERROR.get()), output.messages);
-    assertEquals(1, logger.errors.size());
+    assertEquals(1, platform.errors.size());
   }
 
   @Test
   void statusReportsAddressAndLoginServerState() {
-    settings.loginServerName = "lobby";
-    statusView.proxyAddress = "127.0.0.1:25565";
-    statusView.loginServerOnline = true;
+    platform.loginServerName = "lobby";
+    platform.proxyAddress = "127.0.0.1:25565";
+    platform.loginServerOnline = true;
 
     command.execute(new String[] {"status"}, output);
 
@@ -94,7 +77,7 @@ class ProxyAdminCommandTest {
   void listReportsLoggedInPlayersAndOfflineOnes() {
     sessions.add("Alice");
     sessions.add("Bob");
-    players.online.add("Alice");
+    platform.online.add("Alice");
 
     command.execute(new String[] {"list"}, output);
 
@@ -131,9 +114,13 @@ class ProxyAdminCommandTest {
     assertTrue(command.complete(new String[] {"reload", "x"}).isEmpty());
   }
 
-  private static final class FakeSettings implements ProxySettings {
+  private static final class FakePlatform implements ProxyPlatform {
     private String loginServerName = "lobby";
     private List<Pattern> commandWhiteList = Collections.emptyList();
+    private String proxyAddress = "127.0.0.1:25565";
+    private boolean loginServerOnline = true;
+    private final Set<String> online = new HashSet<>();
+    private final List<String> errors = new ArrayList<>();
 
     @Override
     public String getLoginServerName() {
@@ -149,10 +136,6 @@ class ProxyAdminCommandTest {
     public long getKeepAliveDelayMillis() {
       return 0L;
     }
-  }
-
-  private static final class FakePlayers implements ProxyPlayerDirectory {
-    private final Set<String> online = new HashSet<>();
 
     @Override
     public boolean isOnline(String playerName) {
@@ -164,11 +147,17 @@ class ProxyAdminCommandTest {
 
     @Override
     public void kick(String playerName, String reason) {}
-  }
 
-  private static final class FakeStatusView implements ProxyAdminCommand.StatusView {
-    private String proxyAddress = "127.0.0.1:25565";
-    private boolean loginServerOnline = true;
+    @Override
+    public void dispatch(String playerName, String command) {}
+
+    @Override
+    public void error(String message, Throwable error) {
+      errors.add(message);
+    }
+
+    @Override
+    public void warn(String message) {}
 
     @Override
     public String getProxyAddress() {
@@ -179,18 +168,6 @@ class ProxyAdminCommandTest {
     public boolean isLoginServerOnline() {
       return loginServerOnline;
     }
-  }
-
-  private static final class FakeLogger implements ProxyLogger {
-    private final List<String> errors = new ArrayList<>();
-
-    @Override
-    public void error(String message, Throwable error) {
-      errors.add(message);
-    }
-
-    @Override
-    public void warn(String message) {}
   }
 
   private static final class FakeOutput implements ProxyCommandOutput {

@@ -1,7 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
 import cc.baka9.catseedlogin.bukkit.command.admin.AdminSubCommand;
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.common.util.TabCompleteUtil;
 import java.util.ArrayList;
@@ -50,10 +50,11 @@ public class CommandCatSeedLogin implements CommandExecutor, TabCompleter {
               "2faDisable"));
 
   private final List<AdminSubCommand> handlers;
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
 
-  public CommandCatSeedLogin(List<AdminSubCommand> handlers, Settings settings, PlayerCache cache) {
+  public CommandCatSeedLogin(
+      List<AdminSubCommand> handlers, LoginPolicySettings settings, PlayerCache cache) {
     this.handlers = Collections.unmodifiableList(new ArrayList<>(handlers));
     this.settings = settings;
     this.cache = cache;

@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.module;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
@@ -15,7 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ListenerModule implements BukkitModule {
   private final JavaPlugin plugin;
   private final List<Listener> listeners;
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final LoginSessions sessions;
   private final LocationService locations;
   private final TwoFactorState twoFactorState;
@@ -24,7 +24,7 @@ public final class ListenerModule implements BukkitModule {
   public ListenerModule(
       JavaPlugin plugin,
       List<Listener> listeners,
-      Settings settings,
+      LoginPolicySettings settings,
       LoginSessions sessions,
       LocationService locations,
       TwoFactorState twoFactorState,

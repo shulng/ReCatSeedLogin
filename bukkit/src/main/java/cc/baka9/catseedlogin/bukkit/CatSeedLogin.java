@@ -30,6 +30,7 @@ import cc.baka9.catseedlogin.bukkit.module.IntegrationModule;
 import cc.baka9.catseedlogin.bukkit.module.ListenerModule;
 import cc.baka9.catseedlogin.bukkit.module.RuntimeModule;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
+import cc.baka9.catseedlogin.bukkit.player.PlayerAccessPolicy;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.protocol.ProtocolBridge;
 import cc.baka9.catseedlogin.bukkit.scheduling.PaperPluginScheduler;
@@ -84,6 +85,7 @@ public class CatSeedLogin extends JavaPlugin {
           new LocationService(settings, database.locations(), scheduler, getLogger());
       TwoFactorState twoFactorState = new TwoFactorState();
       TwoFactorLimiter twoFactorLimiter = new TwoFactorLimiter();
+      PlayerAccessPolicy accessPolicy = new PlayerAccessPolicy(settings, cache);
       LoginSessions sessions =
           new LoginSessions(
               settings,
@@ -91,6 +93,7 @@ public class CatSeedLogin extends JavaPlugin {
               database.accounts(),
               locations,
               twoFactorState,
+              accessPolicy,
               scheduler,
               getLogger());
       TwoFactorService twoFactorService =
@@ -107,7 +110,8 @@ public class CatSeedLogin extends JavaPlugin {
       ProtocolBridge protocol = new ProtocolBridge(this, settings, sessions);
       EmailCodeStore emailCodes = new EmailCodeStore();
       EmailService emailService = new EmailService(settings);
-      AutoKickTask autoKickTask = new AutoKickTask(settings, cache, sessions, twoFactorState);
+      AutoKickTask autoKickTask =
+          new AutoKickTask(settings, settings, cache, sessions, twoFactorState);
       LoginReminderTask reminderTask =
           new LoginReminderTask(settings, cache, sessions, twoFactorState, twoFactorLimiter);
       TaskRegistry taskRegistry = new TaskRegistry(autoKickTask, reminderTask, scheduler);
@@ -145,6 +149,8 @@ public class CatSeedLogin extends JavaPlugin {
                   "login",
                   new CommandLogin(
                       settings,
+                      settings,
+                      settings,
                       cache,
                       sessions,
                       twoFactorState,
@@ -171,6 +177,7 @@ public class CatSeedLogin extends JavaPlugin {
                   "bindemail",
                   new CommandBindEmail(
                       settings,
+                      settings,
                       cache,
                       sessions,
                       emailCodes,
@@ -181,6 +188,7 @@ public class CatSeedLogin extends JavaPlugin {
               new CommandRegistration(
                   "resetpassword",
                   new CommandResetPassword(
+                      settings,
                       settings,
                       cache,
                       sessions,

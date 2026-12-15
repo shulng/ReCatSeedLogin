@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.location;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import cc.baka9.catseedlogin.common.repository.LocationRepository;
 import java.util.Optional;
@@ -10,13 +10,16 @@ import org.bukkit.entity.Player;
 
 /** 玩家离线位置读写。把数据库细节与 Bukkit Location 转换集中在一处。 */
 public final class LocationService {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final LocationRepository locations;
   private final PluginScheduler scheduler;
   private final Logger logger;
 
   public LocationService(
-      Settings settings, LocationRepository locations, PluginScheduler scheduler, Logger logger) {
+      LoginPolicySettings settings,
+      LocationRepository locations,
+      PluginScheduler scheduler,
+      Logger logger) {
     this.settings = settings;
     this.locations = locations;
     this.scheduler = scheduler;

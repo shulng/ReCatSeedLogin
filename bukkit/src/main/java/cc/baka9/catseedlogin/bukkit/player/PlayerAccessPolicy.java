@@ -1,26 +1,33 @@
 package cc.baka9.catseedlogin.bukkit.player;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.util.ValidationUtil;
 import java.net.InetAddress;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.geysermc.floodgate.api.FloodgateApi;
 
 /** 登录旁路判定：基岩版、同 IP 历史、本地回环。 */
 public final class PlayerAccessPolicy {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
-  private final java.util.Map<String, Long> exitTimes;
+  private final Map<String, Long> exitTimes = new ConcurrentHashMap<>();
 
-  public PlayerAccessPolicy(
-      Settings settings, PlayerCache cache, java.util.Map<String, Long> exitTimes) {
+  public PlayerAccessPolicy(LoginPolicySettings settings, PlayerCache cache) {
     this.settings = settings;
     this.cache = cache;
-    this.exitTimes = exitTimes;
+  }
+
+  /** 记录玩家退服时刻，供同 IP 历史旁路的时间窗口判定使用。 */
+  public void recordExitTime(String name) {
+    if (name != null) {
+      exitTimes.put(name, System.currentTimeMillis());
+    }
   }
 
   public boolean canBypassLogin(String name) {

@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.twofactor;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
 
 /** 两步验证业务逻辑。指令层只负责解析参数，状态变更全部经过这里。 */
 public final class TwoFactorService {
-  private final Settings settings;
+  private final TwoFactorSettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final TwoFactorRepository repository;
@@ -30,7 +30,7 @@ public final class TwoFactorService {
   private final Logger logger;
 
   public TwoFactorService(
-      Settings settings,
+      TwoFactorSettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       TwoFactorRepository repository,
@@ -264,7 +264,7 @@ public final class TwoFactorService {
 
   private void showRecoveryCodes(Player player, List<String> codes) {
     player.sendMessage(MessageKey.TWO_FACTOR_RECOVERY_WARN.get());
-    if (sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isFloodgatePlayer(player)) {
       player.sendMessage(MessageKey.TWO_FACTOR_RECOVERY_BEDROCK.get());
     }
     StringBuilder all = new StringBuilder();

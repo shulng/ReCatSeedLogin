@@ -1,6 +1,8 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.EmailSettings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
+import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
@@ -20,7 +22,9 @@ import org.bukkit.entity.Player;
 
 /** 登录指令。业务状态全部交给 {@link LoginSessions} 与 {@link TwoFactorState}。 */
 public final class CommandLogin implements CommandExecutor {
-  private final Settings settings;
+  private final LoginPolicySettings loginSettings;
+  private final TwoFactorSettings twoFactorSettings;
+  private final EmailSettings emailSettings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
@@ -29,14 +33,18 @@ public final class CommandLogin implements CommandExecutor {
   private final Logger logger;
 
   public CommandLogin(
-      Settings settings,
+      LoginPolicySettings loginSettings,
+      TwoFactorSettings twoFactorSettings,
+      EmailSettings emailSettings,
       PlayerCache cache,
       LoginSessions sessions,
       TwoFactorState twoFactorState,
       AccountRepository accounts,
       PluginScheduler scheduler,
       Logger logger) {
-    this.settings = settings;
+    this.loginSettings = loginSettings;
+    this.twoFactorSettings = twoFactorSettings;
+    this.emailSettings = emailSettings;
     this.cache = cache;
     this.sessions = sessions;
     this.twoFactorState = twoFactorState;
@@ -52,7 +60,7 @@ public final class CommandLogin implements CommandExecutor {
     }
     Player player = (Player) sender;
     String name = player.getName();
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isBedrockLoginBypass(player)) {
       return true;
     }
     if (sessions.isLogin(name)) {
@@ -68,7 +76,7 @@ public final class CommandLogin implements CommandExecutor {
       handleLoginFail(sender, player, loginPlayer);
       return true;
     }
-    if (settings.isTwoFactorEnabled() && loginPlayer.isTotpEnabled()) {
+    if (twoFactorSettings.isTwoFactorEnabled() && loginPlayer.isTotpEnabled()) {
       twoFactorState.setPendingLogin(loginPlayer);
       player.sendMessage(MessageKey.TWO_FACTOR_REQUIRED.get());
       return true;
@@ -98,7 +106,7 @@ public final class CommandLogin implements CommandExecutor {
         new CatSeedPlayerLoginEvent(
             player, loginPlayer.getEmail(), CatSeedPlayerLoginEvent.Result.FAIL);
     Bukkit.getServer().getPluginManager().callEvent(event);
-    if (settings.isEmailEnabled()) {
+    if (emailSettings.isEmailEnabled()) {
       sender.sendMessage(MessageKey.LOGIN_FAIL_IF_FORGET.get());
     }
   }

@@ -14,7 +14,12 @@ import org.bukkit.Location;
  * <p>集中保存插件需要频繁读取的配置值。字段与 {@link ConfigKeys} 一一对应：加载时统一按键读取， 保存时统一按键写回，默认值只定义在 {@code ConfigKeys}
  * 中，本类不再重复维护路径与默认值。 所有写操作通过 {@link #save()} 落盘；实例可显式注入，便于测试与重载。
  */
-public final class Settings {
+public final class Settings
+    implements LoginPolicySettings,
+        TwoFactorSettings,
+        EmailSettings,
+        ProxySettings,
+        DatabaseSettings {
   private final BukkitConfigManager configManager;
 
   private volatile int ipRegisterCountLimit;

@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.ProxySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
 
 /** 与 BungeeCord/Velocity 端通信的 Socket 服务。 */
 public final class Communication extends BaseCommunication {
-  private final Settings settings;
+  private final ProxySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final PluginScheduler scheduler;
@@ -30,7 +30,7 @@ public final class Communication extends BaseCommunication {
   private volatile boolean enabled = true;
 
   public Communication(
-      Settings settings,
+      ProxySettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       PluginScheduler scheduler,

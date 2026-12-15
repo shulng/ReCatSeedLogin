@@ -1,13 +1,14 @@
 package cc.baka9.catseedlogin.common.communication;
 
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
+import cc.baka9.catseedlogin.common.proxy.ProxyCommunication;
 import cc.baka9.catseedlogin.common.util.CommunicationAuth;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
 
-public abstract class BaseCommunication {
+public abstract class BaseCommunication implements ProxyCommunication {
 
   protected abstract String getProxyHost();
 

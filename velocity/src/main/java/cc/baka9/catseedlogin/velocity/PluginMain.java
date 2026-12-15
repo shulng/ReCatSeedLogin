@@ -61,24 +61,10 @@ public class PluginMain implements ProxyTaskScheduler {
     configManager.reload();
 
     ProxyLoginGate loginGate =
-        new ProxyLoginGate(
-            sessionRegistry,
-            communication,
-            this,
-            proxyAdapter,
-            proxyAdapter,
-            proxyAdapter,
-            proxyAdapter);
+        new ProxyLoginGate(sessionRegistry, communication, this, proxyAdapter);
     listeners = new Listeners(proxyServer, loginGate);
     ProxyAdminCommand adminCommand =
-        new ProxyAdminCommand(
-            "cslv",
-            sessionRegistry,
-            proxyAdapter,
-            proxyAdapter,
-            proxyAdapter,
-            configManager::reload,
-            proxyAdapter);
+        new ProxyAdminCommand("cslv", sessionRegistry, proxyAdapter, configManager::reload);
 
     proxyServer.getEventManager().register(this, listeners);
 

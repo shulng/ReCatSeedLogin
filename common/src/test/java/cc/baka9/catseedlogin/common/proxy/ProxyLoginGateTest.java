@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import cc.baka9.catseedlogin.common.communication.BaseCommunication;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -18,30 +17,16 @@ import org.junit.jupiter.api.Test;
 class ProxyLoginGateTest {
 
   private FakeCommunication communication;
-  private FakeSettings settings;
-  private FakePlayers players;
-  private FakeDispatcher dispatcher;
-  private FakeLogger logger;
+  private FakePlatform platform;
   private LoginSessionRegistry sessions;
   private ProxyLoginGate gate;
 
   @BeforeEach
   void setUp() {
     communication = new FakeCommunication();
-    settings = new FakeSettings();
-    players = new FakePlayers();
-    dispatcher = new FakeDispatcher();
-    logger = new FakeLogger();
+    platform = new FakePlatform();
     sessions = new LoginSessionRegistry();
-    gate =
-        new ProxyLoginGate(
-            sessions,
-            communication,
-            new ImmediateScheduler(),
-            settings,
-            players,
-            dispatcher,
-            logger);
+    gate = new ProxyLoginGate(sessions, communication, new ImmediateScheduler(), platform);
   }
 
   @Test
@@ -51,19 +36,19 @@ class ProxyLoginGateTest {
     assertFalse(gate.interceptCommand("Alice", "/spawn"));
 
     assertEquals(0, communication.connectRequests);
-    assertTrue(dispatcher.commands.isEmpty());
+    assertTrue(platform.commands.isEmpty());
   }
 
   @Test
   void successfulLoginAddsSessionAndReplaysCommand() {
     communication.connectResult = 1;
-    players.online.add("Bob");
+    platform.online.add("Bob");
 
     assertTrue(gate.interceptCommand("Bob", "/spawn"));
 
     assertTrue(sessions.contains("Bob"));
-    assertEquals(1, dispatcher.commands.size());
-    assertEquals("Bob:spawn", dispatcher.commands.get(0));
+    assertEquals(1, platform.commands.size());
+    assertEquals("Bob:spawn", platform.commands.get(0));
   }
 
   @Test
@@ -73,12 +58,12 @@ class ProxyLoginGateTest {
     assertTrue(gate.interceptCommand("Bob", "/spawn"));
 
     assertFalse(sessions.contains("Bob"));
-    assertTrue(dispatcher.commands.isEmpty());
+    assertTrue(platform.commands.isEmpty());
   }
 
   @Test
   void whitelistedCommandIsAllowedBeforeLogin() {
-    settings.commandWhiteList =
+    platform.commandWhiteList =
         Collections.singletonList(Pattern.compile("/(?i)l(ogin)?(\\z| .*)"));
 
     assertFalse(gate.interceptCommand("Bob", "/l secret"));
@@ -89,7 +74,7 @@ class ProxyLoginGateTest {
 
   @Test
   void nonWhitelistedCommandIsBlockedEvenWhenSimilarToLogin() {
-    settings.commandWhiteList =
+    platform.commandWhiteList =
         Collections.singletonList(Pattern.compile("/(?i)l(ogin)?(\\z| .*)"));
 
     assertTrue(gate.interceptCommand("Bob", "/loginother secret"));
@@ -109,6 +94,15 @@ class ProxyLoginGateTest {
 
     assertFalse(gate.shouldRedirectToLoginServer("Bob"));
     assertTrue(sessions.contains("Bob"));
+  }
+
+  @Test
+  void serverSwitchFailsClosedOnCommunicationError() {
+    communication.connectError = new IllegalStateException("boom");
+
+    assertTrue(gate.shouldRedirectToLoginServer("Bob"));
+    assertFalse(sessions.contains("Bob"));
+    assertEquals(1, platform.errors.size());
   }
 
   @Test
@@ -133,7 +127,7 @@ class ProxyLoginGateTest {
     communication.connectError = new IllegalStateException("boom");
 
     assertEquals(ProxyLoginGate.PreLoginResult.DENY_ERROR, gate.checkPreLogin("Alice"));
-    assertEquals(1, logger.errors.size());
+    assertEquals(1, platform.errors.size());
   }
 
   @Test
@@ -160,9 +154,9 @@ class ProxyLoginGateTest {
   void missingLoginServerKicksPlayerAndWarns() {
     gate.handleMissingLoginServer("Bob");
 
-    assertEquals(1, players.kicks.size());
-    assertTrue(players.kicks.get(0).startsWith("Bob:"));
-    assertEquals(1, logger.warnings.size());
+    assertEquals(1, platform.kicks.size());
+    assertTrue(platform.kicks.get(0).startsWith("Bob:"));
+    assertEquals(1, platform.warnings.size());
   }
 
   @Test
@@ -186,7 +180,7 @@ class ProxyLoginGateTest {
     }
   }
 
-  private static final class FakeCommunication extends BaseCommunication {
+  private static final class FakeCommunication implements ProxyCommunication {
     private int connectResult;
     private RuntimeException connectError;
     private int connectRequests;
@@ -205,33 +199,18 @@ class ProxyLoginGateTest {
     public void sendKeepLoggedInRequest(String playerName) {
       keepAliveRequests.add(playerName);
     }
-
-    @Override
-    protected String getProxyHost() {
-      return "127.0.0.1";
-    }
-
-    @Override
-    protected int getProxyPort() {
-      return 0;
-    }
-
-    @Override
-    protected void logError(String message, Exception e) {}
-
-    @Override
-    protected void logWarning(String message) {}
-
-    @Override
-    protected String getAuthKey() {
-      return "";
-    }
   }
 
-  private static final class FakeSettings implements ProxySettings {
+  private static final class FakePlatform implements ProxyPlatform {
     private String loginServerName = "lobby";
     private List<Pattern> commandWhiteList = Collections.emptyList();
     private long keepAliveDelayMillis = 0L;
+    private final Set<String> online = new HashSet<>();
+    private final List<String> messages = new ArrayList<>();
+    private final List<String> kicks = new ArrayList<>();
+    private final List<String> commands = new ArrayList<>();
+    private final List<String> errors = new ArrayList<>();
+    private final List<String> warnings = new ArrayList<>();
 
     @Override
     public String getLoginServerName() {
@@ -247,12 +226,6 @@ class ProxyLoginGateTest {
     public long getKeepAliveDelayMillis() {
       return keepAliveDelayMillis;
     }
-  }
-
-  private static final class FakePlayers implements ProxyPlayerDirectory {
-    private final Set<String> online = new HashSet<>();
-    private final List<String> messages = new ArrayList<>();
-    private final List<String> kicks = new ArrayList<>();
 
     @Override
     public boolean isOnline(String playerName) {
@@ -268,20 +241,11 @@ class ProxyLoginGateTest {
     public void kick(String playerName, String reason) {
       kicks.add(playerName + ":" + reason);
     }
-  }
-
-  private static final class FakeDispatcher implements ProxyCommandDispatcher {
-    private final List<String> commands = new ArrayList<>();
 
     @Override
     public void dispatch(String playerName, String command) {
       commands.add(playerName + ":" + command);
     }
-  }
-
-  private static final class FakeLogger implements ProxyLogger {
-    private final List<String> errors = new ArrayList<>();
-    private final List<String> warnings = new ArrayList<>();
 
     @Override
     public void error(String message, Throwable error) {
@@ -291,6 +255,16 @@ class ProxyLoginGateTest {
     @Override
     public void warn(String message) {
       warnings.add(message);
+    }
+
+    @Override
+    public String getProxyAddress() {
+      return "127.0.0.1:25565";
+    }
+
+    @Override
+    public boolean isLoginServerOnline() {
+      return true;
     }
   }
 }

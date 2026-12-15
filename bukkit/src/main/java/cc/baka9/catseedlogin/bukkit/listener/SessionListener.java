@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.listener;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
@@ -17,7 +17,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 /** 玩家进入/离开服务器时的会话与位置处理。 */
 public final class SessionListener implements Listener {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final LocationService locations;
@@ -26,7 +26,7 @@ public final class SessionListener implements Listener {
   private final PluginScheduler scheduler;
 
   public SessionListener(
-      Settings settings,
+      LoginPolicySettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       LocationService locations,
@@ -48,15 +48,15 @@ public final class SessionListener implements Listener {
     if (twoFactorState.isRebindRequired(player.getName())) {
       player.sendMessage(MessageKey.TWO_FACTOR_REBIND_REQUIRED.get());
     }
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isBedrockLoginBypass(player)) {
       player.sendMessage(MessageKey.BEDROCK_LOGIN_BYPASS.get());
       return;
     }
-    if (settings.isLoopbackLoginBypass() && sessions.accessPolicy().isLoopbackPlayer(player)) {
+    if (sessions.isLoopbackLoginBypass(player)) {
       bypass(player, MessageKey.LOOPBACK_LOGIN_BYPASS.get());
       return;
     }
-    if (settings.isLoginWithSameIp() && sessions.accessPolicy().hasRecentStoredIp(player)) {
+    if (sessions.isLoginWithSameIpBypass(player)) {
       LoginPlayer loginPlayer = cache.getIgnoreCase(player.getName());
       if (loginPlayer != null) {
         sessions.add(loginPlayer);

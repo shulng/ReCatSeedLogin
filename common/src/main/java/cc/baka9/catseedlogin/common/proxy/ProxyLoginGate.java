@@ -1,6 +1,5 @@
 package cc.baka9.catseedlogin.common.proxy;
 
-import cc.baka9.catseedlogin.common.communication.BaseCommunication;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -37,28 +36,19 @@ public final class ProxyLoginGate {
   }
 
   private final LoginSessionRegistry sessions;
-  private final BaseCommunication communication;
+  private final ProxyCommunication communication;
   private final ProxyTaskScheduler scheduler;
-  private final ProxySettings settings;
-  private final ProxyPlayerDirectory players;
-  private final ProxyCommandDispatcher commands;
-  private final ProxyLogger logger;
+  private final ProxyPlatform platform;
 
   public ProxyLoginGate(
       LoginSessionRegistry sessions,
-      BaseCommunication communication,
+      ProxyCommunication communication,
       ProxyTaskScheduler scheduler,
-      ProxySettings settings,
-      ProxyPlayerDirectory players,
-      ProxyCommandDispatcher commands,
-      ProxyLogger logger) {
+      ProxyPlatform platform) {
     this.sessions = sessions;
     this.communication = communication;
     this.scheduler = scheduler;
-    this.settings = settings;
-    this.players = players;
-    this.commands = commands;
-    this.logger = logger;
+    this.platform = platform;
   }
 
   /** 玩家是否已经通过代理端登录门禁。 */
@@ -68,12 +58,12 @@ public final class ProxyLoginGate {
 
   /** 登录服务器名称。 */
   public String getLoginServerName() {
-    return settings.getLoginServerName();
+    return platform.getLoginServerName();
   }
 
   /** 目标服务器是否为登录服务器。 */
   public boolean isLoginServer(String serverName) {
-    return serverName != null && serverName.equals(settings.getLoginServerName());
+    return serverName != null && serverName.equals(platform.getLoginServerName());
   }
 
   /** 向后端服确认登录状态，确认成功后写入代理端会话。 */
@@ -88,7 +78,7 @@ public final class ProxyLoginGate {
       }
       return AuthResult.REJECTED;
     } catch (Exception e) {
-      logger.error("Failed to check login status of player: " + playerName, e);
+      platform.error("Failed to check login status of player: " + playerName, e);
       return AuthResult.FAILED;
     }
   }
@@ -108,13 +98,13 @@ public final class ProxyLoginGate {
           ? PreLoginResult.DENY_ALREADY_LOGGED_IN
           : PreLoginResult.ALLOW;
     } catch (Exception e) {
-      logger.error("Failed to check duplicate login of player: " + playerName, e);
+      platform.error("Failed to check duplicate login of player: " + playerName, e);
       return PreLoginResult.DENY_ERROR;
     }
   }
 
   /**
-   * 服务器切换门禁：未登录玩家同步确认登录状态，后端确认未登录时改道登录服务器。
+   * 服务器切换门禁：未登录玩家同步确认登录状态，后端确认未登录或通信失败时改道登录服务器。
    *
    * @return true 表示调用方应把连接目标改为登录服务器
    */
@@ -122,7 +112,8 @@ public final class ProxyLoginGate {
     if (sessions.contains(playerName)) {
       return false;
     }
-    return authenticate(playerName) == AuthResult.REJECTED;
+    AuthResult result = authenticate(playerName);
+    return result == AuthResult.REJECTED || result == AuthResult.FAILED;
   }
 
   /** 命令白名单匹配，参数可以带或不带前导 "/"。 */
@@ -131,7 +122,7 @@ public final class ProxyLoginGate {
     if (command.length() <= 1) {
       return false;
     }
-    List<Pattern> whiteList = settings.getCommandWhiteList();
+    List<Pattern> whiteList = platform.getCommandWhiteList();
     if (whiteList == null || whiteList.isEmpty()) {
       return false;
     }
@@ -166,7 +157,7 @@ public final class ProxyLoginGate {
       return;
     }
     Runnable task = () -> sendKeepAlive(playerName);
-    long delay = settings.getKeepAliveDelayMillis();
+    long delay = platform.getKeepAliveDelayMillis();
     if (delay > 0) {
       scheduler.runDelayed(task, delay, TimeUnit.MILLISECONDS);
     } else {
@@ -179,36 +170,36 @@ public final class ProxyLoginGate {
     try {
       sessions.remove(playerName);
     } catch (Exception e) {
-      logger.warn("Failed to remove logged in player: " + playerName);
+      platform.warn("Failed to remove logged in player: " + playerName);
     }
   }
 
   /** 登录服务器未注册时的兜底处理：记录配置错误并踢出玩家，避免其停留在未登录状态。 */
   public void handleMissingLoginServer(String playerName) {
-    logger.warn("Login server is not registered on this proxy: " + settings.getLoginServerName());
-    players.kick(playerName, MessageKey.CHECK_PROXY_CONFIG.get());
+    platform.warn("Login server is not registered on this proxy: " + platform.getLoginServerName());
+    platform.kick(playerName, MessageKey.CHECK_PROXY_CONFIG.get());
   }
 
   private void loginAndDispatch(String playerName, String command) {
     AuthResult result = authenticate(playerName);
     if (result == AuthResult.FAILED) {
-      players.sendMessage(playerName, MessageKey.ERROR_PLEASE_RETRY.get());
+      platform.sendMessage(playerName, MessageKey.ERROR_PLEASE_RETRY.get());
       return;
     }
     if (result == AuthResult.REJECTED) {
       return;
     }
-    if (!players.isOnline(playerName)) {
+    if (!platform.isOnline(playerName)) {
       return;
     }
-    commands.dispatch(playerName, stripLeadingSlash(command));
+    platform.dispatch(playerName, stripLeadingSlash(command));
   }
 
   private void sendKeepAlive(String playerName) {
     try {
       communication.sendKeepLoggedInRequest(playerName);
     } catch (Exception e) {
-      logger.error("Failed to send keep-alive of player: " + playerName, e);
+      platform.error("Failed to send keep-alive of player: " + playerName, e);
     }
   }
 

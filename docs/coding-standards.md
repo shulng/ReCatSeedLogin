@@ -18,6 +18,7 @@
 - 禁止在业务代码中硬编码 YAML 路径字符串；新增配置项时同步更新 `common/src/main/resources/config.yml` 并补测试。
 - `BaseConfigManager` 中保留的具名 getter 仅为兼容旧调用方，新代码不得继续增加此类方法。
 - Bukkit 的 `Settings` 是面向运行时的类型化视图，负责把配置值加载为字段；其 setter 修改后必须调用 `save()` 才会持久化。其他平台直接使用 `ConfigManager`。
+- Bukkit 配置的消费方只声明自己用到的只读接口（`LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings`、`DatabaseSettings`），不得把整个 `Settings` 作为构造参数或字段类型；`Settings` 作为实现只在组合根传入。
 - 配置模板头部版本号必须与 `gradle.properties` 的 `releaseVersion` 保持一致，发版时一并检查。
 
 ## 3. 服务与平台边界
@@ -26,12 +27,15 @@
 - Bukkit 调度统一使用 `PluginScheduler` 接口（Paper 实现为 `PaperPluginScheduler`），业务类不得依赖 `CatScheduler` 静态方法。
 - 加密密钥使用 `SecretCodec` 实例，由组合根创建并注入；禁止恢复 `SecretCodec.init` 之类的静态入口。
 - 代理端共享流程放在 `common/proxy`：`ProxyLoginGate` 负责登录门禁，平台监听器只做事件类型转换；聊天命令拦截、服务器切换、keep-alive、断开清理不得在 Bungee 与 Velocity 各写一份。
+- `ProxyLoginGate` 只依赖 `ProxyCommunication` 窄接口，不依赖具体 `BaseCommunication`；平台适配器实现 `ProxyPlatform`，平台入口不得重复传递同一个适配器的多个端口。
 - 平台适配器只负责：类型转换、调用共享核心、把结果转成平台 API 调用。适配器内不写业务判断链。
+- `PlayerAccessPolicy` 由组合根创建并注入 `LoginSessions`；登录旁路判断统一走 `LoginSessions` 的 `isBedrockLoginBypass`、`isLoopbackLoginBypass`、`isLoginWithSameIpBypass`、`isFloodgatePlayer` 入口，不暴露 `accessPolicy()`。
 
 ## 4. 模块生命周期
 
 - Bukkit 功能按 `BukkitModule` 组织，`enable()` 申请资源，`disable()` 必须可重复调用且不抛异常。
 - 模块启动失败时由 `BukkitModuleManager` 逆序回滚；新模块必须保证部分初始化后可以安全关闭。
+- `BukkitModuleManager.getAttempts()` 记录每轮 enable 的模块级尝试；回滚时的次生异常用 `addSuppressed` 保留，日志必须带模块名。
 - 监听器与命令的注册、注销集中在对应模块，不在业务服务中散落注册逻辑。
 
 ## 5. 命令与消息

@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.EmailSettings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
 import cc.baka9.catseedlogin.bukkit.email.EmailService;
@@ -25,7 +26,8 @@ import org.bukkit.entity.Player;
 public final class CommandResetPassword implements CommandExecutor {
   private static final long EMAIL_CODE_DURATION = 1000 * 60 * 5;
 
-  private final Settings settings;
+  private final LoginPolicySettings loginSettings;
+  private final EmailSettings emailSettings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final EmailCodeStore emailCodes;
@@ -36,7 +38,8 @@ public final class CommandResetPassword implements CommandExecutor {
   private final PluginScheduler scheduler;
 
   public CommandResetPassword(
-      Settings settings,
+      LoginPolicySettings loginSettings,
+      EmailSettings emailSettings,
       PlayerCache cache,
       LoginSessions sessions,
       EmailCodeStore emailCodes,
@@ -45,7 +48,8 @@ public final class CommandResetPassword implements CommandExecutor {
       LocationService locations,
       ProtocolBridge protocol,
       PluginScheduler scheduler) {
-    this.settings = settings;
+    this.loginSettings = loginSettings;
+    this.emailSettings = emailSettings;
     this.cache = cache;
     this.sessions = sessions;
     this.emailCodes = emailCodes;
@@ -63,7 +67,7 @@ public final class CommandResetPassword implements CommandExecutor {
     }
     Player player = (Player) sender;
     String name = player.getName();
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isBedrockLoginBypass(player)) {
       return true;
     }
     LoginPlayer loginPlayer = cache.getIgnoreCase(name);
@@ -71,7 +75,7 @@ public final class CommandResetPassword implements CommandExecutor {
       sender.sendMessage(MessageKey.RESETPASSWORD_NOREGISTER.get());
       return true;
     }
-    if (!settings.isEmailEnabled()) {
+    if (!emailSettings.isEmailEnabled()) {
       sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_DISABLE.get());
       return true;
     }
@@ -171,7 +175,7 @@ public final class CommandResetPassword implements CommandExecutor {
     if (player == null || !player.isOnline()) {
       return;
     }
-    if (settings.isCanTpSpawnLocation()) {
+    if (loginSettings.isCanTpSpawnLocation()) {
       scheduler.teleport(player, locations.spawnLocation());
     }
     player.sendMessage(MessageKey.RESETPASSWORD_SUCCESS.get());

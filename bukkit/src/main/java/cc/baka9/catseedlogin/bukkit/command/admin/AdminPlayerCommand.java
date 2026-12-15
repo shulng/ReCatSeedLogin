@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.command.admin;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
 
 /** 玩家管理子命令：删除玩家、重置密码、强制关闭两步验证。 */
 public final class AdminPlayerCommand implements AdminSubCommand {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final AccountRepository accounts;
@@ -30,7 +30,7 @@ public final class AdminPlayerCommand implements AdminSubCommand {
   private final Logger logger;
 
   public AdminPlayerCommand(
-      Settings settings,
+      LoginPolicySettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       AccountRepository accounts,

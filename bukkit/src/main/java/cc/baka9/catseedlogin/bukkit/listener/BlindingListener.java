@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.listener;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
@@ -16,10 +16,10 @@ public final class BlindingListener implements Listener {
   /** 24 小时（tick），沿用 CatSeedLoginBlinding 的时长。 */
   private static final int BLINDNESS_DURATION = 20 * 60 * 60 * 24;
 
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final LoginSessions sessions;
 
-  public BlindingListener(Settings settings, LoginSessions sessions) {
+  public BlindingListener(LoginPolicySettings settings, LoginSessions sessions) {
     this.settings = settings;
     this.sessions = sessions;
   }

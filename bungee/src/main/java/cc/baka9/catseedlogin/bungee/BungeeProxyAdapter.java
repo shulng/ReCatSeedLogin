@@ -1,11 +1,7 @@
 package cc.baka9.catseedlogin.bungee;
 
 import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
-import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
-import cc.baka9.catseedlogin.common.proxy.ProxyCommandDispatcher;
-import cc.baka9.catseedlogin.common.proxy.ProxyLogger;
-import cc.baka9.catseedlogin.common.proxy.ProxyPlayerDirectory;
-import cc.baka9.catseedlogin.common.proxy.ProxySettings;
+import cc.baka9.catseedlogin.common.proxy.ProxyPlatform;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
@@ -14,12 +10,7 @@ import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
 /** 把 BungeeCord 的配置与玩家 API 适配为 common 代理门禁抽象。 */
-public final class BungeeProxyAdapter
-    implements ProxySettings,
-        ProxyPlayerDirectory,
-        ProxyCommandDispatcher,
-        ProxyLogger,
-        ProxyAdminCommand.StatusView {
+public final class BungeeProxyAdapter implements ProxyPlatform {
 
   private final PluginMain plugin;
   private final ProxyServer proxyServer;

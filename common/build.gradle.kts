@@ -1,5 +1,3 @@
-plugins { `java-library` }
-
 dependencies {
     implementation(libs.snakeyaml)
     implementation(libs.argon2)

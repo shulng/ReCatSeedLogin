@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerRegisterEvent;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
@@ -19,14 +19,14 @@ import org.bukkit.entity.Player;
 
 /** 注册指令。只负责参数校验与编排，持久化交给 Repository。 */
 public final class CommandRegister implements CommandExecutor {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final AccountRepository accounts;
   private final PluginScheduler scheduler;
 
   public CommandRegister(
-      Settings settings,
+      LoginPolicySettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       AccountRepository accounts,
@@ -65,7 +65,7 @@ public final class CommandRegister implements CommandExecutor {
   }
 
   private boolean canRegister(Player player, String name) {
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isBedrockLoginBypass(player)) {
       return false;
     }
     if (sessions.isLogin(name)) {

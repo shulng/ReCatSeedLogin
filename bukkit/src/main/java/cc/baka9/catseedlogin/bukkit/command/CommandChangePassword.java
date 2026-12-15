@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
@@ -20,7 +20,7 @@ import org.bukkit.entity.Player;
 
 /** 修改密码指令。 */
 public final class CommandChangePassword implements CommandExecutor {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final AccountRepository accounts;
@@ -29,7 +29,7 @@ public final class CommandChangePassword implements CommandExecutor {
   private final PluginScheduler scheduler;
 
   public CommandChangePassword(
-      Settings settings,
+      LoginPolicySettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       AccountRepository accounts,
@@ -52,7 +52,7 @@ public final class CommandChangePassword implements CommandExecutor {
     }
     Player player = (Player) sender;
     String name = player.getName();
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isBedrockLoginBypass(player)) {
       return true;
     }
     LoginPlayer loginPlayer = cache.getIgnoreCase(name);

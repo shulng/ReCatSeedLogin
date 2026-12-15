@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.player;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.event.CatSeedPlayerLoginEvent;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
@@ -10,7 +10,6 @@ import cc.baka9.catseedlogin.common.model.LoginPlayer;
 import cc.baka9.catseedlogin.common.repository.AccountRepository;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -21,7 +20,7 @@ import org.bukkit.entity.Player;
 public final class LoginSessions {
   private static final int MAX_STORED_IPS = 10;
 
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final PlayerCache cache;
   private final AccountRepository accounts;
   private final PlayerAccessPolicy accessPolicy;
@@ -29,15 +28,15 @@ public final class LoginSessions {
   private final TwoFactorState twoFactorState;
   private final PluginScheduler scheduler;
   private final Set<String> loginPlayers = ConcurrentHashMap.newKeySet();
-  private final Map<String, Long> exitTimes = new ConcurrentHashMap<>();
   private final java.util.logging.Logger logger;
 
   public LoginSessions(
-      Settings settings,
+      LoginPolicySettings settings,
       PlayerCache cache,
       AccountRepository accounts,
       LocationService locations,
       TwoFactorState twoFactorState,
+      PlayerAccessPolicy accessPolicy,
       PluginScheduler scheduler,
       java.util.logging.Logger logger) {
     this.settings = settings;
@@ -45,13 +44,9 @@ public final class LoginSessions {
     this.accounts = accounts;
     this.locations = locations;
     this.twoFactorState = twoFactorState;
+    this.accessPolicy = accessPolicy;
     this.scheduler = scheduler;
     this.logger = logger;
-    this.accessPolicy = new PlayerAccessPolicy(settings, cache, exitTimes);
-  }
-
-  public PlayerAccessPolicy accessPolicy() {
-    return accessPolicy;
   }
 
   public void add(LoginPlayer player) {
@@ -80,12 +75,34 @@ public final class LoginSessions {
   }
 
   public boolean isRegister(String name) {
-    return (settings.isBedrockLoginBypass() && accessPolicy.isFloodgatePlayer(name))
-        || cache.getIgnoreCase(name) != null;
+    return isBedrockLoginBypass(name) || cache.getIgnoreCase(name) != null;
+  }
+
+  /** 基岩版登录旁路：配置开关与 Floodgate 身份的统一判定入口。 */
+  public boolean isBedrockLoginBypass(Player player) {
+    return settings.isBedrockLoginBypass() && accessPolicy.isFloodgatePlayer(player);
+  }
+
+  public boolean isBedrockLoginBypass(String name) {
+    return settings.isBedrockLoginBypass() && accessPolicy.isFloodgatePlayer(name);
+  }
+
+  /** 本地回环登录旁路。 */
+  public boolean isLoopbackLoginBypass(Player player) {
+    return settings.isLoopbackLoginBypass() && accessPolicy.isLoopbackPlayer(player);
+  }
+
+  /** 同 IP 历史登录旁路。 */
+  public boolean isLoginWithSameIpBypass(Player player) {
+    return settings.isLoginWithSameIp() && accessPolicy.hasRecentStoredIp(player);
   }
 
   public boolean hasRecentStoredIp(Player player) {
     return accessPolicy.hasRecentStoredIp(player);
+  }
+
+  public boolean isFloodgatePlayer(Player player) {
+    return accessPolicy.isFloodgatePlayer(player);
   }
 
   public List<String> getLoggedInNames() {
@@ -97,7 +114,7 @@ public final class LoginSessions {
       return;
     }
     if (settings.getIpTimeout() != 0 && isLogin(name)) {
-      exitTimes.put(name, System.currentTimeMillis());
+      accessPolicy.recordExitTime(name);
     }
   }
 

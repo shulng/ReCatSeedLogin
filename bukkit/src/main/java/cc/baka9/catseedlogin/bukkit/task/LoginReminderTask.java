@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.task;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.TwoFactorSettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorLimiter;
@@ -11,14 +11,14 @@ import org.bukkit.entity.Player;
 
 /** 周期性提醒未登录玩家，并清理过期的两步验证失败计数。 */
 public final class LoginReminderTask implements Runnable {
-  private final Settings settings;
+  private final TwoFactorSettings settings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final TwoFactorState twoFactorState;
   private final TwoFactorLimiter limiter;
 
   public LoginReminderTask(
-      Settings settings,
+      TwoFactorSettings settings,
       PlayerCache cache,
       LoginSessions sessions,
       TwoFactorState twoFactorState,

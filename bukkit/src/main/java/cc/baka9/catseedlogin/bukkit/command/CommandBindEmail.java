@@ -1,6 +1,7 @@
 package cc.baka9.catseedlogin.bukkit.command;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.EmailSettings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.email.EmailCode;
 import cc.baka9.catseedlogin.bukkit.email.EmailCodeStore;
 import cc.baka9.catseedlogin.bukkit.email.EmailService;
@@ -20,7 +21,8 @@ import org.bukkit.entity.Player;
 
 /** 绑定邮箱指令。验证码存储与 SMTP 发送都是注入的服务。 */
 public final class CommandBindEmail implements CommandExecutor {
-  private final Settings settings;
+  private final LoginPolicySettings loginSettings;
+  private final EmailSettings emailSettings;
   private final PlayerCache cache;
   private final LoginSessions sessions;
   private final EmailCodeStore emailCodes;
@@ -29,14 +31,16 @@ public final class CommandBindEmail implements CommandExecutor {
   private final PluginScheduler scheduler;
 
   public CommandBindEmail(
-      Settings settings,
+      LoginPolicySettings loginSettings,
+      EmailSettings emailSettings,
       PlayerCache cache,
       LoginSessions sessions,
       EmailCodeStore emailCodes,
       EmailService emailService,
       AccountRepository accounts,
       PluginScheduler scheduler) {
-    this.settings = settings;
+    this.loginSettings = loginSettings;
+    this.emailSettings = emailSettings;
     this.cache = cache;
     this.sessions = sessions;
     this.emailCodes = emailCodes;
@@ -65,7 +69,7 @@ public final class CommandBindEmail implements CommandExecutor {
 
   private boolean canBindEmail(CommandSender sender, String name) {
     Player player = (Player) sender;
-    if (settings.isBedrockLoginBypass() && sessions.accessPolicy().isFloodgatePlayer(player)) {
+    if (sessions.isBedrockLoginBypass(player)) {
       return false;
     }
     LoginPlayer loginPlayer = cache.getIgnoreCase(name);
@@ -77,7 +81,7 @@ public final class CommandBindEmail implements CommandExecutor {
       sender.sendMessage(MessageKey.NOT_LOGGED_IN.get());
       return false;
     }
-    if (!settings.isEmailEnabled()) {
+    if (!emailSettings.isEmailEnabled()) {
       sender.sendMessage(MessageKey.RESETPASSWORD_EMAIL_DISABLE.get());
       return false;
     }

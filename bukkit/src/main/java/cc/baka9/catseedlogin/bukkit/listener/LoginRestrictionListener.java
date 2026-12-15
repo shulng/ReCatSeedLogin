@@ -1,6 +1,6 @@
 package cc.baka9.catseedlogin.bukkit.listener;
 
-import cc.baka9.catseedlogin.bukkit.config.Settings;
+import cc.baka9.catseedlogin.bukkit.config.LoginPolicySettings;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.scheduling.PluginScheduler;
 import java.util.regex.Pattern;
@@ -25,12 +25,12 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 
 /** 未登录玩家的一切交互限制。每个事件方法只做一件小事。 */
 public final class LoginRestrictionListener implements Listener {
-  private final Settings settings;
+  private final LoginPolicySettings settings;
   private final LoginSessions sessions;
   private final PluginScheduler scheduler;
 
   public LoginRestrictionListener(
-      Settings settings, LoginSessions sessions, PluginScheduler scheduler) {
+      LoginPolicySettings settings, LoginSessions sessions, PluginScheduler scheduler) {
     this.settings = settings;
     this.sessions = sessions;
     this.scheduler = scheduler;

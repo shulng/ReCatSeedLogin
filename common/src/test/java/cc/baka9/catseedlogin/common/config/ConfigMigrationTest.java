@@ -34,7 +34,7 @@ class ConfigMigrationTest {
   }
 
   @Test
-  void migrateDoesNotOverwriteExistingNewValue() {
+  void migrateCopiesLegacyValueOverExistingNewValue() {
     YamlConfiguration config = new YamlConfiguration(null);
     config.set(ConfigConstants.Path.SETTINGS_LOGIN_IP_COUNT_LIMIT, 9);
     config.set("settings.ip-count-limit", 4);

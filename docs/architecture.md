@@ -36,13 +36,14 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 2. 平台入口只依赖它真正使用的服务，不通过全局 `getInstance()` 取对象。
 3. 构造器显式声明依赖。需要默认值时在组合根创建，不在服务内部 new 全局对象。
 4. 业务代码不依赖静态单例。调度通过 `scheduling.PluginScheduler` 构造注入，Folia 兼容细节封装在 `PaperPluginScheduler`；加密通过 `SecretCodec` 实例注入。只有 `I18n`/`MessageKey` 的只读消息资源允许静态访问。
+5. `Settings` 是组合根持有的配置实现；消费方按用途声明 `LoginPolicySettings`、`TwoFactorSettings`、`EmailSettings`、`ProxySettings` 或 `DatabaseSettings` 只读接口，不把整个 `Settings` 当作通用依赖。
 
 ## 3. 核心服务
 
 | 包 | 职责 |
 |---|---|
 | `config.ConfigKey` / `config.ConfigKeys` | 类型化配置键与默认值的单一事实源；路径、类型、默认值集中定义。 |
-| `config.Settings` | 运行时配置模型。基于 `ConfigKeys` 加载/保存，命令通过 setter 修改后再保存。 |
+| `config.Settings` | 运行时配置模型。基于 `ConfigKeys` 加载/保存，命令通过 setter 修改后再保存；同时实现五个领域只读接口，消费方只依赖自己的接口。 |
 | `config.DatabaseConfig` | 数据库连接参数的不可变快照。 |
 | `database.DatabaseManager` | 选择 MySQL/SQLite、创建连接、初始化 schema，并暴露三个仓储。 |
 | `database.DatabaseConnection` | 连接生命周期与 JDBC 细节；`MySQL`/`SQLite` 只提供各自实现。 |
@@ -50,8 +51,8 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 | `database.JdbcLocationRepository` | 玩家离线位置读写。 |
 | `database.JdbcTwoFactorRepository` | TOTP 密钥与恢复码读写。 |
 | `player.PlayerCache` | 账号缓存；异步加载、按名刷新，不直接访问静态 SQL。 |
-| `player.LoginSessions` | 在线登录会话、退出时间、最近 IP 与登录完成事件。 |
-| `player.PlayerAccessPolicy` | 判断免登录条件，不负责保存状态。 |
+| `player.LoginSessions` | 在线登录会话与登录完成事件；通过 `isBedrockLoginBypass`/`isLoopbackLoginBypass`/`isLoginWithSameIpBypass` 暴露登录旁路入口。 |
+| `player.PlayerAccessPolicy` | 判定基岩版、回环与同 IP 历史旁路，持有退服时间窗口。 |
 | `twofactor.TwoFactorService` | 两步验证的绑定、验证、恢复、关闭业务。 |
 | `email.EmailService` / `EmailCodeStore` | 邮件发送与验证码生命周期。 |
 | `location.LocationService` | 位置编解码、离线位置保存和传送。 |
@@ -63,7 +64,7 @@ repository/*（common 中的接口） → database/Jdbc*Repository → DatabaseC
 
 `CatSeedLogin` 只做三件事：读取配置、创建服务、按顺序注册模块。
 
-`BukkitModuleManager` 按注册顺序 `enable()`，关闭时逆序 `disable()`。某个模块启动失败时，已经启动的模块会按逆序回滚，每个模块最多关闭一次。
+`BukkitModuleManager` 按注册顺序 `enable()`，关闭时逆序 `disable()`。某个模块启动失败时，已经启动的模块会按逆序回滚，每个模块最多关闭一次。`getAttempts()` 记录每轮 enable 的模块级尝试与结果；回滚时的次生异常以 suppressed 保留，日志带模块名。
 
 模块职责与顺序：
 
@@ -79,11 +80,13 @@ Bungee 与 Velocity 使用同一套共享抽象：
 
 - `common.proxy.LoginSessionRegistry`：大小写不敏感的登录玩家集合，替代两份 `CopyOnWriteArrayList`。
 - `common.proxy.ProxyLoginGate`：登录门禁、命令拦截、服务器切换、keep-alive 与断线清理的唯一实现。
+- `common.proxy.ProxyCommunication`：登录门禁依赖的窄通信端口（`sendConnectRequest`、`sendKeepLoggedInRequest`），不依赖具体 `BaseCommunication`。
+- `common.proxy.ProxyPlatform`：聚合代理配置、玩家目录、命令调度、日志与登录服务器状态的平台 facade。
 - `common.proxy.ProxyAdminCommand`：reload/status/list 管理子命令核心，两个平台共用。
 - `common.proxy.ProxyTaskScheduler`：隔离 Bungee/Velocity 的异步任务 API，监听器不直接依赖插件单例。
-- `common.communication.BaseCommunication`：Socket 协议客户端，平台只提供 host/port/auth-key 与日志实现。
+- `common.communication.BaseCommunication`：Socket 协议客户端（实现 `ProxyCommunication`），平台只提供 host/port/auth-key 与日志实现。
 
-两个 `PluginMain` 只负责创建配置、通信、注册表和监听器，不暴露静态实例；`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 只做平台 API 适配。
+两个 `PluginMain` 只负责创建配置、通信、注册表和监听器，不暴露静态实例；`BungeeProxyAdapter` 与 `VelocityProxyAdapter` 实现 `ProxyPlatform`，只做平台 API 适配。`ProxyLoginGate` 对 `REJECTED` 与 `FAILED` 认证结果都切换登录服务器（fail-closed）。
 
 ## 6. 扩展方式
 

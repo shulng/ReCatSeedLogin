@@ -1,10 +1,6 @@
 package cc.baka9.catseedlogin.velocity;
 
-import cc.baka9.catseedlogin.common.proxy.ProxyAdminCommand;
-import cc.baka9.catseedlogin.common.proxy.ProxyCommandDispatcher;
-import cc.baka9.catseedlogin.common.proxy.ProxyLogger;
-import cc.baka9.catseedlogin.common.proxy.ProxyPlayerDirectory;
-import cc.baka9.catseedlogin.common.proxy.ProxySettings;
+import cc.baka9.catseedlogin.common.proxy.ProxyPlatform;
 import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
@@ -13,12 +9,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 
 /** 把 Velocity 的配置与玩家 API 适配为 common 代理门禁抽象。 */
-public final class VelocityProxyAdapter
-    implements ProxySettings,
-        ProxyPlayerDirectory,
-        ProxyCommandDispatcher,
-        ProxyLogger,
-        ProxyAdminCommand.StatusView {
+public final class VelocityProxyAdapter implements ProxyPlatform {
 
   /** 进入登录服务器后等待后端注册玩家再补发 keep-alive 的延迟。 */
   private static final long KEEP_ALIVE_DELAY_MILLIS = 1000L;
