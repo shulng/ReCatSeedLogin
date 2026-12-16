@@ -13,7 +13,7 @@ commonsEmail = "1.6.0"
 morepaperlib = "0.5.3"
 bungeecord = "1.21-R0.4"
 velocity = "4.3.1"
-junit = "5.11.4"
+junit = "6.1.3"
 junitPlatform = "1.11.4"
 
 [libraries]
