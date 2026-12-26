@@ -5,7 +5,10 @@ import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.ProtocolManager;
+import com.comphenix.protocol.events.ListenerPriority;
+import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketContainer;
+import com.comphenix.protocol.events.PacketEvent;
 import com.comphenix.protocol.reflect.StructureModifier;
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +16,7 @@ import java.util.logging.Logger;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** 只有确认 ProtocolLib 存在后才会由反射加载的实现。 */
@@ -64,5 +68,28 @@ public final class ProtocolLibAccess implements ProtocolAccess {
       plugin.getLogger().warning("移除 ProtocolLib 监听器失败: " + e.getMessage());
     }
     available = false;
+  }
+}
+
+/** 未登录玩家的背包窗口包拦截。 */
+final class ProtocolLibPacketListener extends PacketAdapter {
+  private final LoginSessions sessions;
+
+  ProtocolLibPacketListener(Plugin plugin, LoginSessions sessions) {
+    super(
+        plugin,
+        ListenerPriority.HIGHEST,
+        PacketType.Play.Server.SET_SLOT,
+        PacketType.Play.Server.WINDOW_ITEMS);
+    this.sessions = sessions;
+  }
+
+  @Override
+  public void onPacketSending(PacketEvent event) {
+    Player player = event.getPlayer();
+    if (player == null || sessions.isLogin(player.getName())) return;
+    if (event.getPacket().getIntegers().read(0) == 0) {
+      event.setCancelled(true);
+    }
   }
 }

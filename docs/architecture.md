@@ -22,7 +22,7 @@ cc.baka9.catseedlogin
 ```
 CatSeedLogin（组合根，唯一创建和连接对象的地方）
     ↓
-module/*（生命周期：Database、Integration、Listener、Command、Runtime）
+module.BukkitModuleManager（内嵌生命周期模块：Database、Integration、Listener、Command、Runtime）
     ↓
 listener/* / command/*（平台入口，只做参数转换与转发）
     ↓

@@ -1,6 +1,5 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.communication.BaseCommunication;
 
 public class BungeeCommunication extends BaseCommunication {

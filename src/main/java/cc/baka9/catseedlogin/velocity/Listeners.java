@@ -3,7 +3,6 @@ package cc.baka9.catseedlogin.velocity;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
-import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PreLoginEvent;

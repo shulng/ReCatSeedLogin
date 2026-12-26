@@ -1,6 +1,5 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;

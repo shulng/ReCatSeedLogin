@@ -1,9 +1,14 @@
 package cc.baka9.catseedlogin.bungee;
 
-import cc.baka9.catseedlogin.bungee.config.BungeeConfigManager;
 import cc.baka9.catseedlogin.common.i18n.I18n;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
+import java.util.concurrent.TimeUnit;
+import cc.baka9.catseedlogin.common.config.BaseConfigManager;
+import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
+import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
 import net.md_5.bungee.api.plugin.Plugin;
 
@@ -38,7 +43,7 @@ public class PluginMain extends Plugin implements ProxyTaskScheduler {
     getProxy().getScheduler().schedule(this, task, delay, unit);
   }
 
-  public BungeeConfigManager getConfigManager() {
+  BungeeConfigManager getConfigManager() {
     return configManager;
   }
 
@@ -52,5 +57,21 @@ public class PluginMain extends Plugin implements ProxyTaskScheduler {
 
   public LoginSessionRegistry getSessionRegistry() {
     return sessionRegistry;
+  }
+}
+
+class BungeeConfigManager extends BaseConfigManager {
+
+  private final Plugin plugin;
+
+  BungeeConfigManager(Plugin plugin) {
+    super();
+    this.plugin = plugin;
+    initConfig(plugin.getDataFolder(), "config.yml");
+  }
+
+  @Override
+  public InputStream getResource(String name) {
+    return plugin.getResourceAsStream(name);
   }
 }

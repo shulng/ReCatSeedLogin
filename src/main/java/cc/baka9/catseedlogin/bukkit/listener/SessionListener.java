@@ -5,7 +5,7 @@ import cc.baka9.catseedlogin.bukkit.config.Settings;
 import cc.baka9.catseedlogin.bukkit.location.LocationService;
 import cc.baka9.catseedlogin.bukkit.player.LoginSessions;
 import cc.baka9.catseedlogin.bukkit.player.PlayerCache;
-import cc.baka9.catseedlogin.bukkit.task.AutoKickTask;
+import cc.baka9.catseedlogin.bukkit.task.TaskRegistry.AutoKickTask;
 import cc.baka9.catseedlogin.bukkit.twofactor.TwoFactorState;
 import cc.baka9.catseedlogin.common.i18n.MessageKey;
 import cc.baka9.catseedlogin.common.model.LoginPlayer;

@@ -3,13 +3,25 @@ package cc.baka9.catseedlogin.velocity;
 import cc.baka9.catseedlogin.common.i18n.I18n;
 import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
 import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
-import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
+import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
+import cc.baka9.catseedlogin.common.config.BaseConfigManager;
+import cc.baka9.catseedlogin.common.i18n.I18n;
+import cc.baka9.catseedlogin.common.proxy.LoginSessionRegistry;
+import cc.baka9.catseedlogin.common.proxy.ProxyTaskScheduler;
+import com.google.inject.Inject;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
+import com.velocitypowered.api.plugin.Plugin;
+import com.velocitypowered.api.plugin.annotation.DataDirectory;
+import com.velocitypowered.api.proxy.ProxyServer;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
@@ -83,7 +95,7 @@ public class PluginMain implements ProxyTaskScheduler {
     proxyServer.getScheduler().buildTask(this, task).delay(delay, unit).schedule();
   }
 
-  public VelocityConfigManager getConfigManager() {
+  VelocityConfigManager getConfigManager() {
     return configManager;
   }
 
@@ -97,5 +109,21 @@ public class PluginMain implements ProxyTaskScheduler {
 
   public LoginSessionRegistry getSessionRegistry() {
     return sessionRegistry;
+  }
+}
+
+class VelocityConfigManager extends BaseConfigManager {
+
+  private final PluginMain plugin;
+
+  VelocityConfigManager(PluginMain plugin) {
+    super();
+    this.plugin = plugin;
+    initConfig(plugin.getDataDirectory().toFile(), "config.yml");
+  }
+
+  @Override
+  public InputStream getResource(String name) {
+    return getClass().getClassLoader().getResourceAsStream(name);
   }
 }

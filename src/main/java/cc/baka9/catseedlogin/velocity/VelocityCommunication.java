@@ -1,7 +1,6 @@
 package cc.baka9.catseedlogin.velocity;
 
 import cc.baka9.catseedlogin.common.communication.BaseCommunication;
-import cc.baka9.catseedlogin.velocity.config.VelocityConfigManager;
 import org.slf4j.Logger;
 
 public class VelocityCommunication extends BaseCommunication {
