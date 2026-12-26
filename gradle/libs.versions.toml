@@ -2,7 +2,7 @@
 shadow = "9.6.1"
 snakeyaml = "2.7"
 argon2 = "2.12"
-paper = "26.3.build.259-stable"
+paper = "26.3.build.277-stable"
 protocollib = "5.4.0"
 floodgate = "2.2.5-SNAPSHOT"
 lombok = "1.18.48"
