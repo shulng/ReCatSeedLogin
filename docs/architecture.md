@@ -2,19 +2,20 @@
 
 本文描述重构后的分层、依赖规则和扩展方式。目标是让每个类只有一个变化理由：配置、会话、数据库、两步验证、命令或平台生命周期分开维护。
 
-## 1. 模块边界
+## 1. 包边界
+
+项目为单一 Gradle 模块，源码统一位于 `src/main/java/cc/baka9/catseedlogin/` 下，由根项目直接编译并打成一个 Shadow JAR。
 
 ```
-CatSeedLogin (root shadowJar)
+cc.baka9.catseedlogin
 ├── common    纯 Java：领域模型、仓储接口、配置基类、通信协议、代理端共享状态
 ├── bukkit    Paper 服务端：组合根、业务服务、JDBC 仓储、监听器、命令、模块生命周期
 ├── bungee    BungeeCord 代理端：登录态同步、代理指令
 └── velocity  Velocity 代理端：登录态同步、代理指令
 ```
 
-- `common` 不依赖 Bukkit、Bungee 或 Velocity。平台相关内容必须留在对应平台模块。
-- `bukkit`、`bungee`、`velocity` 只依赖 `common`，彼此之间没有编译依赖。
-- 根项目只负责聚合和打包单 JAR；业务代码不得写在根项目。
+- `common` 包不依赖 Bukkit、Bungee 或 Velocity。平台相关内容必须留在对应平台包。
+- `bukkit`、`bungee`、`velocity` 包只依赖 `common`，彼此之间没有依赖。
 
 ## 2. Bukkit 依赖方向
 
@@ -89,14 +90,14 @@ Bungee 与 Velocity 使用同一套共享抽象：
 2. 若需要数据库，先在 `common.repository` 定义接口，再在 `database` 实现 JDBC 版本。
 3. 平台入口放 `listener` 或 `command`，构造器注入所需服务。
 4. 在 `CatSeedLogin` 创建对象并通过对应模块注册。
-5. 为纯逻辑补 `common/src/test` 下的 JUnit 测试，再跑 `./gradlew build`。
+5. 为纯逻辑在 `src/test/java` 的对应包下补 JUnit 测试，再跑 `./gradlew build`。
 
 ## 7. 构建与测试
 
 ```bash
-./gradlew build        # 编译、测试并生成 build/libs/CatSeedLogin-<版本>.jar
-./gradlew test         # 仅运行单元测试
-./gradlew :common:test # 只跑 common 模块测试
+./gradlew build                                              # 编译、测试并生成 build/libs/CatSeedLogin-<版本>.jar
+./gradlew test                                               # 仅运行单元测试
+./gradlew test --tests "cc.baka9.catseedlogin.common.*"       # 只跑 common 包测试
 ```
 
 依赖版本集中在 `gradle/libs.versions.toml`，构建参数集中在 `gradle.properties`。

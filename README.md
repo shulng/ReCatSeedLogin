@@ -78,21 +78,22 @@
 
 ## 🏗️ 项目架构
 
-项目分为四个 Gradle 子项目。三个平台模块各自依赖 `common`，平台之间无构建依赖。根项目将它们打包成一个 JAR，供三个平台部署。
+项目为单一 Gradle 模块，所有代码与资源都在根目录 `src` 下，按包划分为四个部分。`common` 包为共享代码，`bukkit`、`bungee`、`velocity` 三个平台包只依赖 `common`、互不依赖，最终统一打成一个 JAR 供三个平台部署。
 
 ```
 ReCatSeedLogin/
-├── build.gradle.kts      → 公共编译设置与单 JAR 打包
-├── settings.gradle.kts   → 子项目和仓库配置
-├── docs/                → 模块开发文档
-├── common/              → 配置加载、国际化、通信和加密工具
-│   └── src/main/resources/   → config.yml、languages/
-├── bukkit/              → 服务端认证、数据库、事件和生命周期模块
-│   └── src/main/resources/   → plugin.yml
-├── bungee/              → BungeeCord 指令、事件和代理通信
-│   └── src/main/resources/   → bungee.yml
-└── velocity/            → Velocity 指令、事件和代理通信
-    └── src/main/resources/   → velocity-plugin.json
+├── build.gradle.kts      → 编译设置、依赖与单 JAR 打包
+├── settings.gradle.kts   → 仓库配置与项目名
+├── docs/                 → 开发文档
+└── src/
+    ├── main/
+    │   ├── java/cc/baka9/catseedlogin/
+    │   │   ├── common/   → 配置加载、国际化、通信和加密工具
+    │   │   ├── bukkit/   → 服务端认证、数据库、事件和生命周期模块
+    │   │   ├── bungee/   → BungeeCord 指令、事件和代理通信
+    │   │   └── velocity/ → Velocity 指令、事件和代理通信
+    │   └── resources/    → config.yml、languages/、plugin.yml、bungee.yml、velocity-plugin.json
+    └── test/java/        → 单元测试
 ```
 
 ### 本地构建
@@ -102,9 +103,9 @@ ReCatSeedLogin/
 产物为 `build/libs/CatSeedLogin-<版本>.jar`。
 
 构建参数集中在根目录 `gradle.properties`。可通过 `-PreleaseVersion=2.2.0` 覆盖发布版本，
-通过 `-PjavaToolchainVersion=25` 和 `-PtargetJavaVersion=8` 调整编译工具链与字节码目标，避免修改多个模块脚本。
+通过 `-PjavaToolchainVersion=25` 和 `-PtargetJavaVersion=8` 调整编译工具链与字节码目标，避免修改构建脚本。
 
-可用 `./gradlew :common:compileJava` 单独编译共享模块，或用 `./gradlew :bukkit:compileJava`、`./gradlew :bungee:compileJava`、`./gradlew :velocity:compileJava` 单独编译对应平台及其共享依赖。Windows 使用 `gradlew.bat` 执行相同任务。
+直接运行 `./gradlew compileJava` 编译全部代码，`./gradlew test` 运行单元测试。Windows 使用 `gradlew.bat` 执行相同任务。
 
 项目使用 JDK 25 编译，并输出 Java 8 字节码。Paper 和 Velocity API 需要较新的 JDK，因此编译类路径按 JDK 25 解析；实际运行环境仍需满足所使用服务端 API 的 Java 要求。
 
@@ -116,7 +117,7 @@ ReCatSeedLogin/
 - **Bukkit端** - 服务端插件，实现注册/登录/管理等核心功能，同时运行Socket服务器供代理端查询登录状态
 - **BungeeCord端** - 代理端插件，通过TCP Socket与Bukkit端通信，实现跨服登录状态同步
 - **Velocity端** - 代理端插件，通过TCP Socket与Bukkit端通信，实现跨服登录状态同步
-- **common 模块** - 跨平台共享代码，提供配置管理、国际化、通信协议与加密工具
+- **common 包** - 跨平台共享代码，提供配置管理、国际化、通信协议与加密工具
 
 ## 📥 下载安装
 
